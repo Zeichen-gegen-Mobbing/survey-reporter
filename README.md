@@ -16,3 +16,4 @@ It turns survey results into a PDF class report ("Umfrageergebnisse") for the te
 - **Functional requirements** are tracked as GitHub issues, one per user story (e.g. `FR-SV-11`), prioritized with MoSCoW (must / should / could).
 - **Non-functional requirements** apply to every change and live in [docs/non-functional-requirements.md](docs/non-functional-requirements.md).
 - Coding agents implement the issues following [AGENTS.md](AGENTS.md), and every change is reviewed via pull request.
+- Development is test first. Commits follow [Conventional Commits](https://www.conventionalcommits.org/) and reference the issue, e.g. `feat(report): add PDF export (#12)`.
