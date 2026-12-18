@@ -9,7 +9,11 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 3. **Test first**, in small steps. Each step is **Test → Commit → Change → Commit**:
    1. Write a failing test for the next piece of behavior and commit it (`test: …`).
    2. Implement the change until the test passes and commit it (`feat: …`, `fix: …`, …).
-4. **Self-review:** run the **`nfr-reviewer`** subagent ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)) on your changes and fix every violation it reports, each fix as its own commit. Without subagent support, follow its checklist yourself.
+4. **Self-review:** all code is reviewed before the pull request. Run both subagents on your changes and fix every finding, each fix as its own commit:
+   - **`code-reviewer`** ([.claude/agents/code-reviewer.md](.claude/agents/code-reviewer.md)): issue solved, correctness, tests, design, commits.
+   - **`nfr-reviewer`** ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)): non-functional requirements.
+
+   Without subagent support, follow their checklists yourself.
 5. **Pull request:** open it using the template, reference the issue (`Closes #<no>`) and list the affected NFR IDs.
 6. **Review:** every pull request is reviewed before merging. Address each review comment with its own commit (Change → Commit) and reply to the comment. Never merge your own pull request.
 
