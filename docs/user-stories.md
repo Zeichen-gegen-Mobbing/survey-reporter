@@ -2,6 +2,8 @@
 
 Web app that turns LamaPoll survey data (`zgm-v`) into class reports (PDF) and bullying counts for the Situationserfassung.
 
+> **Note:** This file is for review only. Once agreed, each story becomes a GitHub issue and this file is removed before merging.
+
 **IDs:** `FR-<persona>-<topic><no>` (topic = tens digit, e.g. FR-SV-11 = Social Visionary, topic 1, story 1).
 **Priority (MoSCoW):** expressed in the story as **must** / **should** / **could**. Won't haves are listed separately.
 
