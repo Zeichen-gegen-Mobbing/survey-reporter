@@ -11,12 +11,6 @@ It turns survey results into a PDF class report ("Umfrageergebnisse") for the te
 - **Low cost:** runs on Azure Functions and a static website within the existing Azure grant.
 - **Portable:** business logic is independent of Azure, so hosting can be replaced.
 
-## Documentation
-
-- [User stories](docs/user-stories.md): functional and non-functional requirements (MoSCoW).
-
 ## Workflow
 
-1. User stories are discussed and agreed via pull request.
-2. Agreed stories become GitHub issues, one per story ID (e.g. `FR-SV-11`).
-3. Issues are implemented by coding agents and reviewed via pull request.
+Requirements are tracked as GitHub issues, one per user story (e.g. `FR-SV-11`), prioritized with MoSCoW (must / should / could). Coding agents implement the issues, and every change is reviewed via pull request.
