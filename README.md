@@ -1,4 +1,4 @@
-# survey-reporter
+# Survey Reporter
 
 Web app for **Social Visionaries** of *Zeichen gegen Mobbing* to evaluate class surveys from LamaPoll.
 
