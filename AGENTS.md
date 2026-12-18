@@ -4,13 +4,14 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 
 ## Workflow
 
-1. **Issue:** every change needs a GitHub issue. Work on the issue you were given. If you have none, ask (e.g. with the AskUserQuestion tool, or via your agent team) instead of picking one yourself. Create a branch for it.
-2. **Test first**, in small steps. Each step is **Test → Commit → Change → Commit**:
+1. **Issue:** every change needs a GitHub issue. Work on the issue you were given. If you have none, ask (e.g. with the AskUserQuestion tool, or via your agent team) instead of picking one yourself.
+2. **Worktree:** work in your own git worktree so parallel agents don't interfere, e.g. `git worktree add ../survey-reporter-<issue> -b <type>/<issue>-<slug>`. Remove it after the pull request is merged or closed.
+3. **Test first**, in small steps. Each step is **Test → Commit → Change → Commit**:
    1. Write a failing test for the next piece of behavior and commit it (`test: …`).
    2. Implement the change until the test passes and commit it (`feat: …`, `fix: …`, …).
-3. **Self-review:** run the **`nfr-reviewer`** subagent ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)) on your changes and fix every violation it reports, each fix as its own commit. Without subagent support, follow its checklist yourself.
-4. **Pull request:** open it using the template, reference the issue (`Closes #<no>`) and list the affected NFR IDs.
-5. **Review:** every pull request is reviewed before merging. Address each review comment with its own commit (Change → Commit) and reply to the comment. Never merge your own pull request.
+4. **Self-review:** run the **`nfr-reviewer`** subagent ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)) on your changes and fix every violation it reports, each fix as its own commit. Without subagent support, follow its checklist yourself.
+5. **Pull request:** open it using the template, reference the issue (`Closes #<no>`) and list the affected NFR IDs.
+6. **Review:** every pull request is reviewed before merging. Address each review comment with its own commit (Change → Commit) and reply to the comment. Never merge your own pull request.
 
 ## Commits
 
