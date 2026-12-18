@@ -14,7 +14,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
    - **`nfr-reviewer`** ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)): non-functional requirements.
    - **`security-review`** skill (`/security-review`): security review of the pending changes.
 
-   Without subagent or skill support, follow their checklists yourself or do an equivalent review.
+   If a subagent or skill is not available, stop and report an error. Don't replace it with your own review.
 5. **Pull request:** open it using the template, reference the issue (`Closes #<no>`) and list the affected NFR IDs.
 6. **Review:** every pull request is reviewed before merging. Address each review comment with its own commit (Change → Commit) and reply to the comment. Never merge your own pull request.
 
