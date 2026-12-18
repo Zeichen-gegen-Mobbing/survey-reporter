@@ -22,7 +22,7 @@ These requirements apply to **every change**. Functional requirements are tracke
 | NFR-33 | The API key **could** belong to a read-only LamaPoll user. | One-time setup, no per-change check |
 | NFR-34 | Access **must** be restricted to Social Visionaries. | Automated (planned): test that unauthenticated or unauthorized requests are rejected |
 | **4x Usability** | | |
-| NFR-41 | The app **must** work in current browsers on Windows and macOS. | Automated (planned): Playwright tests in Chromium, Firefox and WebKit (Safari engine) |
+| NFR-41 | The app **must** work in current browsers on Windows and macOS. | Automated (planned): end-to-end browser tests in Chromium, Firefox and WebKit (Safari engine) |
 | NFR-42 | The UI **must** be in German. | Review |
 | **5x Cost** | | |
 | NFR-51 | The app **must** run within the existing Azure grant (Functions + static website, no always-on hosting). | Review |
