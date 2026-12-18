@@ -16,7 +16,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 
    If a subagent or skill is not available, stop and report an error. Don't replace it with your own review.
 5. **Pull request:** open it using the template, reference the issue (`Closes #<no>`) and list the affected NFR IDs.
-6. **Review:** every pull request is reviewed before merging. Address each review comment with its own commit (Change → Commit) and reply to the comment. Never merge your own pull request.
+6. **Review:** every pull request is reviewed before merging. Address each review comment with its own commit (Change → Commit) and reply to the comment. After each pushed change, update the pull request description if it no longer matches the changes. Never merge your own pull request.
 
 ## Commits
 
