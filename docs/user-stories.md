@@ -51,19 +51,21 @@ Stakeholders (drive non-functional requirements): **Teacher** (receives the PDF)
 | --- | --- |
 | **0x Secrets** | |
 | FR-AD-01 | As an admin, I **must** be able to rotate the LamaPoll API key without code changes. |
-| **1x Access** | |
-| FR-AD-11 | As an admin, I **should** be able to manage access for all Social Visionary apps in one place. |
-| **2x Operations** | |
-| FR-AD-21 | As an admin, I **should** be able to deploy updates without user action. |
+| **1x Operations** | |
+| FR-AD-11 | As an admin, I **should** be able to deploy updates without user action. |
 
 ### Mixed
 
+Stories that either project coordination or an admin may carry out (see [Responsibilities](#responsibilities)).
+
 | ID | Story | Note |
 | --- | --- | --- |
-| FR-Mi-01 | As project coordination, I **must** be able to adjust bullying criteria, anonymity thresholds and excluded questions. | via Admin in code is probably the easier solution to avoid configuraion in architecture |
-| FR-Mi-02 | As project coordination (alternatively admin), I **must** be able to manage access for all Social Visionary apps in one place. | |
-| **0x Survey** | |
-| FR-Mi-01 | As project coordination, I **must** be able to switch to the new school year's survey. | via Admin in code is probably the easier solution to avoid configuraion in architecture |
+| **0x Evaluation rules** | | |
+| FR-Mi-01 | As project coordination, I **must** be able to adjust bullying criteria, anonymity thresholds and excluded questions. | Done by an admin in code is probably easier, as it avoids configuration in the architecture. |
+| **1x Access** | | |
+| FR-Mi-11 | As project coordination (alternatively admin), I **must** be able to manage access for all Social Visionary apps in one place. | |
+| **2x Survey** | | |
+| FR-Mi-21 | As project coordination, I **must** be able to switch to the new school year's survey. | Done by an admin in code is probably easier, as it avoids configuration in the architecture. |
 
 ## Won't have (for now)
 
@@ -103,10 +105,11 @@ Stakeholders (drive non-functional requirements): **Teacher** (receives the PDF)
 
 | Task | Responsible |
 | --- | --- |
-| Grant / remove access for Social Visionaries (FR-PC-21) | TBD – Admin or Project coordination |
-| Switch to new school year's survey (FR-PC-01) | Project coordination or Admin |
+| Grant / remove access for Social Visionaries (FR-PC-01, FR-Mi-11) | TBD – Admin or Project coordination |
+| Adjust evaluation rules (FR-Mi-01) | Project coordination or Admin |
+| Switch to new school year's survey (FR-Mi-21) | Project coordination or Admin |
 | Rotate API key (FR-AD-01) | Admin |
 
 ## Open questions
 
-- No Entra ID P1: access via group membership check in the app (FR-AD-11)?
+- No Entra ID P1: access via group membership check in the app (FR-Mi-11)?
