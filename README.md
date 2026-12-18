@@ -13,4 +13,6 @@ It turns survey results into a PDF class report ("Umfrageergebnisse") for the te
 
 ## Workflow
 
-Requirements are tracked as GitHub issues, one per user story (e.g. `FR-SV-11`), prioritized with MoSCoW (must / should / could). Coding agents implement the issues, and every change is reviewed via pull request.
+- **Functional requirements** are tracked as GitHub issues, one per user story (e.g. `FR-SV-11`), prioritized with MoSCoW (must / should / could).
+- **Non-functional requirements** apply to every change and live in [docs/non-functional-requirements.md](docs/non-functional-requirements.md).
+- Coding agents implement the issues following [AGENTS.md](AGENTS.md), and every change is reviewed via pull request.

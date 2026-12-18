@@ -78,28 +78,7 @@ Stories that either project coordination or an admin may carry out (see [Respons
 
 ## Non-functional requirements
 
-| ID | Requirement |
-| --- | --- |
-| **0x Performance** | |
-| NFR-01 | PDF generation **must** take < 1 s. |
-| **1x Portability** | |
-| NFR-11 | Business logic (filtering, counting, anonymity, report) **must** be independent of Azure Functions / Key Vault, so hosting adapters can be replaced. |
-| **2x Privacy** | |
-| NFR-21 | Survey data **must not** be stored. |
-| NFR-22 | Answers **must not** appear in logs. |
-| NFR-23 | Processing **must** happen in the EU. |
-| **3x Security** | |
-| NFR-31 | The API key **must** be kept only in a secret store. |
-| NFR-32 | The API key **must** never reach the client. |
-| NFR-33 | The API key **could** belong to a read-only LamaPoll user. |
-| NFR-34 | Access **must** be restricted to Social Visionaries. |
-| **4x Usability** | |
-| NFR-41 | The app **must** work in current browsers on Windows and macOS. |
-| NFR-42 | The UI **must** be in German. |
-| **5x Cost** | |
-| NFR-51 | The app **must** run within the existing Azure grant (Functions + static website, no always-on hosting). |
-| **6x Correctness** | |
-| NFR-61 | Results **must** match the manual evaluation for reference classes. |
+Moved to [non-functional-requirements.md](non-functional-requirements.md) (stays in the repo).
 
 ## Responsibilities
 
