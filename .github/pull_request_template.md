@@ -7,7 +7,7 @@ Affected NFRs:
 ## Checklist
 
 - [ ] Tests written first; all automated checks pass
-- [ ] `nfr-reviewer` subagent run, no open violations
+- [ ] `code-reviewer` and `nfr-reviewer` subagents run, no open findings
 - [ ] No real survey data, personal data or secrets (code, tests, logs, screenshots)
 
 NFRs without automated checks (see `docs/non-functional-requirements.md`):
