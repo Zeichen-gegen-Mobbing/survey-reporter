@@ -25,6 +25,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 
 ## Rules
 
+- **Ask, don't assume.** If something is unclear or missing (requirements, design decisions, data, access), ask the user (e.g. with the AskUserQuestion tool) or your agent team instead of guessing.
 - **Follow [docs/non-functional-requirements.md](docs/non-functional-requirements.md) in every change.**
 - Keep business logic separate from hosting-specific code (NFR-11).
 - **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`).
