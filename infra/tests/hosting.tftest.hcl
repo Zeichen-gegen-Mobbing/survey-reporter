@@ -1,0 +1,124 @@
+# Hosting: Static Web App (Free) for the frontend, standalone Function App on Flex Consumption for the API.
+# Azure providers are mocked, so the tests need no Azure access.
+# All IDs are synthetic placeholders, never real tenant or subscription IDs.
+
+mock_provider "azurerm" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      tenant_id       = "00000000-0000-0000-0000-000000000000"
+      subscription_id = "00000000-0000-0000-0000-000000000000"
+      object_id       = "00000000-0000-0000-0000-000000000000"
+      client_id       = "00000000-0000-0000-0000-000000000000"
+    }
+  }
+
+  mock_resource "azurerm_static_web_app" {
+    defaults = {
+      default_host_name = "example-1234.azurestaticapps.net"
+    }
+  }
+}
+
+mock_provider "azuread" {
+  mock_data "azuread_client_config" {
+    defaults = {
+      tenant_id = "00000000-0000-0000-0000-000000000000"
+      object_id = "00000000-0000-0000-0000-000000000000"
+      client_id = "00000000-0000-0000-0000-000000000000"
+    }
+  }
+}
+
+variables {
+  static_web_app_location = "westeurope"
+}
+
+run "all_resources_in_eu_region" {
+  command = apply
+
+  assert {
+    condition     = azurerm_resource_group.this.location == "germanywestcentral"
+    error_message = "Resource group must be in the configured EU region."
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.api.location == "germanywestcentral" && azurerm_storage_account.function.location == "germanywestcentral"
+    error_message = "Function App and its storage must be in the configured EU region (NFR-23)."
+  }
+}
+
+run "static_web_app_uses_free_plan" {
+  command = apply
+
+  assert {
+    condition     = azurerm_static_web_app.web.sku_tier == "Free" && azurerm_static_web_app.web.sku_size == "Free"
+    error_message = "Static Web App must use the Free plan (NFR-51)."
+  }
+
+  assert {
+    condition     = azurerm_static_web_app.web.location == "westeurope"
+    error_message = "Static Web App must use static_web_app_location."
+  }
+}
+
+run "function_app_runs_on_flex_consumption_without_always_ready" {
+  command = apply
+
+  assert {
+    condition     = azurerm_service_plan.api.sku_name == "FC1" && azurerm_service_plan.api.os_type == "Linux"
+    error_message = "Function App must run on the Flex Consumption plan (FC1)."
+  }
+
+  assert {
+    condition     = length(azurerm_function_app_flex_consumption.api.always_ready) == 0
+    error_message = "Function App must not have always-ready instances (NFR-51)."
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.api.runtime_name == "dotnet-isolated" && azurerm_function_app_flex_consumption.api.runtime_version == "10.0"
+    error_message = "Function App must run .NET 10 isolated."
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.api.https_only && !azurerm_function_app_flex_consumption.api.webdeploy_publish_basic_authentication_enabled
+    error_message = "Function App must be HTTPS only and must not allow basic publishing credentials."
+  }
+}
+
+run "function_app_cors_allows_only_static_web_app" {
+  command = apply
+
+  assert {
+    condition     = toset(azurerm_function_app_flex_consumption.api.site_config[0].cors[0].allowed_origins) == toset(["https://example-1234.azurestaticapps.net"])
+    error_message = "CORS must allow only the Static Web App origin."
+  }
+
+  assert {
+    condition     = !azurerm_function_app_flex_consumption.api.site_config[0].cors[0].support_credentials
+    error_message = "CORS must not allow credentials (the API uses bearer tokens)."
+  }
+}
+
+run "function_storage_uses_managed_identity_only" {
+  command = apply
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.api.storage_authentication_type == "SystemAssignedIdentity" && azurerm_function_app_flex_consumption.api.identity[0].type == "SystemAssigned"
+    error_message = "Function App must access its storage with its system-assigned managed identity."
+  }
+
+  assert {
+    condition     = !azurerm_storage_account.function.shared_access_key_enabled && !azurerm_storage_account.function.allow_nested_items_to_be_public
+    error_message = "Function storage must not allow shared keys or public blobs."
+  }
+
+  assert {
+    condition     = azurerm_storage_account.function.min_tls_version == "TLS1_2"
+    error_message = "Function storage must require TLS 1.2."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.function_storage.role_definition_name == "Storage Blob Data Owner" && azurerm_role_assignment.function_storage.scope == azurerm_storage_account.function.id
+    error_message = "Function App identity must have Storage Blob Data Owner on its storage account."
+  }
+}
