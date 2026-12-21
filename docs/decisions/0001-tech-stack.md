@@ -34,7 +34,7 @@ Checked against Microsoft docs in December 2026:
   - Supports .NET isolated, managed identity, Key Vault references and CORS.
   - Available in many EU regions.
   - Requires a storage account. ([Flex Consumption](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan), [hosting plans](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale))
-- **Easy Auth (App Service Authentication) on Flex Consumption** is not explicitly documented.
+- **Easy Auth (App Service Authentication) on Flex Consumption** is not explicitly documented: the [Flex Consumption](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan) page doesn't mention it.
 - **Assigning groups to an Entra application** requires Entra ID P1. Without it, users are assigned one by one. ([assign users and groups](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal))
 
 ## Decision
