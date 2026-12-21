@@ -21,7 +21,7 @@ Further constraints:
 
 - **Free tiers only.** No paid plans such as Static Web Apps Standard. A few cents per month for storage and Key Vault operations are acceptable.
 - **Entra ID Free.** The tenant has no Entra ID P1, so app access can't be granted to a group.
-- **Small, mostly volunteer team.** using Agents.
+- **Small, mostly volunteer team** working with coding agents.
 
 ### Azure facts that shape the decision
 
