@@ -11,6 +11,15 @@ It turns survey results into a PDF class report ("Umfrageergebnisse") for the te
 - **Low cost:** runs on Azure Functions and a static website within the existing Azure grant.
 - **Portable:** business logic is independent of Azure, so hosting can be replaced.
 
+## Out of scope (for now)
+
+- Self-service for teachers or schools (they receive PDFs from Social Visionaries).
+- PowerPoint export.
+- Excel export of bullying counts.
+- Storing survey data or report history in the app.
+- Automatic name removal without human review.
+- Saving PDFs to SharePoint (download is enough).
+
 ## Workflow
 
 - **Functional requirements** are tracked as GitHub issues, one per user story (e.g. `FR-SV-11`), prioritized with MoSCoW (must / should / could).
