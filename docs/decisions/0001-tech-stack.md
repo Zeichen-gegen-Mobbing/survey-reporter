@@ -1,6 +1,6 @@
 # 0001: Tech stack
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-21
 - **Issue:** #19
 
