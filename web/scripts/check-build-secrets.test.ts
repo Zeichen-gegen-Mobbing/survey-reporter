@@ -40,7 +40,7 @@ describe('scanDirectory', () => {
     dir = mkdtempSync(join(tmpdir(), 'build-'));
     mkdirSync(join(dir, 'assets'));
     writeFileSync(join(dir, 'index.html'), '<p>Hallo</p>');
-    writeFileSync(join(dir, 'assets', 'app.js'), 'x="LAMAPOLL_API_KEY"');
+    writeFileSync(join(dir, 'assets', 'app.js'), 'x="client_secret"');
 
     const findings = scanDirectory(dir);
 
