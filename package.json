@@ -1,0 +1,16 @@
+{
+  "name": "survey-reporter",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names api,web --prefix-colors blue,green \"pnpm:dev:api\" \"pnpm:dev:web\"",
+    "dev:api": "node scripts/ensure-local-settings.mjs && cd src/SurveyReporter.Api && func start --port 7071",
+    "dev:web": "pnpm --filter web dev"
+  },
+  "devDependencies": {
+    "concurrently": "10.1.0"
+  }
+}
