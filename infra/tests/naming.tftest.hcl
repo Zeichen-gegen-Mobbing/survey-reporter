@@ -29,6 +29,13 @@ mock_provider "azuread" {
   }
 }
 
+override_resource {
+  target = random_string.suffix
+  values = {
+    result = "a1b2"
+  }
+}
+
 variables {
   static_web_app_location = "westeurope"
 }
@@ -52,7 +59,7 @@ run "default_names_follow_caf" {
   }
 
   assert {
-    condition     = startswith(local.names.function_app, "func-survrep-prod-gwc-")
+    condition     = local.names.function_app == "func-survrep-prod-gwc-a1b2"
     error_message = "Function App name must be func-<workload>-<env>-<region>-<suffix>."
   }
 

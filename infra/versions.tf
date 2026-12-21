@@ -15,4 +15,8 @@ terraform {
       version = "~> 3.9"
     }
   }
+
+  # Remote state in an Azure storage account with blob lease locking.
+  # The values are passed with -backend-config, see infra/README.md.
+  backend "azurerm" {}
 }

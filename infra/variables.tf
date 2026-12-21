@@ -1,0 +1,42 @@
+variable "workload" {
+  description = "Short workload name used in all resource names (CAF). Lowercase letters and digits, at most 7 characters, so that storage account and Key Vault names stay within 24 characters."
+  type        = string
+  default     = "survrep"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9]{1,6}$", var.workload))
+    error_message = "workload must be 2-7 lowercase letters or digits and start with a letter."
+  }
+}
+
+variable "environment" {
+  description = "Environment name used in resource names, e.g. prod or dev."
+  type        = string
+  default     = "prod"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9]{1,3}$", var.environment))
+    error_message = "environment must be 2-4 lowercase letters or digits and start with a letter."
+  }
+}
+
+variable "location" {
+  description = "Azure region of all resources except the Static Web App. It must be in the EU (NFR-23) and support Flex Consumption."
+  type        = string
+  default     = "germanywestcentral"
+
+  validation {
+    condition     = contains(keys(local.eu_region_abbreviations), var.location)
+    error_message = "location must be one of the supported EU regions: ${join(", ", keys(local.eu_region_abbreviations))}."
+  }
+}
+
+variable "static_web_app_location" {
+  description = "Location of the Static Web App resource. Static Web Apps is only offered in a few regions (not in Germany). The static content is distributed globally either way; this location only holds the resource itself. No default: it must be chosen explicitly, see infra/README.md."
+  type        = string
+
+  validation {
+    condition     = contains(keys(local.static_web_app_region_abbreviations), var.static_web_app_location)
+    error_message = "static_web_app_location must be one of the regions that offer Static Web Apps: ${join(", ", keys(local.static_web_app_region_abbreviations))}."
+  }
+}
