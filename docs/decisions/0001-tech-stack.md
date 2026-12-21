@@ -43,7 +43,7 @@ Checked against Microsoft docs in December 2026:
 | --- | --- |
 | Hosting | **SWA Free** serves only the static frontend. A **standalone Function App on Flex Consumption** in an EU region serves the API. The frontend calls the API directly (CORS limited to the SWA origin). |
 | Core and API language | **C# on .NET 10** (LTS) |
-| Backend | **Azure Functions, isolated worker model**, HTTP triggers. The LamaPoll API key is a Key Vault reference, read by the Function App's managed identity. |
+| Backend | **Azure Functions runtime 4.x, isolated worker model**, HTTP triggers. 4.x is the only supported runtime, and Flex Consumption supports .NET 10 isolated ([runtime versions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-versions), [supported stacks](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan)). The LamaPoll API key is a Key Vault reference, read by the Function App's managed identity. |
 | Core | **Separate class library** with no Azure or hosting packages (NFR-11). The Functions project references the core, never the other way round. |
 | Authentication | **MSAL React** in the frontend gets an access token for the API (single-tenant app registrations). The API **validates the token in code** with Microsoft.Identity.Web and checks an app role. "Assignment required" is enabled on the API's enterprise application. |
 | Frontend | **React + TypeScript, built with Vite** as a static site. German UI. |
