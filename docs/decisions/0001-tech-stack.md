@@ -57,6 +57,12 @@ Checked against Microsoft docs in December 2026:
 
 The library and where PDFs are generated are decided when implementing #9. Every option considered has usable PDF libraries, so this does not affect the choices above.
 
+Constraints for that decision:
+
+- NFR-01: PDF generation < 1 s.
+- NFR-21/22: survey answers are not persisted or logged to generate the PDF, not even in temporary files or storage.
+- NFR-23: if PDFs are generated on the server, it happens in the EU region of the Function App.
+
 ## Considered options
 
 ### Hosting
