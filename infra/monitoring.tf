@@ -1,0 +1,37 @@
+# Monitoring without survey answers (NFR-22): request and response bodies are
+# never collected by the Functions host or Application Insights, the Function
+# log level defaults to Warning (see function_app.tf), client IPs are masked
+# and logs are kept for 30 days only. The application code must not log
+# answers either; that is checked in code review.
+
+resource "azurerm_log_analytics_workspace" "this" {
+  name                = local.names.log_analytics_workspace
+  resource_group_name = azurerm_resource_group.this.name
+  location            = azurerm_resource_group.this.location
+  sku                 = "PerGB2018"
+  retention_in_days   = 30
+  # Caps ingestion (about 3 GB per month), so a logging bug can't cause costs (NFR-51).
+  daily_quota_gb = 0.1
+  tags           = local.tags
+}
+
+resource "azurerm_application_insights" "this" {
+  name                = local.names.application_insights
+  resource_group_name = azurerm_resource_group.this.name
+  location            = azurerm_resource_group.this.location
+  workspace_id        = azurerm_log_analytics_workspace.this.id
+  application_type    = "web"
+
+  # Only Entra ID authenticated telemetry is accepted.
+  local_authentication_enabled = false
+  ip_masking_enabled           = true
+
+  tags = local.tags
+}
+
+resource "azurerm_role_assignment" "function_application_insights" {
+  scope                = azurerm_application_insights.this.id
+  role_definition_name = "Monitoring Metrics Publisher"
+  principal_id         = azurerm_function_app_flex_consumption.api.identity[0].principal_id
+  principal_type       = "ServicePrincipal"
+}

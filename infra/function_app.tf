@@ -50,6 +50,17 @@ resource "azurerm_function_app_flex_consumption" "api" {
   storage_container_endpoint  = "${azurerm_storage_account.function.primary_blob_endpoint}${azurerm_storage_container.deployment.name}"
   storage_authentication_type = "SystemAssignedIdentity"
 
+  app_settings = {
+    # Key Vault reference without a version, so it always resolves the latest secret.
+    "LamaPoll__ApiKey" = "@Microsoft.KeyVault(VaultName=${azurerm_key_vault.this.name};SecretName=${local.lamapoll_api_key_secret_name})"
+
+    # Telemetry is sent with the managed identity, not the instrumentation key.
+    "APPLICATIONINSIGHTS_AUTHENTICATION_STRING" = "Authorization=AAD"
+
+    # Overrides host.json: log only warnings and errors by default (NFR-22).
+    "AzureFunctionsJobHost__logging__logLevel__default" = "Warning"
+  }
+
   https_only                                     = true
   webdeploy_publish_basic_authentication_enabled = false
 
@@ -59,6 +70,8 @@ resource "azurerm_function_app_flex_consumption" "api" {
 
   site_config {
     minimum_tls_version = "1.2"
+
+    application_insights_connection_string = azurerm_application_insights.this.connection_string
 
     cors {
       allowed_origins     = ["https://${azurerm_static_web_app.web.default_host_name}"]
