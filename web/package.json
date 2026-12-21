@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "generate:api": "openapi-typescript ../src/SurveyReporter.Api/openapi.json -o src/api/schema.d.ts && prettier --write src/api/schema.d.ts"
+    "generate:api": "openapi-typescript ../src/SurveyReporter.Api/openapi.json -o src/api/schema.d.ts && prettier --write src/api/schema.d.ts",
+    "check:secrets": "node scripts/check-build-secrets.ts dist"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0",
