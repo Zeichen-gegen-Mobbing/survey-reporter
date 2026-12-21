@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/SurveyReporter.Api/SurveyReporter.Api.csproj" />
     <Project Path="src/SurveyReporter.Core/SurveyReporter.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SurveyReporter.Api.Tests/SurveyReporter.Api.Tests.csproj" />
     <Project Path="tests/SurveyReporter.Core.Tests/SurveyReporter.Core.Tests.csproj" />
   </Folder>
 </Solution>
