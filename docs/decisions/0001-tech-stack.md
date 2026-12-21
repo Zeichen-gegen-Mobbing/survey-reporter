@@ -68,7 +68,7 @@ Constraints for that decision:
 ### Hosting
 
 - **SWA Standard with a linked Function App and SWA authentication.** Simplest setup, but it is a paid plan, which the free-tiers-only constraint rules out.
-- **SWA Free with managed functions.** No managed identity or Key Vault references (conflicts with NFR-31), and sign-in can't be restricted to our tenant. Rejected.
+- **SWA Free with managed functions.** No managed identity or Key Vault references (conflicts with NFR-31). Rejected.
 - **Function App on Windows Consumption.** Free and mature, but labelled legacy, with Flex Consumption recommended for new apps. Kept as a fallback if Flex Consumption causes problems.
 - **SWA Free + standalone Function App on Flex Consumption.** Chosen. Free, managed identity, EU regions, and the frontend and API stay independent (NFR-11).
 
