@@ -55,7 +55,7 @@ Checked against Microsoft docs in December 2026:
 
 ### PDF generation
 
-The library and where PDFs are generated are decided when implementing #9. Every option considered has usable PDF libraries, so this does not affect the choices above. Constraints for that decision.
+The library and where PDFs are generated are decided when implementing #9. Every option considered has usable PDF libraries, so this does not affect the choices above.
 
 ## Considered options
 
