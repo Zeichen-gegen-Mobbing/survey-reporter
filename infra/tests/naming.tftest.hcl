@@ -12,9 +12,56 @@ mock_provider "azurerm" {
     }
   }
 
+  mock_resource "azurerm_resource_group" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test"
+    }
+  }
+
   mock_resource "azurerm_static_web_app" {
     defaults = {
+      id                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Web/staticSites/stapp-test"
       default_host_name = "example-1234.azurestaticapps.net"
+    }
+  }
+
+  mock_resource "azurerm_storage_account" {
+    defaults = {
+      id                    = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Storage/storageAccounts/sttest"
+      primary_blob_endpoint = "https://sttest.blob.core.windows.net/"
+    }
+  }
+
+  mock_resource "azurerm_service_plan" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Web/serverFarms/asp-test"
+    }
+  }
+
+  mock_resource "azurerm_function_app_flex_consumption" {
+    defaults = {
+      id               = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Web/sites/func-test"
+      default_hostname = "func-test.azurewebsites.net"
+    }
+  }
+
+  mock_resource "azurerm_key_vault" {
+    defaults = {
+      id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.KeyVault/vaults/kv-test"
+      vault_uri = "https://kv-test.vault.azure.net/"
+    }
+  }
+
+  mock_resource "azurerm_log_analytics_workspace" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.OperationalInsights/workspaces/log-test"
+    }
+  }
+
+  mock_resource "azurerm_application_insights" {
+    defaults = {
+      id                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Insights/components/appi-test"
+      connection_string = "InstrumentationKey=00000000-0000-0000-0000-000000000000"
     }
   }
 }
@@ -42,6 +89,10 @@ variables {
 
 run "default_names_follow_caf" {
   command = plan
+
+  plan_options {
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+  }
 
   assert {
     condition     = local.names.resource_group == "rg-survrep-prod-gwc"
@@ -71,6 +122,10 @@ run "default_names_follow_caf" {
 
 run "longest_names_respect_length_limits" {
   command = plan
+
+  plan_options {
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+  }
 
   variables {
     workload    = "abcdefg"

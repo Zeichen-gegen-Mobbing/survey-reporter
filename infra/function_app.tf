@@ -1,0 +1,77 @@
+# Standalone Function App on Flex Consumption (scales to zero, no always-ready
+# instances). It is not linked to the Static Web App.
+
+resource "azurerm_storage_account" "function" {
+  name                     = local.names.storage_account
+  resource_group_name      = azurerm_resource_group.this.name
+  location                 = azurerm_resource_group.this.location
+  account_kind             = "StorageV2"
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+
+  # Holds only deployment packages and runtime state, never survey data (NFR-21).
+  # Access only with Entra ID (managed identity), no shared keys.
+  shared_access_key_enabled       = false
+  default_to_oauth_authentication = true
+  allow_nested_items_to_be_public = false
+  https_traffic_only_enabled      = true
+  min_tls_version                 = "TLS1_2"
+
+  tags = local.tags
+}
+
+resource "azurerm_storage_container" "deployment" {
+  name                  = "app-package"
+  storage_account_id    = azurerm_storage_account.function.id
+  container_access_type = "private"
+}
+
+resource "azurerm_service_plan" "api" {
+  name                = local.names.app_service_plan
+  resource_group_name = azurerm_resource_group.this.name
+  location            = azurerm_resource_group.this.location
+  os_type             = "Linux"
+  sku_name            = "FC1"
+  tags                = local.tags
+}
+
+resource "azurerm_function_app_flex_consumption" "api" {
+  name                = local.names.function_app
+  resource_group_name = azurerm_resource_group.this.name
+  location            = azurerm_resource_group.this.location
+  service_plan_id     = azurerm_service_plan.api.id
+
+  runtime_name           = "dotnet-isolated"
+  runtime_version        = "10.0"
+  instance_memory_in_mb  = var.function_instance_memory_mb
+  maximum_instance_count = var.function_maximum_instance_count
+
+  storage_container_type      = "blobContainer"
+  storage_container_endpoint  = "${azurerm_storage_account.function.primary_blob_endpoint}${azurerm_storage_container.deployment.name}"
+  storage_authentication_type = "SystemAssignedIdentity"
+
+  https_only                                     = true
+  webdeploy_publish_basic_authentication_enabled = false
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  site_config {
+    minimum_tls_version = "1.2"
+
+    cors {
+      allowed_origins     = ["https://${azurerm_static_web_app.web.default_host_name}"]
+      support_credentials = false
+    }
+  }
+
+  tags = local.tags
+}
+
+resource "azurerm_role_assignment" "function_storage" {
+  scope                = azurerm_storage_account.function.id
+  role_definition_name = "Storage Blob Data Owner"
+  principal_id         = azurerm_function_app_flex_consumption.api.identity[0].principal_id
+  principal_type       = "ServicePrincipal"
+}

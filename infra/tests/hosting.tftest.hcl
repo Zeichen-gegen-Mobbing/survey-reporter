@@ -12,9 +12,56 @@ mock_provider "azurerm" {
     }
   }
 
+  mock_resource "azurerm_resource_group" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test"
+    }
+  }
+
   mock_resource "azurerm_static_web_app" {
     defaults = {
+      id                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Web/staticSites/stapp-test"
       default_host_name = "example-1234.azurestaticapps.net"
+    }
+  }
+
+  mock_resource "azurerm_storage_account" {
+    defaults = {
+      id                    = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Storage/storageAccounts/sttest"
+      primary_blob_endpoint = "https://sttest.blob.core.windows.net/"
+    }
+  }
+
+  mock_resource "azurerm_service_plan" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Web/serverFarms/asp-test"
+    }
+  }
+
+  mock_resource "azurerm_function_app_flex_consumption" {
+    defaults = {
+      id               = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Web/sites/func-test"
+      default_hostname = "func-test.azurewebsites.net"
+    }
+  }
+
+  mock_resource "azurerm_key_vault" {
+    defaults = {
+      id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.KeyVault/vaults/kv-test"
+      vault_uri = "https://kv-test.vault.azure.net/"
+    }
+  }
+
+  mock_resource "azurerm_log_analytics_workspace" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.OperationalInsights/workspaces/log-test"
+    }
+  }
+
+  mock_resource "azurerm_application_insights" {
+    defaults = {
+      id                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Insights/components/appi-test"
+      connection_string = "InstrumentationKey=00000000-0000-0000-0000-000000000000"
     }
   }
 }
@@ -34,7 +81,13 @@ variables {
 }
 
 run "all_resources_in_eu_region" {
-  command = apply
+  command = plan
+
+  plan_options {
+    # Role assignments to the system-assigned identity are left out: mocked
+    # identity blocks get random strings, which fail the provider's UUID check.
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+  }
 
   assert {
     condition     = azurerm_resource_group.this.location == "germanywestcentral"
@@ -48,7 +101,13 @@ run "all_resources_in_eu_region" {
 }
 
 run "static_web_app_uses_free_plan" {
-  command = apply
+  command = plan
+
+  plan_options {
+    # Role assignments to the system-assigned identity are left out: mocked
+    # identity blocks get random strings, which fail the provider's UUID check.
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+  }
 
   assert {
     condition     = azurerm_static_web_app.web.sku_tier == "Free" && azurerm_static_web_app.web.sku_size == "Free"
@@ -62,7 +121,13 @@ run "static_web_app_uses_free_plan" {
 }
 
 run "function_app_runs_on_flex_consumption_without_always_ready" {
-  command = apply
+  command = plan
+
+  plan_options {
+    # Role assignments to the system-assigned identity are left out: mocked
+    # identity blocks get random strings, which fail the provider's UUID check.
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+  }
 
   assert {
     condition     = azurerm_service_plan.api.sku_name == "FC1" && azurerm_service_plan.api.os_type == "Linux"
@@ -86,7 +151,13 @@ run "function_app_runs_on_flex_consumption_without_always_ready" {
 }
 
 run "function_app_cors_allows_only_static_web_app" {
-  command = apply
+  command = plan
+
+  plan_options {
+    # Role assignments to the system-assigned identity are left out: mocked
+    # identity blocks get random strings, which fail the provider's UUID check.
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+  }
 
   assert {
     condition     = toset(azurerm_function_app_flex_consumption.api.site_config[0].cors[0].allowed_origins) == toset(["https://example-1234.azurestaticapps.net"])
@@ -100,7 +171,13 @@ run "function_app_cors_allows_only_static_web_app" {
 }
 
 run "function_storage_uses_managed_identity_only" {
-  command = apply
+  command = plan
+
+  plan_options {
+    # Role assignments to the system-assigned identity are left out: mocked
+    # identity blocks get random strings, which fail the provider's UUID check.
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+  }
 
   assert {
     condition     = azurerm_function_app_flex_consumption.api.storage_authentication_type == "SystemAssignedIdentity" && azurerm_function_app_flex_consumption.api.identity[0].type == "SystemAssigned"
@@ -115,10 +192,5 @@ run "function_storage_uses_managed_identity_only" {
   assert {
     condition     = azurerm_storage_account.function.min_tls_version == "TLS1_2"
     error_message = "Function storage must require TLS 1.2."
-  }
-
-  assert {
-    condition     = azurerm_role_assignment.function_storage.role_definition_name == "Storage Blob Data Owner" && azurerm_role_assignment.function_storage.scope == azurerm_storage_account.function.id
-    error_message = "Function App identity must have Storage Blob Data Owner on its storage account."
   }
 }

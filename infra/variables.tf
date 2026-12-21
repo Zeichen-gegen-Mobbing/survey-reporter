@@ -40,3 +40,20 @@ variable "static_web_app_location" {
     error_message = "static_web_app_location must be one of the regions that offer Static Web Apps: ${join(", ", keys(local.static_web_app_region_abbreviations))}."
   }
 }
+
+variable "function_instance_memory_mb" {
+  description = "Instance memory of the Flex Consumption Function App in MB. Microsoft recommends 2048 as the default."
+  type        = number
+  default     = 2048
+
+  validation {
+    condition     = contains([512, 2048, 4096], var.function_instance_memory_mb)
+    error_message = "function_instance_memory_mb must be 512, 2048 or 4096."
+  }
+}
+
+variable "function_maximum_instance_count" {
+  description = "Upper limit of on-demand instances of the Function App. Caps cost if the API is flooded (NFR-51)."
+  type        = number
+  default     = 40
+}
