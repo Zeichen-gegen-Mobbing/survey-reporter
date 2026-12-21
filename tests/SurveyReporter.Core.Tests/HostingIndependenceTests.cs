@@ -64,14 +64,14 @@ public class HostingIndependenceTests
     private static string FindCoreProjectFile()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "global.json")))
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "SurveyReporter.slnx")))
         {
             directory = directory.Parent;
         }
 
         if (directory is null)
         {
-            throw new InvalidOperationException("Repository root (global.json) not found.");
+            throw new InvalidOperationException("Repository root (SurveyReporter.slnx) not found.");
         }
 
         return Path.Combine(directory.FullName, "src", "SurveyReporter.Core", "SurveyReporter.Core.csproj");
