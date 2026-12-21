@@ -55,5 +55,10 @@ variable "function_instance_memory_mb" {
 variable "function_maximum_instance_count" {
   description = "Upper limit of on-demand instances of the Function App. Caps cost if the API is flooded (NFR-51)."
   type        = number
-  default     = 40
+  default     = 10
+
+  validation {
+    condition     = var.function_maximum_instance_count >= 1 && var.function_maximum_instance_count <= 1000
+    error_message = "function_maximum_instance_count must be between 1 and 1000."
+  }
 }
