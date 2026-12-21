@@ -1,0 +1,32 @@
+# Agent instructions
+
+Web app for Social Visionaries to turn LamaPoll survey results into PDF class reports and bullying counts. See [README.md](README.md).
+
+## Workflow
+
+1. **Issue:** every change needs a GitHub issue. Work on the issue you were given. If you have none, ask (e.g. with the AskUserQuestion tool, or via your agent team) instead of picking one yourself.
+2. **Worktree:** work in your own git worktree so parallel agents don't interfere, e.g. `git worktree add ../survey-reporter-<issue> -b <type>/<issue>-<slug>`. Remove it after the pull request is merged or closed.
+3. **Test first**, in small steps. Each step is **Test → Commit → Change → Commit**:
+   1. Write a failing test for the next piece of behavior and commit it (`test: …`).
+   2. Implement the change until the test passes and commit it (`feat: …`, `fix: …`, …).
+4. **Self-review:** all code is reviewed before the pull request. Run both subagents on your changes and fix every finding, each fix as its own commit:
+   - **`code-reviewer`** ([.claude/agents/code-reviewer.md](.claude/agents/code-reviewer.md)): issue solved, correctness, tests, design, commits.
+   - **`nfr-reviewer`** ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)): non-functional requirements.
+   - **`security-review`** skill (`/security-review`): security review of the pending changes.
+
+   If a subagent or skill is not available, stop and report an error. Don't replace it with your own review.
+5. **Pull request:** open it using the template, reference the issue (`Closes #<no>`) and list the affected NFR IDs.
+6. **Review:** every pull request is reviewed before merging. Address each review comment with its own commit (Change → Commit) and reply to the comment. After each pushed change, update the pull request description if it no longer matches the changes. Never merge your own pull request.
+
+## Commits
+
+- Use [Conventional Commits](https://www.conventionalcommits.org/) and reference the issue, e.g. `feat(report): add PDF export (#12)`.
+- One logical change per commit. Commit right after each change instead of collecting several changes.
+
+## Rules
+
+- **Ask, don't assume.** If something is unclear or missing (requirements, design decisions, data, access), ask the user (e.g. with the AskUserQuestion tool) or your agent team instead of guessing.
+- **Follow [docs/non-functional-requirements.md](docs/non-functional-requirements.md) in every change.**
+- Keep business logic separate from hosting-specific code (NFR-11).
+- **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`).
+- The UI is in German. Code, comments and docs are in English.
