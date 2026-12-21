@@ -109,6 +109,9 @@ Constraints for that decision:
   - The Function App is not linked to the Static Web App.
   - The infrastructure also needs two Entra app registrations (frontend and API), CORS for the SWA origin, and a Key Vault reference for the API key.
 - **Access management (#13, #17):** with Entra ID Free, every Social Visionary must be assigned to the API's enterprise application individually. If the tenant gets Entra ID P1 later, assign a group instead.
+- **No stored or logged survey data (NFR-21/22):**
+  - Survey data and generated PDFs are processed in memory only. The storage account required by Flex Consumption holds only deployment packages and runtime state, never survey data, and no temporary files are written.
+  - If Application Insights is used, request and response bodies are not logged, and log messages contain no LamaPoll answers. #21 configures this.
 - **Cold start** of .NET on Flex Consumption is not documented. Measure it with the Hello World (#20/#21). NFR-01 covers PDF generation, but users will notice a slow first request.
 - **NFR-11 check (#20):** a test asserts that the core assembly references no Azure or hosting assemblies.
 - **NFR-32 check (#20):** the frontend build output is scanned for the API key name and other secret references.
