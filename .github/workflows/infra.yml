@@ -1,0 +1,208 @@
+# Infrastructure as Code (OpenTofu), see infra/README.md.
+# Pull requests: fmt, validate, lint, test and a plan posted to the pull request.
+# main: apply in the "production" environment (approval can be required in the repo settings).
+
+name: Infrastructure
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per ref at a time. Never cancel a running apply, it would leave a lock behind.
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: infra
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TFLINT_VERSION: v0.66.0
+
+jobs:
+  check:
+    name: Format, validate, lint and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version_file: infra/.opentofu-version
+          tofu_wrapper: false
+
+      - name: tofu fmt
+        run: tofu fmt -check -recursive -diff
+
+      - name: tofu init (without backend)
+        run: tofu init -backend=false
+
+      - name: tofu validate
+        run: tofu validate
+
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+
+      - name: tflint
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tflint --init
+          tflint --format compact
+
+      - name: tofu test
+        run: tofu test
+
+  plan:
+    name: Plan
+    needs: check
+    # Pull requests from forks get no OIDC token and no secrets, so they only run the checks.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_static_web_app_location: ${{ vars.STATIC_WEB_APP_LOCATION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version_file: infra/.opentofu-version
+          tofu_wrapper: false
+
+      - name: tofu init
+        env:
+          TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+        run: |
+          for name in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID TF_VAR_static_web_app_location TFSTATE_RESOURCE_GROUP TFSTATE_STORAGE_ACCOUNT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} is empty. Set the secrets and variables described in infra/README.md."
+              exit 1
+            fi
+          done
+          tofu init \
+            -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}" \
+            -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=survey-reporter.tfstate" \
+            -backend-config="use_oidc=true" \
+            -backend-config="use_azuread_auth=true"
+
+      # A plan doesn't change state, so it doesn't take the lock and never blocks an apply.
+      - name: tofu plan
+        run: tofu plan -lock=false -no-color -out=tfplan
+
+      - name: Post plan to the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          marker="<!-- opentofu-plan -->"
+          # The repository is public: replace the subscription and tenant IDs with placeholders.
+          tofu show -no-color tfplan \
+            | sed -e "s/${ARM_SUBSCRIPTION_ID}/[SUBSCRIPTION_ID]/g" -e "s/${ARM_TENANT_ID}/[TENANT_ID]/g" \
+            > plan.txt
+          summary=$(grep -E '^(Plan:|No changes\.)' plan.txt || echo "See details.")
+          {
+            echo "${marker}"
+            echo "### OpenTofu plan for ${HEAD_SHA::7}"
+            echo
+            echo "${summary}"
+            echo
+            echo "<details><summary>Show plan</summary>"
+            echo
+            echo '```'
+            head -c 60000 plan.txt
+            echo
+            echo '```'
+            echo "</details>"
+          } > comment.md
+          comment_id=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${marker}\"))) | .id" | tail -n 1)
+          if [ -n "${comment_id}" ]; then
+            gh api --method PATCH "repos/${REPO}/issues/comments/${comment_id}" -F body=@comment.md > /dev/null
+          else
+            gh pr comment "${PR_NUMBER}" --repo "${REPO}" --body-file comment.md
+          fi
+
+  apply:
+    name: Apply
+    needs: check
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    # Configure required reviewers for this environment in the repository settings
+    # to approve every apply. The OIDC subject is "environment:production".
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_static_web_app_location: ${{ vars.STATIC_WEB_APP_LOCATION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version_file: infra/.opentofu-version
+          tofu_wrapper: false
+
+      - name: tofu init
+        env:
+          TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+        run: |
+          for name in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID TF_VAR_static_web_app_location TFSTATE_RESOURCE_GROUP TFSTATE_STORAGE_ACCOUNT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} is empty. Set the secrets and variables described in infra/README.md."
+              exit 1
+            fi
+          done
+          tofu init \
+            -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}" \
+            -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=survey-reporter.tfstate" \
+            -backend-config="use_oidc=true" \
+            -backend-config="use_azuread_auth=true"
+
+      - name: tofu plan
+        run: tofu plan -no-color -out=tfplan
+
+      - name: tofu apply
+        run: tofu apply -no-color tfplan
