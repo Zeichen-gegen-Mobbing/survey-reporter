@@ -24,6 +24,11 @@ resource "azurerm_key_vault" "this" {
   public_network_access_enabled = true
 
   tags = local.tags
+
+  lifecycle {
+    # Deleting the vault would lose the hand-set API key.
+    prevent_destroy = true
+  }
 }
 
 # The Function App resolves the Key Vault reference with its system-assigned

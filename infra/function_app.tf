@@ -1,6 +1,8 @@
 # Standalone Function App on Flex Consumption (scales to zero, no always-ready
 # instances). It is not linked to the Static Web App.
 
+# Holds only deployment packages and runtime state that a deploy recreates.
+# tflint-ignore: azurerm_resources_missing_prevent_destroy
 resource "azurerm_storage_account" "function" {
   name                     = local.names.storage_account
   resource_group_name      = azurerm_resource_group.this.name
@@ -20,6 +22,7 @@ resource "azurerm_storage_account" "function" {
   tags = local.tags
 }
 
+# tflint-ignore: azurerm_resources_missing_prevent_destroy
 resource "azurerm_storage_container" "deployment" {
   name                  = "app-package"
   storage_account_id    = azurerm_storage_account.function.id
