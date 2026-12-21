@@ -1,0 +1,38 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Survey Reporter API",
+    "version": "0.1.0"
+  },
+  "servers": [{ "url": "/api" }],
+  "paths": {
+    "/hello": {
+      "get": {
+        "operationId": "getHello",
+        "summary": "Hello World greeting from the core.",
+        "responses": {
+          "200": {
+            "description": "The greeting.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GreetingResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GreetingResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" }
+        },
+        "required": ["message"],
+        "additionalProperties": false
+      }
+    }
+  }
+}
