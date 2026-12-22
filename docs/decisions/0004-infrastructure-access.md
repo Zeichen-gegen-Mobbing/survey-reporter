@@ -72,11 +72,11 @@ The plan job runs code from the pull request, so anyone who can push a branch to
 - **Current secrets via list actions:** unreviewed pull request code can fetch the *current* Static Web App deployment token (also after a rotation) and the Function App's publishing credentials. The publishing credentials are unusable while basic publishing auth is disabled (a test checks this).
 - **All app registrations in the tenant:** Graph `Application.Read.All` is tenant-wide. The plan identity can read all app registrations and service principals, including the display names of the users assigned to the API (`appRoleAssignedTo`; personal data under GDPR).
 
+**Option to reduce it later:** create the Static Web App with `azapi_resource` instead of `azurerm_static_web_app`. azapi doesn't read the deployment token, so the token stays out of the state and the plan identity no longer needs `listSecrets`. The deployment (#15) then fetches it with `az staticwebapp secrets list`, using the apply identity.
+
 ### Drifted values in the public plan
 
 The pull request plan is posted unfiltered (maintainer's decision). Drifted values of attributes the provider doesn't mark as sensitive appear publicly in the plan comment and the Actions log before anyone reviews them; in azurerm 5.16, `app_settings` isn't sensitive. The mitigation is the rule that secrets are only Key Vault references, never app settings or other non-sensitive attributes.
-
-**Option to reduce it later:** create the Static Web App with `azapi_resource` instead of `azurerm_static_web_app`. azapi doesn't read the deployment token, so the token stays out of the state and the plan identity no longer needs `listSecrets`. The deployment (#15) then fetches it with `az staticwebapp secrets list`, using the apply identity.
 
 ### Drift between the pull request plan and the merge
 
