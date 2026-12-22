@@ -106,27 +106,27 @@ run "default_names_follow_caf" {
   }
 
   assert {
-    condition     = local.names.resource_group == "rg-survrep-prd-gwc"
+    condition     = data.azurerm_resource_group.this.name == "rg-survrep-prd-gwc"
     error_message = "Resource group name must be rg-<workload>-<env>-<region>."
   }
 
   assert {
-    condition     = can(regex("^st[a-z0-9]+$", local.names.storage_account)) && length(local.names.storage_account) <= 24
+    condition     = can(regex("^st[a-z0-9]+$", azurerm_storage_account.this.name)) && length(azurerm_storage_account.this.name) <= 24
     error_message = "Storage account name must be lowercase alphanumeric, start with 'st' and have at most 24 characters."
   }
 
   assert {
-    condition     = can(regex("^kv-[a-z0-9-]+$", local.names.key_vault)) && length(local.names.key_vault) <= 24
+    condition     = can(regex("^kv-[a-z0-9-]+$", azurerm_key_vault.this.name)) && length(azurerm_key_vault.this.name) <= 24
     error_message = "Key Vault name must start with 'kv-' and have at most 24 characters."
   }
 
   assert {
-    condition     = local.names.function_app == "func-survrep-prd-gwc-a1b2"
+    condition     = azurerm_function_app_flex_consumption.this.name == "func-survrep-prd-gwc-a1b2"
     error_message = "Function App name must be func-<workload>-<env>-<region>-<suffix>."
   }
 
   assert {
-    condition     = local.names.static_web_app == "stapp-survrep-prd-we"
+    condition     = azurerm_static_web_app.this.name == "stapp-survrep-prd-we"
     error_message = "Static Web App name must use the abbreviation of its own location."
   }
 }
@@ -144,12 +144,12 @@ run "longest_names_respect_length_limits" {
   }
 
   assert {
-    condition     = length(local.names.storage_account) <= 24
+    condition     = length(azurerm_storage_account.this.name) <= 24
     error_message = "Storage account name exceeds 24 characters."
   }
 
   assert {
-    condition     = length(local.names.key_vault) <= 24
+    condition     = length(azurerm_key_vault.this.name) <= 24
     error_message = "Key Vault name exceeds 24 characters."
   }
 }

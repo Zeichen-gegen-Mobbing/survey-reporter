@@ -9,7 +9,7 @@ locals {
 }
 
 resource "azurerm_key_vault" "this" {
-  name                = local.names.key_vault
+  name                = "kv-${var.workload}-${var.environment}-${local.region}-${random_string.suffix.result}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
   tenant_id           = data.azurerm_client_config.current.tenant_id

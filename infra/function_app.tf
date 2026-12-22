@@ -4,7 +4,7 @@
 # Holds only deployment packages and runtime state that a deploy recreates.
 # tflint-ignore: azurerm_resources_missing_prevent_destroy
 resource "azurerm_storage_account" "this" {
-  name                     = local.names.storage_account
+  name                     = "st${var.workload}${var.environment}${local.region}${random_string.suffix.result}"
   resource_group_name      = data.azurerm_resource_group.this.name
   location                 = var.location
   account_kind             = "StorageV2"
@@ -28,7 +28,7 @@ resource "azurerm_storage_container" "this" {
 }
 
 resource "azurerm_service_plan" "this" {
-  name                = local.names.app_service_plan
+  name                = "asp-${var.workload}-${var.environment}-${local.region}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
   os_type             = "Linux"
@@ -37,7 +37,7 @@ resource "azurerm_service_plan" "this" {
 }
 
 resource "azurerm_function_app_flex_consumption" "this" {
-  name                = local.names.function_app
+  name                = "func-${var.workload}-${var.environment}-${local.region}-${random_string.suffix.result}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
   service_plan_id     = azurerm_service_plan.this.id

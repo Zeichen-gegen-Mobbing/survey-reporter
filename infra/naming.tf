@@ -30,20 +30,6 @@ locals {
 
   region     = local.eu_region_abbreviations[var.location]
   swa_region = local.static_web_app_region_abbreviations[var.static_web_app_location]
-  suffix     = random_string.suffix.result
-  base       = "${var.workload}-${var.environment}-${local.region}"
-
-  names = {
-    resource_group          = "rg-${local.base}"
-    storage_account         = "st${var.workload}${var.environment}${local.region}${local.suffix}"
-    key_vault               = "kv-${local.base}-${local.suffix}"
-    function_app            = "func-${local.base}-${local.suffix}"
-    app_service_plan        = "asp-${local.base}"
-    static_web_app          = "stapp-${var.workload}-${var.environment}-${local.swa_region}"
-    log_analytics_workspace = "log-${local.base}"
-    application_insights    = "appi-${local.base}"
-  }
-
   tags = {
     workload    = var.workload
     environment = var.environment

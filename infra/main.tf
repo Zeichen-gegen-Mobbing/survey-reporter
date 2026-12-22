@@ -2,5 +2,5 @@
 # so the apply identity needs roles only on this group, not on the subscription.
 
 data "azurerm_resource_group" "this" {
-  name = local.names.resource_group
+  name = "rg-${var.workload}-${var.environment}-${local.region}"
 }

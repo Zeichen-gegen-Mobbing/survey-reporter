@@ -6,7 +6,7 @@
 # review.
 
 resource "azurerm_log_analytics_workspace" "this" {
-  name                = local.names.log_analytics_workspace
+  name                = "log-${var.workload}-${var.environment}-${local.region}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
   sku                 = "PerGB2018"
@@ -19,7 +19,7 @@ resource "azurerm_log_analytics_workspace" "this" {
 }
 
 resource "azurerm_application_insights" "this" {
-  name                = local.names.application_insights
+  name                = "appi-${var.workload}-${var.environment}-${local.region}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
   workspace_id        = azurerm_log_analytics_workspace.this.id
