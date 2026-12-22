@@ -137,7 +137,7 @@ The state resource group and storage account names are in the repository variabl
 
 1. **Restore it first:** the state storage keeps blob versions and soft-deleted blobs for 30 days. In the portal, open the `tfstate-bootstrap` container, show deleted blobs and versions, and restore `bootstrap.tfstate`.
 2. **Otherwise, import the existing resources** into an empty state, using the first-run override with a local state:
-   - Import every address listed by `tofu plan` as "will be created". Use the `tofu import` ID format in each resource's provider documentation (section *Import*). The random suffix is imported with its current value, e.g. `tofu import random_string.suffix <suffix of the storage account name>`.
+   - Import every address listed by `tofu plan` as "will be created". Use the `tofu import` ID format in each resource's provider documentation (section *Import*). The random suffix is imported with its current value, e.g. `tofu import random_string.suffix <suffix of the storage account name>`. Its settings (`upper`, `special`, …) are ignored after the import (`ignore_changes`), so the import doesn't force a new suffix. This hasn't been tried with a real import yet: if the plan still wants to replace the suffix, stop and don't apply.
    - The Graph app role assignment, the federated credentials and the GitHub deployment policy have IDs that only Azure or GitHub know. Read them in the portal or with `az` / `gh api` before importing.
    - GitHub secrets can't be read back. Delete them in the repository settings and let `tofu apply` create them again.
    - Repeat `tofu plan` until it shows no changes. Then migrate the state as in step 3 of the first run.
