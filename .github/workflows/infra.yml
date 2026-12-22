@@ -116,8 +116,11 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           marker="<!-- opentofu-plan -->"
+          # Comments are limited to 65,536 characters. Cut whole lines, so no character is split.
+          max_lines=500
           # The repository is public: replace the subscription and tenant IDs with placeholders.
           tofu show -no-color tfplan \
             | sed -e "s/${ARM_SUBSCRIPTION_ID}/[SUBSCRIPTION_ID]/g" -e "s/${ARM_TENANT_ID}/[TENANT_ID]/g" \
@@ -132,9 +135,12 @@ jobs:
             echo "<details><summary>Show plan</summary>"
             echo
             echo '```'
-            head -c 60000 plan.txt
-            echo
+            head -n "${max_lines}" plan.txt
             echo '```'
+            if [ "$(wc -l < plan.txt)" -gt "${max_lines}" ]; then
+              echo
+              echo "**Plan truncated** after ${max_lines} lines. The full plan is in the [workflow log](${RUN_URL})."
+            fi
             echo "</details>"
           } > comment.md
           comment_id=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate \
