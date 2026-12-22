@@ -1,6 +1,6 @@
 # Infrastructure as Code (OpenTofu), see infra/README.md.
 # Pull requests: fmt, validate, lint, test and a plan posted to the pull request.
-# main: apply in the "production" environment (approval can be required in the repo settings).
+# main: apply in the "production" environment, which only the main branch may use.
 
 name: Infrastructure
 
@@ -83,7 +83,9 @@ jobs:
       pull-requests: write
     env:
       ARM_USE_OIDC: "true"
-      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      # Read-only identity with only the "pull_request" federated credential.
+      # It runs code from the pull request, so it can't change anything in Azure.
+      ARM_CLIENT_ID: ${{ secrets.AZURE_PLAN_CLIENT_ID }}
       ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
     steps:
@@ -115,9 +117,11 @@ jobs:
             -backend-config="use_oidc=true" \
             -backend-config="use_azuread_auth=true"
 
-      # A plan doesn't change state, so it doesn't take the lock and never blocks an apply.
+      # -lock=false: a plan doesn't change state, needs no write access and never blocks an apply.
+      # -refresh=false: compare the code with the state only. Refreshing would list app settings
+      # and keys, which the read-only identity may not do. Drift shows up in the apply job's plan.
       - name: tofu plan
-        run: tofu plan -lock=false -no-color -out=tfplan
+        run: tofu plan -lock=false -refresh=false -no-color -out=tfplan
 
       - name: Post plan to the pull request
         env:
@@ -159,14 +163,15 @@ jobs:
     needs: check
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    # Configure required reviewers for this environment in the repository settings
-    # to approve every apply. The OIDC subject is "environment:production".
+    # The OIDC subject is "environment:production". The environment must be restricted
+    # to the main branch (deployment branch rule), see infra/README.md.
     environment: production
     permissions:
       contents: read
       id-token: write
     env:
       ARM_USE_OIDC: "true"
+      # Apply identity: an environment secret of "production", only usable by jobs in that environment.
       ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
