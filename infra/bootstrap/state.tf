@@ -1,0 +1,68 @@
+# Resource groups and the remote state storage. The state lives in its own
+# resource group, so the main configuration can't delete it.
+
+resource "azurerm_resource_group" "workload" {
+  name     = local.names.workload_resource_group
+  location = var.location
+  tags     = local.tags
+
+  lifecycle {
+    # Holds the Key Vault with the API key and all app resources.
+    prevent_destroy = true
+  }
+}
+
+resource "azurerm_resource_group" "state" {
+  name     = local.names.state_resource_group
+  location = var.location
+  tags     = local.tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "azurerm_storage_account" "state" {
+  name                     = local.names.state_storage_account
+  resource_group_name      = azurerm_resource_group.state.name
+  location                 = var.location
+  account_kind             = "StorageV2"
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+
+  # Entra ID access only. The backends use use_azuread_auth.
+  shared_access_key_enabled       = false
+  default_to_oauth_authentication = true
+  allow_nested_items_to_be_public = false
+  https_traffic_only_enabled      = true
+  min_tls_version                 = "TLS1_2"
+
+  # Versions and soft delete allow restoring an older state.
+  blob_properties {
+    versioning_enabled = true
+
+    delete_retention_policy {
+      days = 30
+    }
+
+    container_delete_retention_policy {
+      days = 30
+    }
+  }
+
+  tags = local.tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "azurerm_storage_container" "state" {
+  name                  = local.names.state_container
+  storage_account_id    = azurerm_storage_account.state.id
+  container_access_type = "private"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
