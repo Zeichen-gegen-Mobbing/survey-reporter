@@ -59,6 +59,7 @@ mock_provider "azuread" {
       object_id = "66666666-6666-6666-6666-666666666666"
       app_role_ids = {
         "Application.ReadWrite.OwnedBy" = "18a4783c-866b-4cc7-a460-3d5e5662c884"
+        "Application.Read.All"          = "9a5d68dd-52b0-4cc2-bd40-abcf44ac3a30"
       }
     }
   }

@@ -59,6 +59,7 @@ mock_provider "azuread" {
       object_id = "66666666-6666-6666-6666-666666666666"
       app_role_ids = {
         "Application.ReadWrite.OwnedBy" = "18a4783c-866b-4cc7-a460-3d5e5662c884"
+        "Application.Read.All"          = "9a5d68dd-52b0-4cc2-bd40-abcf44ac3a30"
       }
     }
   }
@@ -145,6 +146,11 @@ run "identities" {
   assert {
     condition     = azuread_app_role_assignment.apply_graph.app_role_id == "18a4783c-866b-4cc7-a460-3d5e5662c884" && azuread_app_role_assignment.apply_graph.principal_object_id == azuread_service_principal.apply.object_id && azuread_app_role_assignment.apply_graph.resource_object_id == data.azuread_service_principal.msgraph.object_id
     error_message = "The apply identity must get Microsoft Graph Application.ReadWrite.OwnedBy (admin consent)."
+  }
+
+  assert {
+    condition     = azuread_app_role_assignment.plan_graph.app_role_id == "9a5d68dd-52b0-4cc2-bd40-abcf44ac3a30" && azuread_app_role_assignment.plan_graph.principal_object_id == azuread_service_principal.plan.object_id && azuread_app_role_assignment.plan_graph.resource_object_id == data.azuread_service_principal.msgraph.object_id
+    error_message = "The plan identity must get Microsoft Graph Application.Read.All, so the app registrations refresh in pull request plans."
   }
 
   assert {

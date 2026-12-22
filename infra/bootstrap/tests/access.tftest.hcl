@@ -59,6 +59,7 @@ mock_provider "azuread" {
       object_id = "66666666-6666-6666-6666-666666666666"
       app_role_ids = {
         "Application.ReadWrite.OwnedBy" = "18a4783c-866b-4cc7-a460-3d5e5662c884"
+        "Application.Read.All"          = "9a5d68dd-52b0-4cc2-bd40-abcf44ac3a30"
       }
     }
   }
@@ -152,9 +153,21 @@ run "access" {
     error_message = "The apply identity must not add or remove role assignments for itself or for the plan identity, which runs unreviewed pull request code."
   }
 
+  # The plan identity refreshes the main configuration in pull request plans
+  # (maintainer's decision): built-in Reader plus a custom role with exactly the
+  # list actions the azurerm refresh needs, and Graph Application.Read.All.
   assert {
-    condition     = azurerm_role_definition.plan.permissions[0].actions == tolist(["Microsoft.Resources/subscriptions/resourceGroups/read"]) && length(coalesce(azurerm_role_definition.plan.permissions[0].data_actions, [])) == 0
-    error_message = "The custom plan role must only read the resource group (no */read, no data access)."
+    condition     = azurerm_role_assignment.plan_reader.role_definition_name == "Reader" && azurerm_role_assignment.plan_reader.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.plan_reader.principal_id == azuread_service_principal.plan.object_id
+    error_message = "The plan identity must be Reader on the workload resource group only."
+  }
+
+  assert {
+    condition = toset(azurerm_role_definition.plan.permissions[0].actions) == toset([
+      "Microsoft.Web/sites/config/list/action",
+      "Microsoft.Web/staticSites/listSecrets/action",
+      "Microsoft.Web/staticSites/listAppSettings/action",
+    ]) && length(coalesce(azurerm_role_definition.plan.permissions[0].data_actions, [])) == 0
+    error_message = "The custom plan role must contain exactly the list actions the refresh needs, and no data actions."
   }
 
   assert {
@@ -163,8 +176,8 @@ run "access" {
   }
 
   assert {
-    condition     = azurerm_role_assignment.plan_resource_group.role_definition_id == azurerm_role_definition.plan.role_definition_resource_id && azurerm_role_assignment.plan_resource_group.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.plan_resource_group.principal_id == azuread_service_principal.plan.object_id
-    error_message = "The plan identity must get the custom plan role on the workload resource group."
+    condition     = azurerm_role_assignment.plan_list.role_definition_id == azurerm_role_definition.plan.role_definition_resource_id && azurerm_role_assignment.plan_list.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.plan_list.principal_id == azuread_service_principal.plan.object_id
+    error_message = "The plan identity must get the custom list role on the workload resource group."
   }
 
   assert {
@@ -172,13 +185,15 @@ run "access" {
     error_message = "The plan identity must only read the state container."
   }
 
+  # Add every new azurerm_role_assignment to this list and to the one below.
   assert {
     condition = alltrue([
       for a in [
         azurerm_role_assignment.apply_contributor,
         azurerm_role_assignment.apply_rbac_admin,
         azurerm_role_assignment.apply_state,
-        azurerm_role_assignment.plan_resource_group,
+        azurerm_role_assignment.plan_reader,
+        azurerm_role_assignment.plan_list,
         azurerm_role_assignment.plan_state,
       ] : strcontains(a.scope, "/resourceGroups/")
     ])
@@ -190,13 +205,15 @@ run "access" {
     error_message = "The bootstrap state must have its own container in the state storage account."
   }
 
+  # Add every new azurerm_role_assignment to this list and to the one above.
   assert {
     condition = alltrue([
       for a in [
         azurerm_role_assignment.apply_contributor,
         azurerm_role_assignment.apply_rbac_admin,
         azurerm_role_assignment.apply_state,
-        azurerm_role_assignment.plan_resource_group,
+        azurerm_role_assignment.plan_reader,
+        azurerm_role_assignment.plan_list,
         azurerm_role_assignment.plan_state,
       ] : a.scope != azurerm_storage_container.bootstrap_state.id && a.scope != azurerm_storage_account.this.id
     ])
