@@ -115,8 +115,10 @@ public class HostingIndependenceTests
         name.Equals("Azure", StringComparison.OrdinalIgnoreCase)
         || _hostingPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 
-    private static List<string> HostingReferencesIn(string msbuildFile) =>
-        XDocument.Load(msbuildFile)
+    private static List<string> HostingReferencesIn(string msbuildFile) => HostingReferencesIn(XDocument.Load(msbuildFile));
+
+    private static List<string> HostingReferencesIn(XDocument msbuild) =>
+        msbuild
             .Descendants()
             .Where(element => _referenceElements.Contains(element.Name.LocalName))
             .SelectMany(element => new[] { (string?)element.Attribute("Include"), (string?)element.Attribute("Project"), (string?)element.Attribute("Sdk") })
