@@ -106,7 +106,7 @@ override_resource {
   }
 }
 
-run "each_identity_has_exactly_its_own_federated_credential" {
+run "identities" {
   command = plan
 
   assert {
@@ -131,10 +131,6 @@ run "each_identity_has_exactly_its_own_federated_credential" {
     condition     = azuread_application_federated_identity_credential.apply.application_id == azuread_application.apply.id && azuread_application_federated_identity_credential.plan.application_id == azuread_application.plan.id
     error_message = "Each federated credential must belong to its own identity."
   }
-}
-
-run "identities_are_single_tenant_and_named_after_their_job" {
-  command = plan
 
   assert {
     condition     = azuread_application.apply.display_name == "github-survrep-prd-infra-apply" && azuread_application.plan.display_name == "github-survrep-prd-infra-plan"
@@ -145,10 +141,6 @@ run "identities_are_single_tenant_and_named_after_their_job" {
     condition     = azuread_application.apply.sign_in_audience == "AzureADMyOrg" && azuread_application.plan.sign_in_audience == "AzureADMyOrg"
     error_message = "Identities must be single tenant."
   }
-}
-
-run "only_the_apply_identity_may_manage_its_own_app_registrations" {
-  command = plan
 
   assert {
     condition     = azuread_app_role_assignment.apply_graph.app_role_id == "18a4783c-866b-4cc7-a460-3d5e5662c884" && azuread_app_role_assignment.apply_graph.principal_object_id == azuread_service_principal.apply.object_id && azuread_app_role_assignment.apply_graph.resource_object_id == data.azuread_service_principal.msgraph.object_id

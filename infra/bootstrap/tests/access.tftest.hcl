@@ -113,7 +113,7 @@ override_resource {
   }
 }
 
-run "apply_identity_manages_only_the_workload_resource_group" {
+run "access" {
   command = plan
 
   assert {
@@ -125,10 +125,6 @@ run "apply_identity_manages_only_the_workload_resource_group" {
     condition     = azurerm_role_assignment.apply_state.role_definition_name == "Storage Blob Data Contributor" && azurerm_role_assignment.apply_state.scope == azurerm_storage_container.state.id
     error_message = "The apply identity must write the state container only."
   }
-}
-
-run "apply_identity_assigns_only_three_roles_to_service_principals_but_not_to_ci_identities" {
-  command = plan
 
   assert {
     condition     = azurerm_role_assignment.apply_rbac_admin.role_definition_name == "Role Based Access Control Administrator" && azurerm_role_assignment.apply_rbac_admin.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.apply_rbac_admin.condition_version == "2.0"
@@ -155,10 +151,6 @@ run "apply_identity_assigns_only_three_roles_to_service_principals_but_not_to_ci
     condition     = length(regexall("PrincipalId\\] ForAnyOfAllValues:GuidNotEquals \\{44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777\\}", azurerm_role_assignment.apply_rbac_admin.condition)) == 2
     error_message = "The apply identity must not add or remove role assignments for itself or for the plan identity, which runs unreviewed pull request code."
   }
-}
-
-run "plan_identity_can_only_read_the_resource_group_and_the_state" {
-  command = plan
 
   assert {
     condition     = azurerm_role_definition.plan.permissions[0].actions == tolist(["Microsoft.Resources/subscriptions/resourceGroups/read"]) && length(coalesce(azurerm_role_definition.plan.permissions[0].data_actions, [])) == 0
@@ -179,13 +171,7 @@ run "plan_identity_can_only_read_the_resource_group_and_the_state" {
     condition     = azurerm_role_assignment.plan_state.role_definition_name == "Storage Blob Data Reader" && azurerm_role_assignment.plan_state.scope == azurerm_storage_container.state.id
     error_message = "The plan identity must only read the state container."
   }
-}
 
-run "no_role_on_the_subscription" {
-  command = plan
-
-  # Add every new azurerm_role_assignment to this list and to the one in
-  # no_ci_identity_can_access_the_bootstrap_state.
   assert {
     condition = alltrue([
       for a in [
@@ -198,18 +184,12 @@ run "no_role_on_the_subscription" {
     ])
     error_message = "No identity may get a role on the whole subscription."
   }
-}
-
-run "no_ci_identity_can_access_the_bootstrap_state" {
-  command = plan
 
   assert {
     condition     = azurerm_storage_container.bootstrap_state.name == "tfstate-bootstrap" && azurerm_storage_container.bootstrap_state.storage_account_id == azurerm_storage_account.this.id
     error_message = "The bootstrap state must have its own container in the state storage account."
   }
 
-  # Add every new azurerm_role_assignment to this list and to the one in
-  # no_role_on_the_subscription.
   assert {
     condition = alltrue([
       for a in [

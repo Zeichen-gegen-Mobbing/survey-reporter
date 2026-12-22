@@ -106,7 +106,7 @@ override_resource {
   }
 }
 
-run "production_environment_is_limited_to_main" {
+run "github_settings" {
   command = plan
 
   assert {
@@ -133,10 +133,6 @@ run "production_environment_is_limited_to_main" {
     condition     = length(github_repository_environment.production.reviewers) == 0
     error_message = "production has no required reviewers: changes reach main only through reviewed pull requests."
   }
-}
-
-run "secrets_and_variables_are_in_the_right_place" {
-  command = plan
 
   assert {
     condition     = github_actions_environment_secret.apply_client_id.secret_name == "AZURE_CLIENT_ID" && github_actions_environment_secret.apply_client_id.environment == github_repository_environment.production.environment
@@ -157,10 +153,6 @@ run "secrets_and_variables_are_in_the_right_place" {
     condition     = github_actions_variable.repository["TFSTATE_RESOURCE_GROUP"].value == "rg-survrep-tfstate-gwc" && github_actions_variable.repository["TFSTATE_STORAGE_ACCOUNT"].value == "stsurvreptfstategwca1b2"
     error_message = "The state variables must point to the bootstrap's state storage."
   }
-}
-
-run "names_match_the_workflow" {
-  command = plan
 
   assert {
     condition = toset(flatten(regexall("secrets\\.([A-Za-z0-9_]+)", file("${path.module}/../../.github/workflows/infra.yml")))) == toset(concat(

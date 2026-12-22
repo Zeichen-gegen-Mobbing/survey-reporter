@@ -106,7 +106,7 @@ override_resource {
   }
 }
 
-run "outputs_describe_both_backends" {
+run "outputs" {
   command = plan
 
   assert {

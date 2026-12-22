@@ -106,7 +106,7 @@ override_resource {
   }
 }
 
-run "names_follow_caf" {
+run "state_storage_names_and_regions" {
   command = plan
 
   assert {
@@ -128,14 +128,35 @@ run "names_follow_caf" {
     condition     = azurerm_storage_container.state.name == "tfstate"
     error_message = "The state container must be named tfstate, like in .github/actions/tofu-init-backend."
   }
-}
-
-run "everything_in_the_eu_region" {
-  command = plan
 
   assert {
     condition     = azurerm_resource_group.workload.location == "germanywestcentral" && azurerm_resource_group.state.location == "germanywestcentral" && azurerm_storage_account.this.location == "germanywestcentral"
     error_message = "Resource groups and state storage must be in the configured EU region (NFR-23)."
+  }
+
+  assert {
+    condition     = !azurerm_storage_account.this.shared_access_key_enabled && !azurerm_storage_account.this.allow_nested_items_to_be_public && azurerm_storage_account.this.min_tls_version == "TLS1_2"
+    error_message = "State storage must allow only Entra ID access, no public blobs, and TLS 1.2."
+  }
+
+  assert {
+    condition     = azurerm_storage_account.this.blob_properties[0].versioning_enabled && azurerm_storage_account.this.blob_properties[0].delete_retention_policy[0].days >= 30 && azurerm_storage_account.this.blob_properties[0].container_delete_retention_policy[0].days >= 30
+    error_message = "State storage must keep versions and soft-deleted blobs and containers for at least 30 days, so an older state can be restored."
+  }
+
+  assert {
+    condition     = azurerm_storage_container.state.container_access_type == "private" && azurerm_storage_container.bootstrap_state.container_access_type == "private"
+    error_message = "Both state containers must be private."
+  }
+
+  assert {
+    condition = local.eu_region_abbreviations == {
+      for entry in regexall(
+        "([a-z]+)\\s*=\\s*\"([a-z]+)\"",
+        regex("eu_region_abbreviations = \\{([^}]*)\\}", file("${path.module}/../locals.tf"))[0],
+      ) : entry[0] => entry[1]
+    }
+    error_message = "The EU region map must be the same as in ../locals.tf, so both configurations derive the same workload resource group name."
   }
 }
 
@@ -159,38 +180,5 @@ run "longest_names_respect_length_limits" {
   assert {
     condition     = length(azurerm_storage_account.this.name) <= 24
     error_message = "State storage account name exceeds 24 characters."
-  }
-}
-
-run "state_storage_is_locked_down" {
-  command = plan
-
-  assert {
-    condition     = !azurerm_storage_account.this.shared_access_key_enabled && !azurerm_storage_account.this.allow_nested_items_to_be_public && azurerm_storage_account.this.min_tls_version == "TLS1_2"
-    error_message = "State storage must allow only Entra ID access, no public blobs, and TLS 1.2."
-  }
-
-  assert {
-    condition     = azurerm_storage_account.this.blob_properties[0].versioning_enabled && azurerm_storage_account.this.blob_properties[0].delete_retention_policy[0].days >= 30 && azurerm_storage_account.this.blob_properties[0].container_delete_retention_policy[0].days >= 30
-    error_message = "State storage must keep versions and soft-deleted blobs and containers for at least 30 days, so an older state can be restored."
-  }
-
-  assert {
-    condition     = azurerm_storage_container.state.container_access_type == "private" && azurerm_storage_container.bootstrap_state.container_access_type == "private"
-    error_message = "Both state containers must be private."
-  }
-}
-
-run "region_abbreviations_match_the_main_configuration" {
-  command = plan
-
-  assert {
-    condition = local.eu_region_abbreviations == {
-      for entry in regexall(
-        "([a-z]+)\\s*=\\s*\"([a-z]+)\"",
-        regex("eu_region_abbreviations = \\{([^}]*)\\}", file("${path.module}/../locals.tf"))[0],
-      ) : entry[0] => entry[1]
-    }
-    error_message = "The EU region map must be the same as in ../locals.tf, so both configurations derive the same workload resource group name."
   }
 }
