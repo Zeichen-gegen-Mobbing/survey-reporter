@@ -78,7 +78,19 @@ mock_provider "azuread" {
   }
 }
 
-mock_provider "github" {}
+mock_provider "github" {
+  mock_data "github_organization" {
+    defaults = {
+      id = "111111111"
+    }
+  }
+
+  mock_data "github_repository" {
+    defaults = {
+      repo_id = 222222222
+    }
+  }
+}
 
 override_resource {
   target = random_string.suffix
@@ -98,13 +110,13 @@ run "each_identity_has_exactly_its_own_federated_credential" {
   command = plan
 
   assert {
-    condition     = azuread_application_federated_identity_credential.apply.subject == "repo:Zeichen-gegen-Mobbing/survey-reporter:environment:production"
-    error_message = "The apply identity must only trust jobs in the production environment."
+    condition     = azuread_application_federated_identity_credential.apply.subject == "repo:Zeichen-gegen-Mobbing@111111111/survey-reporter@222222222:environment:production"
+    error_message = "The apply identity must only trust production jobs, with GitHub's immutable subject (owner and repository IDs)."
   }
 
   assert {
-    condition     = azuread_application_federated_identity_credential.plan.subject == "repo:Zeichen-gegen-Mobbing/survey-reporter:pull_request"
-    error_message = "The plan identity must only trust pull request jobs."
+    condition     = azuread_application_federated_identity_credential.plan.subject == "repo:Zeichen-gegen-Mobbing@111111111/survey-reporter@222222222:pull_request"
+    error_message = "The plan identity must only trust pull request jobs, with GitHub's immutable subject (owner and repository IDs)."
   }
 
   assert {
