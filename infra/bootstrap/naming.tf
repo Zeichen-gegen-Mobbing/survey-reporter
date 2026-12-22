@@ -3,7 +3,7 @@
 # because the main configuration looks it up by name.
 
 locals {
-  # EU regions only (NFR-23). Keep in sync with ../naming.tf.
+  # EU regions only (NFR-23). Must match ../naming.tf; tests/state.tftest.hcl checks this.
   eu_region_abbreviations = {
     germanywestcentral = "gwc"
     germanynorth       = "gn"
