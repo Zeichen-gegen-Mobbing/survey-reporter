@@ -90,6 +90,13 @@ mock_provider "azuread" {
   }
 }
 
+override_resource {
+  target = random_string.suffix
+  values = {
+    result = "a1b2"
+  }
+}
+
 run "all_resources_in_eu_region" {
   command = plan
 
@@ -200,7 +207,7 @@ run "function_storage_uses_managed_identity_only" {
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage__accountName"] == azurerm_storage_account.function.name && azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage"] == ""
+    condition     = azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage__accountName"] == "stsurvrepprodgwca1b2" && azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage"] == ""
     error_message = "The Functions host must reach its storage by managed identity (AzureWebJobsStorage__accountName), and the provider's key-based AzureWebJobsStorage connection string must be blanked."
   }
 
