@@ -11,8 +11,6 @@ resource "azurerm_storage_account" "function" {
   account_tier             = "Standard"
   account_replication_type = "LRS"
 
-  # Holds only deployment packages and runtime state, never survey data (NFR-21).
-  # Access only with Entra ID (managed identity), no shared keys.
   shared_access_key_enabled       = false
   default_to_oauth_authentication = true
   allow_nested_items_to_be_public = false
