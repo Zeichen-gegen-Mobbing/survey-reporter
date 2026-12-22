@@ -77,7 +77,14 @@ export function scanDirectory(
   );
 }
 
-function main(dir: string, canary: string | undefined): void {
+function main(dir: string, canary: string | undefined, isCI: boolean): void {
+  if (isCI && !canary) {
+    console.error(
+      'NFR-32: NFR32_CANARY must be set in CI, so the canary check is not skipped.',
+    );
+    process.exit(1);
+  }
+
   const findings = scanDirectory(dir, canary ? [canary] : []);
   for (const { file, name, match } of findings) {
     console.error(`${file}: ${name} ("${match}")`);
@@ -94,5 +101,9 @@ function main(dir: string, canary: string | undefined): void {
 }
 
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
-  main(process.argv[2] ?? 'dist', process.env.NFR32_CANARY);
+  main(
+    process.argv[2] ?? 'dist',
+    process.env.NFR32_CANARY,
+    !!process.env.CI && process.env.CI !== 'false',
+  );
 }
