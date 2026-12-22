@@ -9,6 +9,7 @@
 
 locals {
   # EU regions only (NFR-23).
+  # Must match bootstrap/naming.tf; bootstrap/tests/state.tftest.hcl checks this.
   eu_region_abbreviations = {
     germanywestcentral = "gwc"
     germanynorth       = "gn"
