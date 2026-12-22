@@ -12,9 +12,10 @@ mock_provider "azurerm" {
     }
   }
 
-  mock_resource "azurerm_resource_group" {
+  mock_data "azurerm_resource_group" {
     defaults = {
-      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test"
+      id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test"
+      location = "germanywestcentral"
     }
   }
 
@@ -107,8 +108,8 @@ run "all_resources_in_eu_region" {
   }
 
   assert {
-    condition     = azurerm_resource_group.this.location == "germanywestcentral"
-    error_message = "Resource group must be in the configured EU region."
+    condition     = data.azurerm_resource_group.this.name == "rg-survrep-prod-gwc" && data.azurerm_resource_group.this.location == "germanywestcentral"
+    error_message = "The bootstrapped resource group rg-survrep-prod-gwc must be used, in the configured EU region."
   }
 
   assert {
@@ -253,4 +254,17 @@ run "outputs_point_to_https_urls_and_api_scope" {
     condition     = output.api_scope == "api://33333333-3333-3333-3333-333333333333/access_as_user"
     error_message = "api_scope must be the API identifier URI followed by /access_as_user."
   }
+}
+
+run "rejects_resource_group_outside_configured_region" {
+  command = plan
+
+  override_data {
+    target = data.azurerm_resource_group.this
+    values = {
+      location = "westeurope"
+    }
+  }
+
+  expect_failures = [data.azurerm_resource_group.this]
 }

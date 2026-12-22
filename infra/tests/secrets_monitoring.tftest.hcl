@@ -12,9 +12,10 @@ mock_provider "azurerm" {
     }
   }
 
-  mock_resource "azurerm_resource_group" {
+  mock_data "azurerm_resource_group" {
     defaults = {
-      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test"
+      id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test"
+      location = "germanywestcentral"
     }
   }
 
