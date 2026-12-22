@@ -152,6 +152,14 @@ run "hosting" {
     error_message = "Function App must be HTTPS only and must not allow basic publishing credentials."
   }
 
+  # The plan identity can list the publishing credentials (sites/config/list).
+  # They stay unusable as long as basic publishing auth is off. Flex
+  # Consumption has no FTP setting in azurerm 5.16, only WebDeploy (SCM).
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.webdeploy_publish_basic_authentication_enabled == false
+    error_message = "Basic publishing auth must stay disabled, so the publishing credentials the plan identity can read are unusable."
+  }
+
   assert {
     condition     = toset(azurerm_function_app_flex_consumption.this.site_config[0].cors[0].allowed_origins) == toset(["https://example-1234.azurestaticapps.net"])
     error_message = "CORS must allow only the Static Web App origin."
