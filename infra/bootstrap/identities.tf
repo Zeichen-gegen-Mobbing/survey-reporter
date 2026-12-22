@@ -5,10 +5,24 @@
 
 data "azuread_client_config" "current" {}
 
+# Owner and repository IDs for GitHub's immutable OIDC subject
+# (repo:<owner>@<owner_id>/<repo>@<repo_id>:...). Unlike names, the IDs are
+# never reused, so a renamed or recreated repository can't match the
+# credentials. The repository already emits this format.
+# https://learn.microsoft.com/entra/workload-id/workload-identities-github-immutable-subjects
+data "github_organization" "this" {
+  name = var.github_owner
+}
+
+data "github_repository" "this" {
+  name = var.github_repository
+}
+
 locals {
   # Must match the environment of the Apply job in ../../.github/workflows/infra.yml.
   github_environment     = "production"
   github_repository_path = "${var.github_owner}/${var.github_repository}"
+  github_subject_prefix  = "repo:${var.github_owner}@${data.github_organization.this.id}/${var.github_repository}@${data.github_repository.this.repo_id}"
   github_oidc_issuer     = "https://token.actions.githubusercontent.com"
   entra_token_audience   = "api://AzureADTokenExchange"
   identity_owners        = [data.azuread_client_config.current.object_id]
@@ -30,7 +44,7 @@ resource "azuread_application_federated_identity_credential" "apply" {
   display_name   = "github-${local.github_environment}"
   description    = "GitHub Actions jobs in the ${local.github_environment} environment of ${local.github_repository_path}"
   issuer         = local.github_oidc_issuer
-  subject        = "repo:${local.github_repository_path}:environment:${local.github_environment}"
+  subject        = "${local.github_subject_prefix}:environment:${local.github_environment}"
   audiences      = [local.entra_token_audience]
 }
 
@@ -50,7 +64,7 @@ resource "azuread_application_federated_identity_credential" "plan" {
   display_name   = "github-pull-request"
   description    = "GitHub Actions pull request jobs of ${local.github_repository_path}"
   issuer         = local.github_oidc_issuer
-  subject        = "repo:${local.github_repository_path}:pull_request"
+  subject        = "${local.github_subject_prefix}:pull_request"
   audiences      = [local.entra_token_audience]
 }
 
