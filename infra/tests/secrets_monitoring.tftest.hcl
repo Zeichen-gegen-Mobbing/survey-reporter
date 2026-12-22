@@ -98,11 +98,12 @@ override_resource {
   }
 }
 
-run "key_vault_uses_rbac_and_purge_protection" {
+run "secrets_and_monitoring" {
   command = plan
 
   plan_options {
-    # Role assignments are left out, see hosting.tftest.hcl.
+    # Role assignments to the Function App's identity are left out: mocked
+    # identity blocks get random strings, which fail the provider's UUID check.
     target = [azurerm_function_app_flex_consumption.this, azurerm_key_vault.this]
   }
 
@@ -120,26 +121,10 @@ run "key_vault_uses_rbac_and_purge_protection" {
     condition     = azurerm_key_vault.this.location == "germanywestcentral"
     error_message = "Key Vault must be in the configured EU region (NFR-23)."
   }
-}
-
-run "function_app_reads_api_key_as_key_vault_reference" {
-  command = plan
-
-  plan_options {
-    target = [azurerm_function_app_flex_consumption.this]
-  }
 
   assert {
     condition     = azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__ApiKey"] == "@Microsoft.KeyVault(VaultName=kv-survrep-prd-gwc-a1b2;SecretName=lamapoll-api-key)"
     error_message = "The API key must be a Key Vault reference to the latest secret version, never a value (NFR-31)."
-  }
-}
-
-run "monitoring_does_not_keep_more_than_needed" {
-  command = plan
-
-  plan_options {
-    target = [azurerm_function_app_flex_consumption.this]
   }
 
   assert {

@@ -98,13 +98,13 @@ override_resource {
   }
 }
 
-run "all_resources_in_eu_region" {
+run "hosting" {
   command = plan
 
   plan_options {
-    # Role assignments to the system-assigned identity are left out: mocked
+    # Role assignments to the Function App's identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this, azuread_application_identifier_uri.api]
   }
 
   assert {
@@ -116,16 +116,6 @@ run "all_resources_in_eu_region" {
     condition     = azurerm_function_app_flex_consumption.this.location == "germanywestcentral" && azurerm_storage_account.this.location == "germanywestcentral"
     error_message = "Function App and its storage must be in the configured EU region (NFR-23)."
   }
-}
-
-run "static_web_app_uses_free_plan" {
-  command = plan
-
-  plan_options {
-    # Role assignments to the system-assigned identity are left out: mocked
-    # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
-  }
 
   assert {
     condition     = azurerm_static_web_app.this.sku_tier == "Free" && azurerm_static_web_app.this.sku_size == "Free"
@@ -135,16 +125,6 @@ run "static_web_app_uses_free_plan" {
   assert {
     condition     = azurerm_static_web_app.this.location == "westeurope"
     error_message = "Static Web App must use static_web_app_location."
-  }
-}
-
-run "function_app_runs_on_flex_consumption_without_always_ready" {
-  command = plan
-
-  plan_options {
-    # Role assignments to the system-assigned identity are left out: mocked
-    # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 
   assert {
@@ -171,16 +151,6 @@ run "function_app_runs_on_flex_consumption_without_always_ready" {
     condition     = azurerm_function_app_flex_consumption.this.https_only && !azurerm_function_app_flex_consumption.this.webdeploy_publish_basic_authentication_enabled
     error_message = "Function App must be HTTPS only and must not allow basic publishing credentials."
   }
-}
-
-run "function_app_cors_allows_only_static_web_app" {
-  command = plan
-
-  plan_options {
-    # Role assignments to the system-assigned identity are left out: mocked
-    # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
-  }
 
   assert {
     condition     = toset(azurerm_function_app_flex_consumption.this.site_config[0].cors[0].allowed_origins) == toset(["https://example-1234.azurestaticapps.net"])
@@ -190,16 +160,6 @@ run "function_app_cors_allows_only_static_web_app" {
   assert {
     condition     = !azurerm_function_app_flex_consumption.this.site_config[0].cors[0].support_credentials
     error_message = "CORS must not allow credentials (the API uses bearer tokens)."
-  }
-}
-
-run "function_storage_uses_managed_identity_only" {
-  command = plan
-
-  plan_options {
-    # Role assignments to the system-assigned identity are left out: mocked
-    # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 
   assert {
@@ -221,24 +181,6 @@ run "function_storage_uses_managed_identity_only" {
     condition     = azurerm_storage_account.this.min_tls_version == "TLS1_2"
     error_message = "Function storage must require TLS 1.2."
   }
-}
-
-run "rejects_zero_maximum_instances" {
-  command = plan
-
-  variables {
-    function_maximum_instance_count = 0
-  }
-
-  expect_failures = [var.function_maximum_instance_count]
-}
-
-run "outputs_point_to_https_urls_and_api_scope" {
-  command = plan
-
-  plan_options {
-    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azuread_application_identifier_uri.api]
-  }
 
   assert {
     condition     = output.static_web_app_url == "https://example-1234.azurestaticapps.net"
@@ -254,4 +196,14 @@ run "outputs_point_to_https_urls_and_api_scope" {
     condition     = output.api_scope == "api://33333333-3333-3333-3333-333333333333/access_as_user"
     error_message = "api_scope must be the API identifier URI followed by /access_as_user."
   }
+}
+
+run "rejects_zero_maximum_instances" {
+  command = plan
+
+  variables {
+    function_maximum_instance_count = 0
+  }
+
+  expect_failures = [var.function_maximum_instance_count]
 }

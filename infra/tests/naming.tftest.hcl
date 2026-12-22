@@ -102,6 +102,8 @@ run "default_names_follow_caf" {
   command = plan
 
   plan_options {
+    # Role assignments to the Function App's identity are left out: mocked
+    # identity blocks get random strings, which fail the provider's UUID check.
     target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 

@@ -91,11 +91,13 @@ mock_provider "azuread" {
   }
 }
 
-run "api_exposes_scope_and_social_visionary_role" {
+run "entra" {
   command = plan
 
   plan_options {
-    target = [azuread_application.api, azuread_application_identifier_uri.api]
+    # Role assignments to the Function App's identity are left out: mocked
+    # identity blocks get random strings, which fail the provider's UUID check.
+    target = [azuread_application.api, azuread_application_identifier_uri.api, azuread_service_principal.api, azuread_application.web, azuread_application_pre_authorized.web]
   }
 
   assert {
@@ -122,26 +124,10 @@ run "api_exposes_scope_and_social_visionary_role" {
     condition     = azuread_application_identifier_uri.api.identifier_uri == "api://33333333-3333-3333-3333-333333333333"
     error_message = "API identifier URI must be api://<client ID>."
   }
-}
-
-run "api_requires_user_assignment" {
-  command = plan
-
-  plan_options {
-    target = [azuread_service_principal.api]
-  }
 
   assert {
     condition     = azuread_service_principal.api.app_role_assignment_required
     error_message = "Only assigned users may get tokens for the API (NFR-34)."
-  }
-}
-
-run "frontend_is_single_page_application_on_static_web_app" {
-  command = plan
-
-  plan_options {
-    target = [azuread_application.web, azuread_application_pre_authorized.web]
   }
 
   assert {
