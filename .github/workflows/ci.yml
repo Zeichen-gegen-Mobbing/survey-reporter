@@ -105,9 +105,27 @@ jobs:
         run: cat api.log
 
   e2e:
-    name: End-to-end (Chromium, Firefox, WebKit, NFR-41)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # NFR-41: current browsers on Windows and macOS. Linux runs all Playwright engines,
+    # macOS runs WebKit (Safari engine) and Windows runs Microsoft Edge.
+    name: End-to-end (${{ matrix.name }}, NFR-41)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Chromium, Firefox, WebKit on Linux
+            os: ubuntu-latest
+            browsers: chromium firefox webkit
+            projects: --project=chromium --project=firefox --project=webkit
+          - name: WebKit on macOS
+            os: macos-latest
+            browsers: webkit
+            projects: --project=webkit
+          - name: Edge on Windows
+            os: windows-latest
+            browsers: '' # Edge is preinstalled on the Windows runners.
+            projects: --project=msedge
     defaults:
       run:
         working-directory: web
@@ -125,12 +143,15 @@ jobs:
       - name: Install Azure Functions Core Tools
         run: npm install --global azure-functions-core-tools@4.17.0 --unsafe-perm true
       - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium firefox webkit
+        if: matrix.browsers != ''
+        run: pnpm exec playwright install --with-deps ${{ matrix.browsers }}
+      - name: Build
+        run: pnpm exec vite build
       - name: End-to-end tests
-        run: pnpm run test:e2e
+        run: pnpm exec playwright test ${{ matrix.projects }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.os }}
           path: web/playwright-report
           retention-days: 7
