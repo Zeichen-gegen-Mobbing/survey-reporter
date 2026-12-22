@@ -22,13 +22,9 @@ locals {
     spaincentral       = "spc"
   }
 
-  # Regions that offer Azure Static Web Apps.
+  # EU regions that offer Azure Static Web Apps (NFR-23). Germany isn't one of them.
   static_web_app_region_abbreviations = {
     westeurope = "we"
-    centralus  = "cus"
-    eastus2    = "eus2"
-    westus2    = "wus2"
-    eastasia   = "ea"
   }
 
   region     = local.eu_region_abbreviations[var.location]

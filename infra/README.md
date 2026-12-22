@@ -7,7 +7,7 @@ All Azure and Entra ID resources are defined as code with [OpenTofu](https://ope
 | Resource | Name (prod) | Notes |
 | --- | --- | --- |
 | Resource group | `rg-survrep-prod-gwc` | All resources below. |
-| Static Web App, **Free** | `stapp-survrep-prod-<swa-region>` | Serves only the static frontend. Not linked to the Function App. |
+| Static Web App, **Free** | `stapp-survrep-prod-we` | Serves only the static frontend. Not linked to the Function App. |
 | Function App, **Flex Consumption** | `func-survrep-prod-gwc-<suffix>` | .NET 10 isolated, no always-ready instances, at most 10 instances. CORS allows only the Static Web App origin. System-assigned managed identity. |
 | App Service plan (FC1) | `asp-survrep-prod-gwc` | Required by Flex Consumption, no fixed cost. |
 | Storage account | `stsurvrepprodgwc<suffix>` | Deployment packages and runtime state of the Function App only, never survey data (NFR-21). Entra ID access only, no shared keys. |
@@ -36,7 +36,7 @@ Names follow the Microsoft Cloud Adoption Framework (CAF) [naming convention](ht
 
 - **Everything except the Static Web App** runs in `germanywestcentral` (variable `location`, NFR-23). The variable only accepts EU regions.
   - Microsoft announced Flex Consumption for Germany West Central (Message Center AZ492047). The [Flex Consumption docs](https://learn.microsoft.com/azure/azure-functions/flex-consumption-how-to#view-currently-supported-regions) only list regions via the CLI. Check before the first apply: `az functionapp list-flexconsumption-locations --query "[?name=='germanywestcentral']" -o table`.
-- **Static Web App:** the service is only offered in a few regions (`westeurope`, `centralus`, `eastus2`, `westus2`, `eastasia`), **not in Germany**. The location is set by the GitHub variable `STATIC_WEB_APP_LOCATION` and has no default (open question in #21). What the location means:
+- **Static Web App:** the service is offered in only one EU region, `westeurope`, **not in Germany**. The variable `static_web_app_location` defaults to `westeurope` and accepts no other region. What the location means:
   - The static files are distributed globally, independent of the location.
   - The location holds the resource itself (and managed functions, which this app doesn't use).
   - No survey data passes through the Static Web App: the browser calls the Function App directly.
@@ -135,7 +135,6 @@ In the repository settings:
 | Secret | `AZURE_SUBSCRIPTION_ID` | `$SUBSCRIPTION_ID` |
 | Variable | `TFSTATE_RESOURCE_GROUP` | `$STATE_RG` |
 | Variable | `TFSTATE_STORAGE_ACCOUNT` | `$STATE_SA` |
-| Variable | `STATIC_WEB_APP_LOCATION` | Static Web App location, see [Regions](#regions) |
 
 Create the environment **`production`**:
 

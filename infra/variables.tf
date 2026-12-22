@@ -32,12 +32,13 @@ variable "location" {
 }
 
 variable "static_web_app_location" {
-  description = "Location of the Static Web App resource. Static Web Apps is only offered in a few regions (not in Germany). The static content is distributed globally either way; this location only holds the resource itself. No default: it must be chosen explicitly, see infra/README.md."
+  description = "Location of the Static Web App resource. Static Web Apps is offered in only one EU region, westeurope (not in Germany). The static content is distributed globally either way; this location only holds the resource itself."
   type        = string
+  default     = "westeurope"
 
   validation {
     condition     = contains(keys(local.static_web_app_region_abbreviations), var.static_web_app_location)
-    error_message = "static_web_app_location must be one of the regions that offer Static Web Apps: ${join(", ", keys(local.static_web_app_region_abbreviations))}."
+    error_message = "static_web_app_location must be an EU region that offers Static Web Apps: ${join(", ", keys(local.static_web_app_region_abbreviations))}."
   }
 }
 
