@@ -19,14 +19,6 @@ locals {
 
   region = local.eu_region_abbreviations[var.location]
 
-  names = {
-    workload_resource_group   = "rg-${var.workload}-${var.environment}-${local.region}"
-    state_resource_group      = "rg-${var.workload}-tfstate-${local.region}"
-    state_storage_account     = "st${var.workload}tfstate${local.region}${random_string.suffix.result}"
-    state_container           = "tfstate"
-    bootstrap_state_container = "tfstate-bootstrap"
-  }
-
   tags = {
     workload    = var.workload
     environment = var.environment

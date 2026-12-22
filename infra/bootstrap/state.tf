@@ -2,7 +2,7 @@
 # resource group, so the main configuration can't delete it.
 
 resource "azurerm_resource_group" "workload" {
-  name     = local.names.workload_resource_group
+  name     = "rg-${var.workload}-${var.environment}-${local.region}"
   location = var.location
   tags     = local.tags
 
@@ -13,7 +13,7 @@ resource "azurerm_resource_group" "workload" {
 }
 
 resource "azurerm_resource_group" "state" {
-  name     = local.names.state_resource_group
+  name     = "rg-${var.workload}-tfstate-${local.region}"
   location = var.location
   tags     = local.tags
 
@@ -23,7 +23,7 @@ resource "azurerm_resource_group" "state" {
 }
 
 resource "azurerm_storage_account" "this" {
-  name                     = local.names.state_storage_account
+  name                     = "st${var.workload}tfstate${local.region}${random_string.suffix.result}"
   resource_group_name      = azurerm_resource_group.state.name
   location                 = var.location
   account_kind             = "StorageV2"
@@ -59,7 +59,7 @@ resource "azurerm_storage_account" "this" {
 
 # State of the main configuration. The CI identities can access it (access.tf).
 resource "azurerm_storage_container" "state" {
-  name                  = local.names.state_container
+  name                  = "tfstate"
   storage_account_id    = azurerm_storage_account.this.id
   container_access_type = "private"
 
@@ -71,7 +71,7 @@ resource "azurerm_storage_container" "state" {
 # State of the bootstrap. No CI identity gets access: otherwise CI could
 # tamper with state that an admin later applies with high rights.
 resource "azurerm_storage_container" "bootstrap_state" {
-  name                  = local.names.bootstrap_state_container
+  name                  = "tfstate-bootstrap"
   storage_account_id    = azurerm_storage_account.this.id
   container_access_type = "private"
 
