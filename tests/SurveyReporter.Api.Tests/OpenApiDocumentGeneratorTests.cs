@@ -88,9 +88,9 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
-    public async Task IgnoresHiddenAndNonHttpFunctions()
+    public async Task IgnoresNonHttpFunctions()
     {
-        var paths = Paths(Generate(typeof(SampleFunctions), typeof(HiddenFunctions)));
+        var paths = Paths(Generate(typeof(SampleFunctions), typeof(NonHttpFunctions)));
 
         await Assert.That(paths).IsEquivalentTo([ItemPath]);
     }
@@ -174,14 +174,8 @@ public class OpenApiDocumentGeneratorTests
         public sealed record SampleItem(int Id, string Name, string? Note);
     }
 
-    internal static class HiddenFunctions
+    internal static class NonHttpFunctions
     {
-        [Function("Hidden")]
-        [ApiExplorerSettings(IgnoreApi = true)]
-        public static IActionResult Hidden(
-            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "hidden")] HttpRequest request) =>
-            new OkResult();
-
         [Function("NotHttp")]
         public static void NotHttp(string input)
         {

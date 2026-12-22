@@ -14,7 +14,6 @@ namespace SurveyReporter.OpenApi;
 /// Routes and methods come from <see cref="HttpTriggerAttribute"/>, responses from
 /// <see cref="ProducesResponseTypeAttribute"/>, summaries from the &lt;summary&gt; doc comment of the function
 /// and schemas from <see cref="JsonSchemaExporter"/> with the serializer settings of the API (web defaults).
-/// Functions marked with <c>[ApiExplorerSettings(IgnoreApi = true)]</c> are left out.
 /// </summary>
 public static partial class OpenApiDocumentGenerator
 {
@@ -158,7 +157,6 @@ public static partial class OpenApiDocumentGenerator
         from method in type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)
         let function = method.GetCustomAttribute<FunctionAttribute>()
         where function is not null
-        where method.GetCustomAttribute<ApiExplorerSettingsAttribute>()?.IgnoreApi != true
         let trigger = method.GetParameters()
             .Select(parameter => parameter.GetCustomAttribute<HttpTriggerAttribute>())
             .FirstOrDefault(attribute => attribute is not null)
