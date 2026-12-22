@@ -141,4 +141,9 @@ run "outputs" {
     condition     = output.workload_resource_group_name == "rg-survrep-prd-gwc"
     error_message = "The workload resource group output must match the main configuration's name."
   }
+
+  assert {
+    condition     = output.github_oidc_subject_prefix == "repo:Zeichen-gegen-Mobbing@111111111/survey-reporter@222222222" && startswith(azuread_application_federated_identity_credential.apply.subject, "${output.github_oidc_subject_prefix}:")
+    error_message = "github_oidc_subject_prefix must show the prefix the federated credentials use, so it can be compared with GitHub's IDs."
+  }
 }
