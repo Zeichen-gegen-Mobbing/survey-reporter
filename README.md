@@ -99,9 +99,11 @@ pnpm test:e2e        # end-to-end tests in Chromium, Firefox and WebKit
 pnpm test:e2e:edge   # end-to-end test in Microsoft Edge (Edge must be installed)
 ```
 
-`pnpm check:secrets` also fails if the value of the `NFR32_CANARY` environment variable appears in the build output. CI builds with that canary in every variable that could hold the API key.
+`pnpm check:secrets` also fails if the value of the `NFR32_CANARY` environment variable appears in the build output. CI builds with that canary in every variable that could hold the API key. In CI (`CI` set), the scan fails if `NFR32_CANARY` is missing. ESLint only allows Vite's built-in values and `VITE_API_BASE_URL` from `import.meta.env` (allowlist in `web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
 
 Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests build the web app and start the API and a preview server themselves. A running API (e.g. from `pnpm dev`) is reused.
+
+Playwright traces and reports contain the pages and API responses of the tests, and CI uploads the report as an artifact when a test fails. End-to-end tests must therefore use synthetic data only, never real survey data (NFR-22).
 
 ### Change the API
 
