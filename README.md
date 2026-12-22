@@ -55,6 +55,8 @@ fnm reads `.node-version`. Set up your shell once so that fnm switches the Node.
 
 Node.js 26 no longer ships Corepack, so install pnpm with npm. pnpm then switches to the version pinned in `package.json` by itself.
 
+Azure Functions Core Tools can also be installed with npm (`npm install --global --allow-scripts=azure-functions-core-tools azure-functions-core-tools@4`). npm 11 only runs the install script that downloads `func` when it is allowed explicitly. CI installs the pinned release zip from GitHub and checks its SHA-256 checksum instead ([.github/actions/setup-func](.github/actions/setup-func/action.yml)).
+
 Then install the dependencies in the repository root:
 
 ```sh
