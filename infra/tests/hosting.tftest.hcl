@@ -108,8 +108,8 @@ run "all_resources_in_eu_region" {
   }
 
   assert {
-    condition     = data.azurerm_resource_group.this.name == "rg-survrep-prod-gwc" && data.azurerm_resource_group.this.location == "germanywestcentral"
-    error_message = "The bootstrapped resource group rg-survrep-prod-gwc must be used, in the configured EU region."
+    condition     = data.azurerm_resource_group.this.name == "rg-survrep-prd-gwc" && data.azurerm_resource_group.this.location == "germanywestcentral"
+    error_message = "The bootstrapped resource group rg-survrep-prd-gwc must be used, in the configured EU region."
   }
 
   assert {
@@ -208,7 +208,7 @@ run "function_storage_uses_managed_identity_only" {
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage__accountName"] == "stsurvrepprodgwca1b2" && azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage"] == ""
+    condition     = azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage__accountName"] == "stsurvrepprdgwca1b2" && azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage"] == ""
     error_message = "The Functions host must reach its storage by managed identity (AzureWebJobsStorage__accountName), and the provider's key-based AzureWebJobsStorage connection string must be blanked."
   }
 

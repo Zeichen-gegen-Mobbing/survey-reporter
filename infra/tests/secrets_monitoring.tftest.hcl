@@ -130,7 +130,7 @@ run "function_app_reads_api_key_as_key_vault_reference" {
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.app_settings["LamaPoll__ApiKey"] == "@Microsoft.KeyVault(VaultName=kv-survrep-prod-gwc-a1b2;SecretName=lamapoll-api-key)"
+    condition     = azurerm_function_app_flex_consumption.api.app_settings["LamaPoll__ApiKey"] == "@Microsoft.KeyVault(VaultName=kv-survrep-prd-gwc-a1b2;SecretName=lamapoll-api-key)"
     error_message = "The API key must be a Key Vault reference to the latest secret version, never a value (NFR-31)."
   }
 }

@@ -106,7 +106,7 @@ run "default_names_follow_caf" {
   }
 
   assert {
-    condition     = local.names.resource_group == "rg-survrep-prod-gwc"
+    condition     = local.names.resource_group == "rg-survrep-prd-gwc"
     error_message = "Resource group name must be rg-<workload>-<env>-<region>."
   }
 
@@ -121,12 +121,12 @@ run "default_names_follow_caf" {
   }
 
   assert {
-    condition     = local.names.function_app == "func-survrep-prod-gwc-a1b2"
+    condition     = local.names.function_app == "func-survrep-prd-gwc-a1b2"
     error_message = "Function App name must be func-<workload>-<env>-<region>-<suffix>."
   }
 
   assert {
-    condition     = local.names.static_web_app == "stapp-survrep-prod-we"
+    condition     = local.names.static_web_app == "stapp-survrep-prd-we"
     error_message = "Static Web App name must use the abbreviation of its own location."
   }
 }
