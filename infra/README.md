@@ -56,6 +56,7 @@ rm -f terraform.tfstate terraform.tfstate.backup
 ```
 
 If step 3 fails with an authorization error, wait a few minutes for the role assignment and retry.
+
 After the first run, check the OIDC subject: `tofu output github_oidc_subject_prefix` must be `repo:<owner>@<owner_id>/<repo>@<repo_id>` with the IDs from `gh api orgs/<owner> --jq .id` and `gh api repos/<owner>/<repo> --jq .id`.
 
 ### Later runs
@@ -78,6 +79,8 @@ The names are in the repository variables `TFSTATE_RESOURCE_GROUP` and `TFSTATE_
 **Lost bootstrap state:** restore an older version of `bootstrap.tfstate` in the `tfstate-bootstrap` container (versions and soft delete are kept for 30 days).
 
 ## First apply of the main configuration
+
+Before the first apply, check that Flex Consumption is offered in the region: `az functionapp list-flexconsumption-locations --query "[?name=='germanywestcentral']" -o table`.
 
 Merge to `main` (or run the workflow with *Run workflow*). Then:
 
@@ -118,6 +121,23 @@ tofu test
 ```
 
 The tests mock Azure and GitHub. The pull request runs the same checks and posts a refreshing `tofu plan` of `infra/`, so changes made outside OpenTofu (drift) show up there too and are approved with the pull request. After the merge, the workflow applies `infra/`; the bootstrap is applied by hand.
+
+If a pull request plan fails with an authorization error, add exactly the missing list action named in the error to the custom role in [`bootstrap/access.tf`](bootstrap/access.tf) and run the bootstrap.
+
+To plan against the real state locally, log in with `az login` and use the backend settings of the [`tofu-init-backend` action](../.github/actions/tofu-init-backend/action.yml) without `use_oidc`:
+
+```bash
+cd infra
+tofu init \
+  -backend-config="resource_group_name=[TFSTATE_RESOURCE_GROUP]" \
+  -backend-config="storage_account_name=[TFSTATE_STORAGE_ACCOUNT]" \
+  -backend-config="container_name=tfstate" \
+  -backend-config="key=survey-reporter.tfstate" \
+  -backend-config="use_azuread_auth=true"
+tofu plan -lock=false
+```
+
+This needs Storage Blob Data Contributor on the `tfstate` container (the bootstrap's first run gives it to the admin) and read access to the workload resource group.
 
 ## Pending
 
