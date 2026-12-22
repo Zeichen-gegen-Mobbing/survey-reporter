@@ -234,7 +234,7 @@ jobs:
           if [ "${APPLY_DESPITE_DRIFT}" = "true" ]; then
             echo "::warning::Azure drifted from the state (see the list above). Applying anyway, because this manual run set apply_despite_drift."
           else
-            echo "::error::Azure drifted from the state (see the list above). Nothing was applied. Either bring the change into the code with a pull request, or run this workflow manually with apply_despite_drift to overwrite the drift. See infra/README.md."
+            echo "::error::Azure drifted from the state (see the list above). Nothing was applied. To keep the change, merge a pull request that adds it to the code, then run this workflow manually with apply_despite_drift. To undo it, run this workflow manually with apply_despite_drift without changing the code. See infra/README.md."
             exit 1
           fi
 

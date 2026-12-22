@@ -120,10 +120,10 @@ The tests mock Azure and GitHub. The pull request runs the same checks and posts
 
 ### Apply stopped because of drift
 
-The apply job stops if Azure was changed outside OpenTofu (the step *Stop on drift* shows what changed). Then either:
+The apply job stops if Azure was changed outside OpenTofu (the step *Stop on drift* lists the changed resources). The drift check compares Azure with the state, and the state only changes on an apply, so a pull request alone never clears the stop. Then either:
 
-- **keep the change:** add it to the code in a pull request; the next apply finds no drift, or
-- **undo the change:** run the workflow manually on `main` (*Actions* → *Infrastructure* → *Run workflow*) with **Apply even if Azure drifted** checked. The apply overwrites the drift.
+- **keep the change:** add it to the code in a pull request and merge it. Then run the workflow manually on `main` (*Actions* → *Infrastructure* → *Run workflow*) with **Apply even if Azure drifted** checked. The plan has nothing to revert, and the apply records the change in the state.
+- **undo the change:** run the workflow manually on `main` with **Apply even if Azure drifted** checked, without changing the code. The apply overwrites the drift.
 
 ## Pending
 
