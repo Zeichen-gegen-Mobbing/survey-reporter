@@ -1,10 +1,16 @@
 // NFR-32: the LamaPoll API key must never reach the client.
 // Scans the frontend build output for references to the API key or other secrets.
-// It can't detect the key value itself (LamaPoll keys have no known pattern); the
-// main protection is that the frontend never receives the key.
+//
+// LamaPoll keys have no known pattern, so the scan can't recognize a real key.
+// Instead, CI builds the frontend with a random canary value in every variable
+// that could hold the key (NFR32_CANARY, see .github/workflows/ci.yml) and fails
+// if the canary appears in the build output, e.g. because Vite inlined it.
+// The main protection is still that the frontend never receives the key.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const minimumCanaryLength = 12;
 
 const secretPatterns: { name: string; pattern: RegExp }[] = [
   { name: 'API key reference', pattern: /api[_-]?key/i },
@@ -24,14 +30,31 @@ export interface Finding {
 
 export function findSecretReferences(
   content: string,
+  canaries: readonly string[] = [],
 ): { name: string; match: string }[] {
-  return secretPatterns.flatMap(({ name, pattern }) => {
+  for (const canary of canaries) {
+    if (canary.length < minimumCanaryLength) {
+      throw new Error(
+        `A canary must have at least ${minimumCanaryLength} characters.`,
+      );
+    }
+  }
+
+  const patternFindings = secretPatterns.flatMap(({ name, pattern }) => {
     const match = pattern.exec(content);
     return match ? [{ name, match: match[0] }] : [];
   });
+  const canaryFindings = canaries
+    .filter((canary) => content.includes(canary))
+    .map((canary) => ({ name: 'Canary value', match: canary }));
+
+  return [...patternFindings, ...canaryFindings];
 }
 
-export function scanDirectory(dir: string): Finding[] {
+export function scanDirectory(
+  dir: string,
+  canaries: readonly string[] = [],
+): Finding[] {
   if (!existsSync(dir)) {
     throw new Error(`${dir} does not exist. Run the build first.`);
   }
@@ -45,15 +68,17 @@ export function scanDirectory(dir: string): Finding[] {
   }
 
   return files.flatMap((path) =>
-    findSecretReferences(readFileSync(path, 'utf8')).map((finding) => ({
-      file: relative(dir, path),
-      ...finding,
-    })),
+    findSecretReferences(readFileSync(path, 'utf8'), canaries).map(
+      (finding) => ({
+        file: relative(dir, path),
+        ...finding,
+      }),
+    ),
   );
 }
 
-function main(dir: string): void {
-  const findings = scanDirectory(dir);
+function main(dir: string, canary: string | undefined): void {
+  const findings = scanDirectory(dir, canary ? [canary] : []);
   for (const { file, name, match } of findings) {
     console.error(`${file}: ${name} ("${match}")`);
   }
@@ -63,9 +88,11 @@ function main(dir: string): void {
     );
     process.exit(1);
   }
-  console.log(`NFR-32: no secret references in ${dir}.`);
+  console.log(
+    `NFR-32: no secret references${canary ? ' or canary value' : ''} in ${dir}.`,
+  );
 }
 
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
-  main(process.argv[2] ?? 'dist');
+  main(process.argv[2] ?? 'dist', process.env.NFR32_CANARY);
 }
