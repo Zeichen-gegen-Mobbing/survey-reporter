@@ -30,7 +30,8 @@ public class OpenApiContractTests
         var isUpToDate = JsonNode.DeepEquals(ServedDocument(), generated);
 
         await Assert.That(isUpToDate).IsTrue()
-            .Because("openapi.json is outdated. Run: dotnet run --project tools/SurveyReporter.OpenApi -- src/SurveyReporter.Api/openapi.json");
+            .Because("openapi.json is outdated. Run `pnpm generate:openapi` in the repository root "
+                + "(or `dotnet run --project tools/SurveyReporter.OpenApi -- src/SurveyReporter.Api/openapi.json`)");
     }
 
     [Test]
