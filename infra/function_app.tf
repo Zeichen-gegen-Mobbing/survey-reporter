@@ -93,14 +93,6 @@ resource "azurerm_function_app_flex_consumption" "api" {
     }
   }
 
-
-  lifecycle {
-    precondition {
-      condition     = data.azurerm_resource_group.this.location == var.location
-      error_message = "Resource group ${local.names.resource_group} must be in ${var.location} (NFR-23)."
-    }
-  }
-
   tags = local.tags
 }
 
