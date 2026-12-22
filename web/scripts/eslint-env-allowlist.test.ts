@@ -10,9 +10,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 const webDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const eslint = new ESLint({ cwd: webDir });
 
-async function envViolations(code: string): Promise<number> {
+async function envViolations(
+  code: string,
+  fileName = 'env-example.ts',
+): Promise<number> {
   const [result] = await eslint.lintText(code, {
-    filePath: join(webDir, 'src', 'env-example.ts'),
+    filePath: join(webDir, 'src', fileName),
   });
   return (result?.messages ?? []).filter(
     (message) => message.ruleId === 'no-restricted-syntax',
@@ -47,4 +50,15 @@ describe('import.meta.env allowlist', () => {
   ])('forbids %s', async (code) => {
     expect(await envViolations(code)).toBeGreaterThan(0);
   });
+});
+
+describe('import.meta.env in test files', () => {
+  it('is not restricted, because tests are never bundled', async () => {
+    expect(
+      await envViolations(
+        'export const a = import.meta.env.VITE_LP_TOKEN;',
+        'env-example.test.ts',
+      ),
+    ).toBe(0);
+  }, 60_000);
 });
