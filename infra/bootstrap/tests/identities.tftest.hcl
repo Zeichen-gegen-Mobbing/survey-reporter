@@ -146,4 +146,9 @@ run "identities" {
     condition     = azuread_app_role_assignment.apply_graph.app_role_id == "18a4783c-866b-4cc7-a460-3d5e5662c884" && azuread_app_role_assignment.apply_graph.principal_object_id == azuread_service_principal.apply.object_id && azuread_app_role_assignment.apply_graph.resource_object_id == data.azuread_service_principal.msgraph.object_id
     error_message = "The apply identity must get Microsoft Graph Application.ReadWrite.OwnedBy (admin consent)."
   }
+
+  assert {
+    condition     = data.github_organization.this.summary_only
+    error_message = "The organization data source must not read the members (logins, emails, roles) into the bootstrap state (GDPR)."
+  }
 }
