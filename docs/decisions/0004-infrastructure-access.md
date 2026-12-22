@@ -1,4 +1,4 @@
-# 0004: Infrastructure access and CI identities
+# 0004: Infrastructure setup and CI access
 
 - **Status:** proposed
 - **Date:** 2026-12-22
@@ -6,11 +6,61 @@
 
 ## Context
 
-The infrastructure is OpenTofu code in `infra/` and is applied by GitHub Actions. CI needs Azure access, and anyone who can push a branch can change what CI runs. The maintainer asked for least privilege.
+[Decision 0001](0001-tech-stack.md) defines the hosting: Static Web App (Free) for the frontend, a standalone Function App on Flex Consumption for the API, Key Vault for the LamaPoll API key and Entra ID app registrations. #21 defines all of it as OpenTofu code and applies it from GitHub Actions.
+
+Constraints:
+
+- **NFR-23:** processing in the EU.
+- **NFR-31:** the API key only in a secret store.
+- **NFR-21/22:** no survey data stored or logged.
+- **Least privilege** (maintainer's rule).
+- **Public repository:** anyone can open a pull request; collaborators can push branches and change what CI runs.
+
+## Decision
+
+"Maintainer" marks choices the maintainer made in #21 or in the review of #23. The rest are proposals of this ADR.
+
+### Regions and names
+
+| Topic | Choice | Source |
+| --- | --- | --- |
+| Region | `germanywestcentral` for everything except the Static Web App. Only EU regions are accepted. | Maintainer |
+| Static Web App | `westeurope`: it is the only EU region that offers Static Web Apps. The static files are distributed globally; no survey data passes through the Static Web App, because the browser calls the Function App directly. | Maintainer |
+| Names | Cloud Adoption Framework: `<abbreviation>-<workload>-<environment>-<region>[-<suffix>]`, e.g. `rg-survrep-prd-gwc`. CAF has no region abbreviations, so they are defined in `infra/locals.tf`. Globally unique names get a random 4-character suffix. | Maintainer |
+| Subscription and tenant | Come from the environment (CI secrets, Azure CLI), never from the code. | Maintainer |
+
+### Bootstrap and state
+
+| Topic | Choice | Source |
+| --- | --- | --- |
+| Bootstrap | A separate OpenTofu configuration (`infra/bootstrap/`), run by hand by an admin, never by CI. First run with a local state, then the state is migrated into the storage it created. | Maintainer |
+| What the bootstrap creates | Workload resource group, state storage, resource provider registrations, both CI identities and their roles, and the GitHub environment, secrets and variables (GitHub provider). The main configuration only reads the workload resource group. | Maintainer |
+| State | One storage account, Entra ID access only, with 30 days of versions and soft delete. Two containers: `tfstate` for the main configuration (CI can access it) and `tfstate-bootstrap` (only admins). Otherwise CI could change state that an admin later applies with high rights. | Proposal |
+
+### CI identities
+
+| Topic | Choice | Source |
+| --- | --- | --- |
+| No subscription roles | Every role is scoped to the workload resource group or the main state container. | Maintainer |
+| Federated credentials | GitHub OIDC with the **immutable subject** (`repo:<owner>@<owner_id>/<repo>@<repo_id>:…`). Name-based subjects could be matched by a renamed or recreated repository. | Maintainer |
+| Apply identity | Only the `environment:production` credential. Contributor and RBAC Administrator on the workload resource group, Storage Blob Data Contributor on `tfstate`, Graph `Application.ReadWrite.OwnedBy` (it creates and owns the API and frontend app registrations). | Proposal |
+| RBAC Administrator condition | The apply identity may only add or remove the three roles the Function App identity needs (Storage Blob Data Owner, Key Vault Secrets User, Monitoring Metrics Publisher), only for service principals, and never for itself or the plan identity. Built from Microsoft's [delegation examples](https://learn.microsoft.com/azure/role-based-access-control/delegate-role-assignments-examples). | Proposal |
+| Plan identity | Only the `pull_request` credential. It runs unreviewed pull request code, so it is read-only: a custom role with only `Microsoft.Resources/subscriptions/resourceGroups/read`, and Storage Blob Data Reader on `tfstate`. The built-in Reader role would allow `*/read`, including log and telemetry queries. | Proposal |
+| Plan without refresh | The pull request plan runs with `-refresh=false`: a refresh lists app settings and keys, which the plan identity may not do. Drift only shows up in the apply job's plan. | Proposal |
+| `production` environment | Only `main` may use it (custom branch policy), admins can't bypass it, no required reviewers: changes reach `main` only through reviewed pull requests. The apply identity's client ID is an environment secret. | Maintainer |
+| CODEOWNERS | None. | Maintainer |
+
+### App configuration
+
+| Topic | Choice | Source |
+| --- | --- | --- |
+| API key | Key Vault (RBAC, purge protection) with the key as a Key Vault reference, read by the Function App's system-assigned identity. The value is set by hand and never in code or state. | Proposal (follows 0001) |
+| Function storage | Entra ID access only. The Functions host uses `AzureWebJobsStorage__accountName`, and `AzureWebJobsStorage` is set to `""`, because the azurerm provider writes a key-based connection string with an empty key (provider issue 33211; every plan shows this setting as a change). | Proposal |
+| Logging | Host and .NET worker log at `Warning` by default. Application Insights is workspace-based, accepts only Entra ID ingestion and masks IPs; logs are kept 30 days with a 0.1 GB daily cap. | Proposal |
 
 ## Accepted risks
 
-These risks remain with the setup in [infra/](../../infra/README.md). They need to be accepted with this ADR.
+These risks remain and need to be accepted with this ADR.
 
 ### The plan identity can read the main state
 
@@ -23,3 +73,18 @@ The main state contains no LamaPoll key, but it does contain the Static Web App 
 The apply identity has no role on the Key Vault's secrets, but as Contributor on the workload resource group it can reach the LamaPoll API key indirectly, for example by deploying Function App code that reads it. It could also create another identity in the resource group (e.g. a user-assigned managed identity with a `pull_request` federated credential) and grant it Key Vault Secrets User, which the role assignment condition allows for service principals. This is inherent to any identity that deploys the app. Only reviewed code on `main` runs as the apply identity (environment `production`, restricted to `main`).
 
 **Optional hardening:** an Azure Policy that denies Key Vaults with `enableRbacAuthorization = false` stops anyone with Contributor from switching the vault to access policies and granting themselves access that way.
+
+### Drift is overwritten without a separate review
+
+Because the pull request plan doesn't refresh, changes made outside OpenTofu (drift) only show up in the apply job on `main`, which applies them back without another approval.
+
+## Consequences
+
+- **Application code (#2, #20):**
+  - Category-specific log levels in `host.json` or the worker's configuration override the `Warning` default and must also be `Warning` or higher.
+  - Application Insights dependency telemetry records the full URL of outgoing calls, so the LamaPoll client must send the API key in a header, never in the query string (or filter dependency telemetry for that host).
+- **Verify on first use:**
+  - Flex Consumption availability in `germanywestcentral`.
+  - That `Application.ReadWrite.OwnedBy` is enough for the apply identity.
+  - That the custom plan role is enough for the pull request plan.
+- **Possible follow-up:** branch protection or rulesets and required status checks for `main`. They are not managed by the bootstrap.
