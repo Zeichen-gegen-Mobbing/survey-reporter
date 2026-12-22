@@ -138,7 +138,7 @@ run "outputs_describe_both_backends" {
   }
 
   assert {
-    condition     = output.workload_resource_group_name == "rg-survrep-prod-gwc"
+    condition     = output.workload_resource_group_name == "rg-survrep-prd-gwc"
     error_message = "The workload resource group output must match the main configuration's name."
   }
 }

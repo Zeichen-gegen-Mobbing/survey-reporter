@@ -137,7 +137,7 @@ run "identities_are_single_tenant_and_named_after_their_job" {
   command = plan
 
   assert {
-    condition     = azuread_application.apply.display_name == "github-survrep-prod-infra-apply" && azuread_application.plan.display_name == "github-survrep-prod-infra-plan"
+    condition     = azuread_application.apply.display_name == "github-survrep-prd-infra-apply" && azuread_application.plan.display_name == "github-survrep-prd-infra-plan"
     error_message = "Identity names must say what they are for."
   }
 

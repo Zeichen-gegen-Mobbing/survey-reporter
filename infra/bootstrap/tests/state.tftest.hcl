@@ -110,7 +110,7 @@ run "names_follow_caf" {
   command = plan
 
   assert {
-    condition     = azurerm_resource_group.workload.name == "rg-survrep-prod-gwc"
+    condition     = azurerm_resource_group.workload.name == "rg-survrep-prd-gwc"
     error_message = "The workload resource group must be named like in the main configuration (rg-<workload>-<env>-<region>)."
   }
 
