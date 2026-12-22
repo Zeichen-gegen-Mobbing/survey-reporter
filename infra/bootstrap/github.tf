@@ -11,6 +11,9 @@ resource "github_repository_environment" "production" {
 
   # No required reviewers: changes reach main only through reviewed pull requests.
 
+  # Admins must not bypass the branch policy either.
+  can_admins_bypass = false
+
   # Only branches listed as deployment policies may use the environment.
   # Without this, a workflow on any branch could declare
   # "environment: production" and get a token for the apply identity.

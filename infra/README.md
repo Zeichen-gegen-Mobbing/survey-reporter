@@ -59,7 +59,7 @@ Before the main configuration and the workflow can run, some things must exist t
 | Resource provider registrations | | The CI identities can't register providers on the subscription. |
 | Apply identity | `github-survrep-prod-infra-apply` | See [Identities](#identities-for-github-actions-oidc). |
 | Plan identity and its custom role | `github-survrep-prod-infra-plan`, *Survey Reporter Plan (prod)* | See [Identities](#identities-for-github-actions-oidc). |
-| GitHub environment `production` | | Only the `main` branch may use it (custom deployment branch policy), no required reviewers. |
+| GitHub environment `production` | | Only the `main` branch may use it (custom deployment branch policy), admins can't bypass it, no required reviewers. |
 | GitHub secrets and variables | see [below](#github-settings) | Everything [infra.yml](../.github/workflows/infra.yml) reads. A test checks that the names match the workflow. |
 
 ### Who runs it, with which rights
@@ -174,7 +174,7 @@ The bootstrap manages these settings with the GitHub provider:
 
 | Kind | Name | Value |
 | --- | --- | --- |
-| Environment | `production` | Deployment branches: custom policy, only `main`. No required reviewers: changes reach `main` only through reviewed pull requests. |
+| Environment | `production` | Deployment branches: custom policy, only `main`. Admins can't bypass it (`can_admins_bypass = false`). No required reviewers: changes reach `main` only through reviewed pull requests. |
 | Environment secret (`production`) | `AZURE_CLIENT_ID` | Client ID of the apply identity. Only jobs in `production`, and so only on `main`, can read it. |
 | Repository secret | `AZURE_PLAN_CLIENT_ID` | Client ID of the plan identity |
 | Repository secret | `AZURE_TENANT_ID` | Tenant ID |
