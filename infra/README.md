@@ -157,18 +157,7 @@ GitHub gets short-lived tokens through federated credentials. No Azure secret is
 - **Apply identity, Entra ID:** `Application.ReadWrite.OwnedBy` only allows managing applications the identity owns, and the main configuration makes it the owner of the API and frontend app registrations.
 - **Plan identity:** the plan job runs code from the pull request and isn't protected by the `production` environment, so it gets a read-only identity. It plans with `-refresh=false`: a refresh would list app settings and keys, which a read-only identity must not do. Drift (changes made outside OpenTofu) therefore only shows up in the plan of the `Apply` job. With `-refresh=false` the plan only reads the resource group data source; the client configs come from the token. The built-in Reader role would also allow `*/read`, including querying logs and telemetry, so the identity gets a custom role instead. If the first PR plan fails with an authorization error, add exactly the missing action to the custom role in [bootstrap/access.tf](bootstrap/access.tf).
 
-#### Accepted risk: the plan identity can read the main state
-
-The main state contains no LamaPoll key, but it does contain the Static Web App deployment token. Other keys in it can't be used: the function storage and the Log Analytics workspace accept only Entra ID. To plan, the plan identity reads the whole state. Whoever has the deployment token can deploy a different frontend, and anyone who can push a branch to this repository could read the state through a modified workflow in a pull request. This is accepted, because those people are trusted maintainers.
-
-**Option to reduce it later:** create the Static Web App with `azapi_resource` instead of `azurerm_static_web_app`. azapi doesn't read the deployment token, so the token stays out of the state. The deployment (#15) then fetches it with `az staticwebapp secrets list`, using the apply identity.
-
-#### Accepted risk: the apply identity can reach the API key
-
-The apply identity has no role on the Key Vault's secrets, but as Contributor on the workload resource group it can reach the LamaPoll API key indirectly, for example by deploying Function App code that reads it. It could also create another identity in the resource group (e.g. a user-assigned managed identity with a `pull_request` federated credential) and grant it Key Vault Secrets User, which the role assignment condition allows for service principals. This is inherent to any identity that deploys the app. It is accepted, because only reviewed code on `main` runs as the apply identity (environment `production`, restricted to `main`).
-
-**Optional hardening:** an Azure Policy that denies Key Vaults with `enableRbacAuthorization = false` stops anyone with Contributor from switching the vault to access policies and granting themselves access that way.
-
+The risks that remain are described in [decision 0004](../docs/decisions/0004-infrastructure-access.md#accepted-risks).
 ### GitHub settings
 
 The bootstrap manages these settings with the GitHub provider:
