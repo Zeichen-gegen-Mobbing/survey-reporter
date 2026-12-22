@@ -57,11 +57,4 @@ resource "random_string" "suffix" {
   numeric = true
   upper   = false
   special = false
-
-  lifecycle {
-    # "tofu import" sets these to their defaults (e.g. upper = true), which would
-    # force a new suffix and rename every resource that uses it. The suffix must
-    # stay stable once created. Not verified with a real import yet.
-    ignore_changes = [length, lower, numeric, upper, special]
-  }
 }
