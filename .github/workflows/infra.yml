@@ -219,27 +219,24 @@ jobs:
         env:
           APPLY_DESPITE_DRIFT: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_despite_drift }}
         run: |
-          set +e
-          tofu plan -refresh-only -detailed-exitcode -no-color
-          code=$?
-          set -e
-          case "${code}" in
-            0)
-              echo "No drift."
-              ;;
-            2)
-              if [ "${APPLY_DESPITE_DRIFT}" = "true" ]; then
-                echo "::warning::Azure drifted from the state (see the plan above). Applying anyway, because this manual run set apply_despite_drift."
-              else
-                echo "::error::Azure drifted from the state (see the plan above). Nothing was applied. Either bring the change into the code with a pull request, or run this workflow manually with apply_despite_drift to overwrite the drift. See infra/README.md."
-                exit 1
-              fi
-              ;;
-            *)
-              echo "::error::The drift check failed (exit code ${code})."
-              exit "${code}"
-              ;;
-          esac
+          # Errors fail the step (bash -e). The plan's output isn't printed: it
+          # contains attribute values (app_settings aren't sensitive) and the log is public.
+          tofu plan -refresh-only -no-color -out=drift.tfplan > /dev/null
+          # Count only drifted resources. The plan's exit code would also flag
+          # output-only changes, e.g. on the first apply or for a new output.
+          drifted=$(tofu show -json drift.tfplan | jq '[.resource_drift[]?] | length')
+          if [ "${drifted}" -eq 0 ]; then
+            echo "No drift."
+            exit 0
+          fi
+          echo "Drifted resources (addresses only):"
+          tofu show -json drift.tfplan | jq -r '.resource_drift[].address'
+          if [ "${APPLY_DESPITE_DRIFT}" = "true" ]; then
+            echo "::warning::Azure drifted from the state (see the list above). Applying anyway, because this manual run set apply_despite_drift."
+          else
+            echo "::error::Azure drifted from the state (see the list above). Nothing was applied. Either bring the change into the code with a pull request, or run this workflow manually with apply_despite_drift to overwrite the drift. See infra/README.md."
+            exit 1
+          fi
 
       - name: tofu plan
         run: tofu plan -no-color -out=tfplan
