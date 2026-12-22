@@ -11,11 +11,13 @@ locals {
   ]
 
   # ABAC condition for the apply identity's RBAC Administrator role: add or
-  # remove only these roles, only for service principals, never for itself.
+  # remove only these roles, only for service principals, and never for the
+  # CI identities: not for itself, and not for the plan identity, which runs
+  # unreviewed pull request code.
   # https://learn.microsoft.com/azure/role-based-access-control/delegate-role-assignments-examples
   role_ids_list           = join(", ", local.function_app_role_ids)
-  apply_principal         = azuread_service_principal.apply.object_id
-  role_assignment_allowed = "@%s[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${local.role_ids_list}} AND @%s[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'} AND @%s[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {${local.apply_principal}}"
+  ci_principals           = join(", ", [azuread_service_principal.apply.object_id, azuread_service_principal.plan.object_id])
+  role_assignment_allowed = "@%s[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${local.role_ids_list}} AND @%s[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'} AND @%s[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {${local.ci_principals}}"
   apply_rbac_condition = join(" AND ", [
     "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (${format(local.role_assignment_allowed, "Request", "Request", "Request")}))",
     "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (${format(local.role_assignment_allowed, "Resource", "Resource", "Resource")}))",
