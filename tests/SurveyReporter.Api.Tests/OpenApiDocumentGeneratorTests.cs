@@ -158,11 +158,13 @@ public class OpenApiDocumentGeneratorTests
         _ => [],
     };
 
-    // Sample functions for the generator. They only carry attributes and are never called.
+    // Sample functions for the generator. They only carry attributes and doc comments and are never called.
     internal static class SampleFunctions
     {
+        /// <summary>
+        /// Gets an item.
+        /// </summary>
         [Function("GetItem")]
-        [EndpointSummary("Gets an item.")]
         [ProducesResponseType<SampleItem>(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public static IActionResult GetItem(
