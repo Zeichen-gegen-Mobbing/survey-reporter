@@ -88,7 +88,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
     application_insights_connection_string = azurerm_application_insights.this.connection_string
 
     cors {
-      allowed_origins     = ["https://${azurerm_static_web_app.web.default_host_name}"]
+      allowed_origins     = ["https://${azurerm_static_web_app.this.default_host_name}"]
       support_credentials = false
     }
   }

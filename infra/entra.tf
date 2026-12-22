@@ -70,7 +70,7 @@ resource "azuread_application" "web" {
   prevent_duplicate_names = true
 
   single_page_application {
-    redirect_uris = ["https://${azurerm_static_web_app.web.default_host_name}/"]
+    redirect_uris = ["https://${azurerm_static_web_app.this.default_host_name}/"]
   }
 
   required_resource_access {

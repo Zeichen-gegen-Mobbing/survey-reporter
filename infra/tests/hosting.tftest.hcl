@@ -104,7 +104,7 @@ run "all_resources_in_eu_region" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
   }
 
   assert {
@@ -124,16 +124,16 @@ run "static_web_app_uses_free_plan" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
   }
 
   assert {
-    condition     = azurerm_static_web_app.web.sku_tier == "Free" && azurerm_static_web_app.web.sku_size == "Free"
+    condition     = azurerm_static_web_app.this.sku_tier == "Free" && azurerm_static_web_app.this.sku_size == "Free"
     error_message = "Static Web App must use the Free plan (NFR-51)."
   }
 
   assert {
-    condition     = azurerm_static_web_app.web.location == "westeurope"
+    condition     = azurerm_static_web_app.this.location == "westeurope"
     error_message = "Static Web App must use static_web_app_location."
   }
 }
@@ -144,7 +144,7 @@ run "function_app_runs_on_flex_consumption_without_always_ready" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
   }
 
   assert {
@@ -179,7 +179,7 @@ run "function_app_cors_allows_only_static_web_app" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
   }
 
   assert {
@@ -199,7 +199,7 @@ run "function_storage_uses_managed_identity_only" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
   }
 
   assert {
@@ -237,7 +237,7 @@ run "outputs_point_to_https_urls_and_api_scope" {
   command = plan
 
   plan_options {
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azuread_application_identifier_uri.api]
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azuread_application_identifier_uri.api]
   }
 
   assert {

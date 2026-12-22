@@ -3,7 +3,7 @@
 # The static content is distributed globally; the location below only holds
 # the resource and is not where survey data is processed.
 
-resource "azurerm_static_web_app" "web" {
+resource "azurerm_static_web_app" "this" {
   name                = local.names.static_web_app
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.static_web_app_location
