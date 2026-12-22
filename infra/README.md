@@ -108,9 +108,9 @@ GitHub gets short-lived tokens through federated credentials. No Azure secret is
 | Identity | Federated credential (subject) | Used by | Permissions |
 | --- | --- | --- | --- |
 | `github-survrep-infra-apply` | `repo:<repo>:environment:production` | `Apply` job on `main` | Contributor and limited RBAC Administrator on the workload resource group, write access to the state, manages its own app registrations |
-| `github-survrep-infra-plan` | `repo:<repo>:pull_request` | `Plan` job on pull requests | Reader on the workload resource group, read access to the state, nothing in Entra ID |
+| `github-survrep-infra-plan` | `repo:<repo>:pull_request` | `Plan` job on pull requests | Custom role *Survey Reporter Plan* (read the workload resource group only), read access to the state, nothing in Entra ID |
 
-The plan job runs code from the pull request and isn't protected by the `production` environment, so it gets the read-only identity. It plans with `-refresh=false`, because a refresh would list app settings and keys, which Reader doesn't allow. As a consequence, drift (changes made outside OpenTofu) only shows up in the plan of the `Apply` job.
+The plan job runs code from the pull request and isn't protected by the `production` environment, so it gets the read-only identity. It plans with `-refresh=false`: a refresh would list app settings and keys, which a read-only identity must not do. As a consequence, drift (changes made outside OpenTofu) only shows up in the plan of the `Apply` job.
 
 ```bash
 create_identity() { # <display name> <credential name> <subject>
@@ -158,12 +158,33 @@ az ad app permission add --id "$APPLY_CLIENT_ID" --api "$GRAPH" --api-permission
 az ad app permission admin-consent --id "$APPLY_CLIENT_ID"
 ```
 
-Permissions of the **plan** identity. It needs no Microsoft Graph permission, because with `-refresh=false` it doesn't read the app registrations:
+Permissions of the **plan** identity. With `-refresh=false`, the plan reads only the data sources:
+
+- `azurerm_resource_group` needs `Microsoft.Resources/subscriptions/resourceGroups/read`.
+- `azurerm_client_config` and `azuread_client_config` come from the token and need no permission.
+
+The built-in Reader role would also allow `*/read`, including querying logs and telemetry (`Microsoft.OperationalInsights/workspaces/query/read`, `Microsoft.Insights/components/query/read`). So the plan identity gets a custom role that can only read the resource group. It needs no Microsoft Graph permission, because it doesn't read the app registrations.
 
 ```bash
-assign "$PLAN_SP" Reader "$WORKLOAD_SCOPE"
+cat > plan-role.json <<JSON
+{
+  "Name": "Survey Reporter Plan",
+  "Description": "Read the Survey Reporter resource group for tofu plan -refresh=false. No access to resources or their data.",
+  "Actions": ["Microsoft.Resources/subscriptions/resourceGroups/read"],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": ["${WORKLOAD_SCOPE}"]
+}
+JSON
+az role definition create --role-definition @plan-role.json
+rm plan-role.json
+
+assign "$PLAN_SP" "Survey Reporter Plan" "$WORKLOAD_SCOPE"
 assign "$PLAN_SP" "Storage Blob Data Reader" "$STATE_SCOPE"
 ```
+
+If the first PR plan fails with an authorization error, add exactly the missing action named in the error to the custom role.
 
 #### Accepted risk: the plan identity can read the state
 
