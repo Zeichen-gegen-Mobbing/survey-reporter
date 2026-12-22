@@ -171,4 +171,21 @@ run "github_settings" {
     condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "environment: ${github_repository_environment.production.environment}")
     error_message = "The Apply job must run in the environment the bootstrap creates."
   }
+
+  # Drift (maintainer's decision, see docs/decisions/0004-infrastructure-access.md):
+  # apply stops when Azure drifted from the state; a manual run can apply anyway.
+  assert {
+    condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "tofu plan -refresh-only -detailed-exitcode")
+    error_message = "The Apply job must check for drift with a refresh-only plan before it applies."
+  }
+
+  assert {
+    condition     = length(regexall("apply_despite_drift:\\s+description: [^\\n]+\\s+type: boolean\\s+default: false", file("${path.module}/../../.github/workflows/infra.yml"))) == 1
+    error_message = "Only a manual run may apply despite drift: workflow_dispatch needs a boolean input apply_despite_drift that defaults to false."
+  }
+
+  assert {
+    condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "github.event_name == 'workflow_dispatch' && inputs.apply_despite_drift")
+    error_message = "The override must only work for manual runs, never for pushes to main."
+  }
 }
