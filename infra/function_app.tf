@@ -54,6 +54,16 @@ resource "azurerm_function_app_flex_consumption" "api" {
   storage_authentication_type = "SystemAssignedIdentity"
 
   app_settings = {
+    # The Functions host reaches its storage with the managed identity.
+    # With SystemAssignedIdentity, the provider writes AzureWebJobsStorage as a
+    # connection string with an empty account key and never sets the identity
+    # setting. The empty value overrides it, so the host uses accountName.
+    # Known provider bug: every plan shows AzureWebJobsStorage = "" as a change
+    # (https://github.com/hashicorp/terraform-provider-azurerm/issues/33211).
+    # Don't use ignore_changes: the next update would re-inject the broken value.
+    "AzureWebJobsStorage"              = ""
+    "AzureWebJobsStorage__accountName" = azurerm_storage_account.function.name
+
     # Key Vault reference without a version, so it always resolves the latest secret.
     "LamaPoll__ApiKey" = "@Microsoft.KeyVault(VaultName=${azurerm_key_vault.this.name};SecretName=${local.lamapoll_api_key_secret_name})"
 
