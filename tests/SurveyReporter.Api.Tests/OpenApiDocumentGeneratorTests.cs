@@ -247,6 +247,7 @@ public class OpenApiDocumentGeneratorTests
 
     internal static class DuplicateNameFunction
     {
+        /// <summary>Returns a type with the same name as SampleFunctions.SampleItem.</summary>
         [Function("Duplicate")]
         [ProducesResponseType<SampleItem>(StatusCodes.Status200OK)]
         public static IActionResult Run(

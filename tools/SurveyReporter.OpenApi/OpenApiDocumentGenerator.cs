@@ -81,7 +81,8 @@ public static partial class OpenApiDocumentGenerator
     {
         var operation = new JsonObject { ["operationId"] = OperationId(name, httpMethod) };
 
-        if (XmlDocumentation.Summary(method) is { } summary)
+        var summary = XmlDocumentation.Summary(method);
+        if (summary is not null)
         {
             operation["summary"] = summary;
         }
@@ -129,6 +130,12 @@ public static partial class OpenApiDocumentGenerator
         }
 
         operation["responses"] = responses;
+
+        if (summary is null)
+        {
+            throw new InvalidOperationException($"Function '{name}' needs a /// <summary> doc comment.");
+        }
+
         return operation;
     }
 

@@ -10,14 +10,14 @@ namespace SurveyReporter.OpenApi;
 /// </summary>
 public static class XmlDocumentation
 {
-    private static readonly ConcurrentDictionary<Assembly, XDocument?> _documents = new();
+    private static readonly ConcurrentDictionary<Assembly, XDocument> _documents = new();
 
     /// <summary>The &lt;summary&gt; of a method as one line, or null if it has none.</summary>
     public static string? Summary(MethodInfo method)
     {
         var document = _documents.GetOrAdd(method.Module.Assembly, assembly => Load(Path.ChangeExtension(assembly.Location, ".xml")));
         var id = MemberId(method);
-        var summary = document?.Root?.Element("members")?
+        var summary = document.Root?.Element("members")?
             .Elements("member")
             .FirstOrDefault(member => (string?)member.Attribute("name") == id)?
             .Element("summary");
@@ -30,10 +30,12 @@ public static class XmlDocumentation
         return text.Length > 0 ? text : null;
     }
 
-    /// <summary>Loads an XML documentation file.</summary>
-    public static XDocument? Load(string path)
+    /// <summary>Loads an XML documentation file. GenerateDocumentationFile must be on for the documented assembly.</summary>
+    public static XDocument Load(string path)
     {
-        return File.Exists(path) ? XDocument.Load(path) : null;
+        return File.Exists(path)
+            ? XDocument.Load(path)
+            : throw new InvalidOperationException($"XML documentation file not found at {path}.");
     }
 
     /// <summary>The documentation ID of a method, e.g. M:Namespace.Type.Run(Microsoft.AspNetCore.Http.HttpRequest).</summary>
