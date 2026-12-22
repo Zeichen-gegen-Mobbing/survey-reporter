@@ -32,4 +32,16 @@ describe('App', () => {
       'Die API ist nicht erreichbar.',
     );
   });
+
+  it('shows an error when the API is unreachable', async () => {
+    const client = createApiClient('http://localhost/api', () =>
+      Promise.reject(new TypeError('Failed to fetch')),
+    );
+
+    render(<App client={client} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Die API ist nicht erreichbar.',
+    );
+  });
 });
