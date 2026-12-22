@@ -60,11 +60,12 @@ A console tool (`tools/SurveyReporter.OpenApi`) reads the function metadata by r
 
 ### Hand-written description with a strict contract test
 
-- No tooling, but the description has to be written in OpenAPI syntax, and the test only finds drift that it explicitly compares.
+- **Meets the criteria** as well: no packages, no attributes, and a contract test in CI can compare it with the functions.
+- The same information is written twice, once in C# and once in OpenAPI syntax, and the contract test has to compare routes, methods and schemas again. It only finds drift that it explicitly compares.
 
 ## Proposal
 
-**Generate the description with the small custom generator.** It is the only option that meets all criteria.
+**Generate the description with the small custom generator.** The generator and the hand-written file both meet the criteria. The maintainer asked to prefer build-time generation if possible, and with the generator the description is derived from the code instead of written a second time.
 
 How it works:
 
