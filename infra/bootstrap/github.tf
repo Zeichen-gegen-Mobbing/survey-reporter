@@ -52,7 +52,7 @@ resource "github_actions_secret" "repository" {
 resource "github_actions_variable" "repository" {
   for_each = {
     TFSTATE_RESOURCE_GROUP  = azurerm_resource_group.state.name
-    TFSTATE_STORAGE_ACCOUNT = azurerm_storage_account.state.name
+    TFSTATE_STORAGE_ACCOUNT = azurerm_storage_account.this.name
   }
 
   repository    = var.github_repository

@@ -14,7 +14,7 @@ output "state_resource_group_name" {
 
 output "state_storage_account_name" {
   description = "Storage account that holds the state of both root modules, in separate containers."
-  value       = azurerm_storage_account.state.name
+  value       = azurerm_storage_account.this.name
 }
 
 output "state_container_name" {
@@ -32,14 +32,14 @@ output "backend_config" {
   value = {
     bootstrap = {
       resource_group_name  = azurerm_resource_group.state.name
-      storage_account_name = azurerm_storage_account.state.name
+      storage_account_name = azurerm_storage_account.this.name
       container_name       = azurerm_storage_container.bootstrap_state.name
       key                  = "bootstrap.tfstate"
       use_azuread_auth     = true
     }
     main = {
       resource_group_name  = azurerm_resource_group.state.name
-      storage_account_name = azurerm_storage_account.state.name
+      storage_account_name = azurerm_storage_account.this.name
       container_name       = azurerm_storage_container.state.name
       key                  = "survey-reporter.tfstate"
       use_azuread_auth     = true

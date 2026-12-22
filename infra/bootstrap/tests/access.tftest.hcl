@@ -204,7 +204,7 @@ run "no_ci_identity_can_access_the_bootstrap_state" {
   command = plan
 
   assert {
-    condition     = azurerm_storage_container.bootstrap_state.name == "tfstate-bootstrap" && azurerm_storage_container.bootstrap_state.storage_account_id == azurerm_storage_account.state.id
+    condition     = azurerm_storage_container.bootstrap_state.name == "tfstate-bootstrap" && azurerm_storage_container.bootstrap_state.storage_account_id == azurerm_storage_account.this.id
     error_message = "The bootstrap state must have its own container in the state storage account."
   }
 
@@ -218,7 +218,7 @@ run "no_ci_identity_can_access_the_bootstrap_state" {
         azurerm_role_assignment.apply_state,
         azurerm_role_assignment.plan_resource_group,
         azurerm_role_assignment.plan_state,
-      ] : a.scope != azurerm_storage_container.bootstrap_state.id && a.scope != azurerm_storage_account.state.id
+      ] : a.scope != azurerm_storage_container.bootstrap_state.id && a.scope != azurerm_storage_account.this.id
     ])
     error_message = "CI identities must not access the bootstrap state: CI could otherwise tamper with state an admin applies with high rights."
   }

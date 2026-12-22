@@ -120,7 +120,7 @@ run "names_follow_caf" {
   }
 
   assert {
-    condition     = azurerm_storage_account.state.name == "stsurvreptfstategwca1b2" && length(azurerm_storage_account.state.name) <= 24
+    condition     = azurerm_storage_account.this.name == "stsurvreptfstategwca1b2" && length(azurerm_storage_account.this.name) <= 24
     error_message = "The state storage account must be st<workload>tfstate<region><suffix> with at most 24 characters."
   }
 
@@ -134,7 +134,7 @@ run "everything_in_the_eu_region" {
   command = plan
 
   assert {
-    condition     = azurerm_resource_group.workload.location == "germanywestcentral" && azurerm_resource_group.state.location == "germanywestcentral" && azurerm_storage_account.state.location == "germanywestcentral"
+    condition     = azurerm_resource_group.workload.location == "germanywestcentral" && azurerm_resource_group.state.location == "germanywestcentral" && azurerm_storage_account.this.location == "germanywestcentral"
     error_message = "Resource groups and state storage must be in the configured EU region (NFR-23)."
   }
 }
@@ -157,7 +157,7 @@ run "longest_names_respect_length_limits" {
   }
 
   assert {
-    condition     = length(azurerm_storage_account.state.name) <= 24
+    condition     = length(azurerm_storage_account.this.name) <= 24
     error_message = "State storage account name exceeds 24 characters."
   }
 }
@@ -166,12 +166,12 @@ run "state_storage_is_locked_down" {
   command = plan
 
   assert {
-    condition     = !azurerm_storage_account.state.shared_access_key_enabled && !azurerm_storage_account.state.allow_nested_items_to_be_public && azurerm_storage_account.state.min_tls_version == "TLS1_2"
+    condition     = !azurerm_storage_account.this.shared_access_key_enabled && !azurerm_storage_account.this.allow_nested_items_to_be_public && azurerm_storage_account.this.min_tls_version == "TLS1_2"
     error_message = "State storage must allow only Entra ID access, no public blobs, and TLS 1.2."
   }
 
   assert {
-    condition     = azurerm_storage_account.state.blob_properties[0].versioning_enabled && azurerm_storage_account.state.blob_properties[0].delete_retention_policy[0].days >= 30 && azurerm_storage_account.state.blob_properties[0].container_delete_retention_policy[0].days >= 30
+    condition     = azurerm_storage_account.this.blob_properties[0].versioning_enabled && azurerm_storage_account.this.blob_properties[0].delete_retention_policy[0].days >= 30 && azurerm_storage_account.this.blob_properties[0].container_delete_retention_policy[0].days >= 30
     error_message = "State storage must keep versions and soft-deleted blobs and containers for at least 30 days, so an older state can be restored."
   }
 

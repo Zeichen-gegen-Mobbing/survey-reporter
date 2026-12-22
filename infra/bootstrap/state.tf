@@ -22,7 +22,7 @@ resource "azurerm_resource_group" "state" {
   }
 }
 
-resource "azurerm_storage_account" "state" {
+resource "azurerm_storage_account" "this" {
   name                     = local.names.state_storage_account
   resource_group_name      = azurerm_resource_group.state.name
   location                 = var.location
@@ -60,7 +60,7 @@ resource "azurerm_storage_account" "state" {
 # State of the main configuration. The CI identities can access it (access.tf).
 resource "azurerm_storage_container" "state" {
   name                  = local.names.state_container
-  storage_account_id    = azurerm_storage_account.state.id
+  storage_account_id    = azurerm_storage_account.this.id
   container_access_type = "private"
 
   lifecycle {
@@ -72,7 +72,7 @@ resource "azurerm_storage_container" "state" {
 # tamper with state that an admin later applies with high rights.
 resource "azurerm_storage_container" "bootstrap_state" {
   name                  = local.names.bootstrap_state_container
-  storage_account_id    = azurerm_storage_account.state.id
+  storage_account_id    = azurerm_storage_account.this.id
   container_access_type = "private"
 
   lifecycle {
