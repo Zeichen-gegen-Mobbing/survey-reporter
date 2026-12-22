@@ -4,7 +4,11 @@
     "title": "Survey Reporter API",
     "version": "0.1.0"
   },
-  "servers": [{ "url": "/api" }],
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
   "paths": {
     "/hello": {
       "get": {
@@ -12,10 +16,12 @@
         "summary": "Hello World greeting from the core.",
         "responses": {
           "200": {
-            "description": "The greeting.",
+            "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/GreetingResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/GreetingResponse"
+                }
               }
             }
           }
@@ -28,10 +34,13 @@
       "GreetingResponse": {
         "type": "object",
         "properties": {
-          "message": { "type": "string" }
+          "message": {
+            "type": "string"
+          }
         },
-        "required": ["message"],
-        "additionalProperties": false
+        "required": [
+          "message"
+        ]
       }
     }
   }

@@ -1,0 +1,28 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using SurveyReporter.Api;
+
+namespace SurveyReporter.OpenApi;
+
+/// <summary>The OpenAPI description of SurveyReporter.Api.</summary>
+public static class ApiDocument
+{
+    public const string Title = "Survey Reporter API";
+    public const string Version = "0.1.0";
+
+    private static readonly JsonSerializerOptions _writeOptions = new()
+    {
+        WriteIndented = true,
+        IndentSize = 2,
+        NewLine = "\n",
+    };
+
+    public static JsonObject Generate() =>
+        OpenApiDocumentGenerator.Generate(typeof(HelloFunction).Assembly.GetTypes(), Title, Version);
+
+    public static string ToJson(JsonNode document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        return document.ToJsonString(_writeOptions) + "\n";
+    }
+}

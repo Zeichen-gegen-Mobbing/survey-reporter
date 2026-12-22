@@ -46,7 +46,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The greeting. */
+      /** @description OK */
       200: {
         headers: {
           [name: string]: unknown;

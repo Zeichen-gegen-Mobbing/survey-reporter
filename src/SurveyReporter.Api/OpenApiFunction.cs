@@ -15,7 +15,9 @@ public static class OpenApiFunction
     private static readonly Lazy<string> _document = new(LoadDocument);
 
     // Anonymous for the skeleton only. Sign-in with the work account (NFR-34) follows in issue #2.
+    // Not part of the described API itself.
     [Function(Name)]
+    [ApiExplorerSettings(IgnoreApi = true)]
     public static IActionResult Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "openapi.json")] HttpRequest request) =>
         new ContentResult
