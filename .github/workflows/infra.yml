@@ -122,13 +122,20 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           marker="<!-- opentofu-plan -->"
-          # Comments are limited to 65,536 characters. Cut whole lines, so no character is split.
+          # Comments are limited to 65,536 characters. Keep at most 500 lines and 60,000 bytes,
+          # and cut only at line ends, so no character is split.
           max_lines=500
+          max_bytes=60000
           # The repository is public: replace the subscription and tenant IDs with placeholders.
           tofu show -no-color tfplan \
             | sed -e "s/${ARM_SUBSCRIPTION_ID}/[SUBSCRIPTION_ID]/g" -e "s/${ARM_TENANT_ID}/[TENANT_ID]/g" \
             > plan.txt
           summary=$(grep -E '^(Plan:|No changes\.)' plan.txt || echo "See details.")
+          head -n "${max_lines}" plan.txt | head -c "${max_bytes}" > excerpt.txt
+          if [ "$(wc -c < excerpt.txt)" -ge "${max_bytes}" ]; then
+            # The byte limit cut the last line: drop it.
+            sed -i '$d' excerpt.txt
+          fi
           {
             echo "${marker}"
             echo "### OpenTofu plan for ${HEAD_SHA::7}"
@@ -138,11 +145,11 @@ jobs:
             echo "<details><summary>Show plan</summary>"
             echo
             echo '```'
-            head -n "${max_lines}" plan.txt
+            cat excerpt.txt
             echo '```'
-            if [ "$(wc -l < plan.txt)" -gt "${max_lines}" ]; then
+            if ! cmp -s excerpt.txt plan.txt; then
               echo
-              echo "**Plan truncated** after ${max_lines} lines. The full plan is in the [workflow log](${RUN_URL})."
+              echo "**Plan truncated** after $(wc -l < excerpt.txt) lines. The full plan is in the [workflow log](${RUN_URL})."
             fi
             echo "</details>"
           } > comment.md
