@@ -12,6 +12,10 @@ data "azuread_client_config" "current" {}
 # https://learn.microsoft.com/entra/workload-id/workload-identities-github-immutable-subjects
 data "github_organization" "this" {
   name = var.github_owner
+
+  # Only the organization itself: don't read the members (logins, emails,
+  # roles) into the bootstrap state (GDPR).
+  summary_only = true
 }
 
 data "github_repository" "this" {
