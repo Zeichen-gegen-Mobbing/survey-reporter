@@ -1,20 +1,16 @@
-using System.Reflection;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Azure.Functions.Worker;
+using SurveyReporter.OpenApi;
 
 namespace SurveyReporter.Api.Tests;
 
 /// <summary>
-/// Checks that the HTTP functions and the OpenAPI description (openapi.json) don't drift apart.
+/// The committed and served OpenAPI description (openapi.json) must be the one generated from the HTTP functions.
 /// See docs/decisions/0002-api-contract.md.
 /// </summary>
 public class OpenApiContractTests
 {
-    private static readonly Assembly _api = typeof(HelloFunction).Assembly;
-
     [Test]
     public async Task ServesOpenApiDocumentAsJson()
     {
@@ -23,64 +19,33 @@ public class OpenApiContractTests
         var content = await Assert.That(result).IsTypeOf<ContentResult>();
         await Assert.That(content!.ContentType).IsEqualTo("application/json");
         await Assert.That(content.StatusCode).IsEqualTo(StatusCodes.Status200OK);
-        await Assert.That(LoadDocument()["openapi"]!.GetValue<string>()).StartsWith("3.1");
+        await Assert.That(ServedDocument()["openapi"]!.GetValue<string>()).IsEqualTo("3.1.0");
     }
 
     [Test]
-    public async Task DescribedOperationsMatchHttpFunctions()
+    public async Task ServedDocumentIsTheGeneratedDocument()
     {
-        var implemented = HttpFunctionOperations().Order().ToList();
+        var generated = ApiDocument.Generate();
 
-        var described = DescribedOperations().Order().ToList();
+        var isUpToDate = JsonNode.DeepEquals(ServedDocument(), generated);
 
-        await Assert.That(described).IsEquivalentTo(implemented);
+        await Assert.That(isUpToDate).IsTrue()
+            .Because("openapi.json is outdated. Run: dotnet run --project tools/SurveyReporter.OpenApi -- src/SurveyReporter.Api/openapi.json");
     }
 
     [Test]
-    public async Task SchemasMatchResponseTypes()
+    public async Task ServedDocumentDescribesHello()
     {
-        var schemas = LoadDocument()["components"]!["schemas"]!.AsObject();
+        var operation = ServedDocument()["paths"]?["/hello"]?["get"];
 
-        await Assert.That(schemas.Count).IsGreaterThan(0);
-        foreach (var (name, schema) in schemas)
-        {
-            var type = _api.GetTypes().SingleOrDefault(t => t.Name == name);
-            await Assert.That(type).IsNotNull().Because($"schema '{name}' needs a C# type with the same name");
-
-            var typeProperties = type!
-                .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Select(p => JsonNamingPolicy.CamelCase.ConvertName(p.Name))
-                .Order()
-                .ToList();
-            var schemaProperties = schema!["properties"]!.AsObject().Select(p => p.Key).Order().ToList();
-
-            await Assert.That(schemaProperties).IsEquivalentTo(typeProperties).Because($"schema '{name}'");
-        }
+        await Assert.That(operation).IsNotNull();
+        await Assert.That(operation!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>())
+            .IsEqualTo("#/components/schemas/GreetingResponse");
     }
 
-    private static JsonNode LoadDocument()
+    private static JsonNode ServedDocument()
     {
         var result = (ContentResult)OpenApiFunction.Run(new DefaultHttpContext().Request);
         return JsonNode.Parse(result.Content!)!;
-    }
-
-    private static IEnumerable<string> DescribedOperations()
-    {
-        var paths = LoadDocument()["paths"]!.AsObject();
-        return paths.SelectMany(path => path.Value!.AsObject().Select(method => $"{method.Key.ToUpperInvariant()} {path.Key}"));
-    }
-
-    private static IEnumerable<string> HttpFunctionOperations()
-    {
-        return
-            from type in _api.GetTypes()
-            from method in type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance)
-            let function = method.GetCustomAttribute<FunctionAttribute>()
-            where function is not null && function.Name != OpenApiFunction.Name
-            from parameter in method.GetParameters()
-            let trigger = parameter.GetCustomAttribute<HttpTriggerAttribute>()
-            where trigger is not null
-            from httpMethod in trigger.Methods ?? []
-            select $"{httpMethod.ToUpperInvariant()} /{trigger.Route}";
     }
 }

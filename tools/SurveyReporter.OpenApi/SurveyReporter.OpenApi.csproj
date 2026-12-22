@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Generates src/SurveyReporter.Api/openapi.json from the HTTP functions.
+    Run it with `pnpm generate:openapi` (see README and docs/decisions/0002-api-contract.md).
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SurveyReporter.Api\SurveyReporter.Api.csproj" />
+  </ItemGroup>
+
+</Project>

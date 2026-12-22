@@ -7,4 +7,7 @@
     <Project Path="tests/SurveyReporter.Api.Tests/SurveyReporter.Api.Tests.csproj" />
     <Project Path="tests/SurveyReporter.Core.Tests/SurveyReporter.Core.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/SurveyReporter.OpenApi/SurveyReporter.OpenApi.csproj" />
+  </Folder>
 </Solution>

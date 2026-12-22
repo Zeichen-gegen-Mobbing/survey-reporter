@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SurveyReporter.Api\SurveyReporter.Api.csproj" />
+    <ProjectReference Include="..\..\tools\SurveyReporter.OpenApi\SurveyReporter.OpenApi.csproj" />
   </ItemGroup>
 
 </Project>
