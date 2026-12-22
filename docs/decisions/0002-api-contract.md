@@ -8,7 +8,7 @@
 
 [0001](0001-tech-stack.md) uses a C# API and a TypeScript frontend, so the frontend's types for the API are not shared automatically. 0001 left open whether to generate a TypeScript client from an OpenAPI description or to keep the types in sync by hand, to be decided in #20.
 
-In #20 the maintainer asked for a **TypeScript client generated from an OpenAPI description** that the API exposes, and for research into generating that description at build time instead of writing it by hand.
+In #20 the maintainer asked for a **TypeScript client generated from an OpenAPI description**, and for research into generating that description at build time instead of writing it by hand. In the review of #20 the maintainer decided that the API does not serve the description: it is only a committed file that the client is generated from.
 
 Criteria for the generator:
 
@@ -69,7 +69,7 @@ A console tool (`tools/SurveyReporter.OpenApi`) reads the function metadata by r
 
 How it works:
 
-- **Generate:** `pnpm generate:openapi` writes [`src/SurveyReporter.Api/openapi.json`](../../src/SurveyReporter.Api/openapi.json). The file is committed, embedded in the API and served at `GET /api/openapi.json`.
+- **Generate:** `pnpm generate:openapi` writes [`src/SurveyReporter.Api/openapi.json`](../../src/SurveyReporter.Api/openapi.json). The file is committed. The API does not serve it.
 - **Check (.NET):** the file is never edited by hand. When the API changes, `pnpm generate:openapi` rewrites it (see "To change the API" below). A test fails only if the committed file is outdated, i.e. the API was changed without regenerating the file. Further tests cover the generator and check that all `$ref`s resolve.
 - **Frontend:** [openapi-typescript](https://openapi-ts.dev/) generates `web/src/api/schema.d.ts` from the file (`pnpm generate:api`), and [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) is the typed client. The generated file is committed.
 - **Check (web):** CI regenerates the client and fails if the result differs from the committed file.
