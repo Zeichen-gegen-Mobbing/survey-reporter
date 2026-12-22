@@ -200,6 +200,11 @@ run "function_storage_uses_managed_identity_only" {
   }
 
   assert {
+    condition     = azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage__accountName"] == azurerm_storage_account.function.name && azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage"] == ""
+    error_message = "The Functions host must reach its storage by managed identity (AzureWebJobsStorage__accountName), and the provider's key-based AzureWebJobsStorage connection string must be blanked."
+  }
+
+  assert {
     condition     = !azurerm_storage_account.function.shared_access_key_enabled && !azurerm_storage_account.function.allow_nested_items_to_be_public
     error_message = "Function storage must not allow shared keys or public blobs."
   }
