@@ -1,7 +1,9 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { findSecretReferences, scanDirectory } from './check-build-secrets.ts';
 
@@ -82,6 +84,50 @@ describe('scanDirectory', () => {
 
     expect(() => scanDirectory(dir)).toThrow(
       /dist does not exist. Run the build first/,
+    );
+  });
+});
+
+describe('check-build-secrets command', () => {
+  const script = fileURLToPath(
+    new URL('./check-build-secrets.ts', import.meta.url),
+  );
+  let dir: string;
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function run(env: Record<string, string>) {
+    dir = mkdtempSync(join(tmpdir(), 'build-'));
+    writeFileSync(join(dir, 'index.html'), '<p>Hallo</p>');
+    const baseEnv = { ...process.env };
+    delete baseEnv.CI;
+    delete baseEnv.NFR32_CANARY;
+    return spawnSync(process.execPath, [script, dir], {
+      env: { ...baseEnv, ...env },
+      encoding: 'utf8',
+    });
+  }
+
+  it('passes locally without a canary', () => {
+    expect(run({}).status).toBe(0);
+  });
+
+  it('fails in CI without a canary, so the canary check cannot be skipped by accident', () => {
+    const result = run({ CI: 'true' });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/NFR32_CANARY/);
+  });
+
+  it('fails in CI with an empty canary', () => {
+    expect(run({ CI: 'true', NFR32_CANARY: '' }).status).toBe(1);
+  });
+
+  it('passes in CI with a canary that is not in the build output', () => {
+    expect(run({ CI: 'true', NFR32_CANARY: 'NFR32-CANARY-12345' }).status).toBe(
+      0,
     );
   });
 });
