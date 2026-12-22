@@ -266,5 +266,5 @@ run "rejects_resource_group_outside_configured_region" {
     }
   }
 
-  expect_failures = [data.azurerm_resource_group.this]
+  expect_failures = [azurerm_function_app_flex_consumption.api]
 }

@@ -7,8 +7,8 @@
 
 resource "azurerm_log_analytics_workspace" "this" {
   name                = local.names.log_analytics_workspace
-  resource_group_name = azurerm_resource_group.this.name
-  location            = azurerm_resource_group.this.location
+  resource_group_name = data.azurerm_resource_group.this.name
+  location            = var.location
   sku                 = "PerGB2018"
   retention_in_days   = 30
   # Caps ingestion (about 3 GB per month), so a logging bug can't cause costs (NFR-51).
@@ -18,8 +18,8 @@ resource "azurerm_log_analytics_workspace" "this" {
 
 resource "azurerm_application_insights" "this" {
   name                = local.names.application_insights
-  resource_group_name = azurerm_resource_group.this.name
-  location            = azurerm_resource_group.this.location
+  resource_group_name = data.azurerm_resource_group.this.name
+  location            = var.location
   workspace_id        = azurerm_log_analytics_workspace.this.id
   application_type    = "web"
 

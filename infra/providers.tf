@@ -3,6 +3,10 @@
 # or the Azure CLI locally). They are never written to the code.
 
 provider "azurerm" {
+  # Resource providers are registered once in the bootstrap. The CI identities
+  # have no subscription-wide permissions to register them.
+  resource_provider_registrations = "none"
+
   # Storage data plane calls use Entra ID, because shared keys are disabled.
   storage_use_azuread = true
 

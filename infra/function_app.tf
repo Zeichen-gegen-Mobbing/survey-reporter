@@ -5,8 +5,8 @@
 # tflint-ignore: azurerm_resources_missing_prevent_destroy
 resource "azurerm_storage_account" "function" {
   name                     = local.names.storage_account
-  resource_group_name      = azurerm_resource_group.this.name
-  location                 = azurerm_resource_group.this.location
+  resource_group_name      = data.azurerm_resource_group.this.name
+  location                 = var.location
   account_kind             = "StorageV2"
   account_tier             = "Standard"
   account_replication_type = "LRS"
@@ -31,8 +31,8 @@ resource "azurerm_storage_container" "deployment" {
 
 resource "azurerm_service_plan" "api" {
   name                = local.names.app_service_plan
-  resource_group_name = azurerm_resource_group.this.name
-  location            = azurerm_resource_group.this.location
+  resource_group_name = data.azurerm_resource_group.this.name
+  location            = var.location
   os_type             = "Linux"
   sku_name            = "FC1"
   tags                = local.tags
@@ -40,8 +40,8 @@ resource "azurerm_service_plan" "api" {
 
 resource "azurerm_function_app_flex_consumption" "api" {
   name                = local.names.function_app
-  resource_group_name = azurerm_resource_group.this.name
-  location            = azurerm_resource_group.this.location
+  resource_group_name = data.azurerm_resource_group.this.name
+  location            = var.location
   service_plan_id     = azurerm_service_plan.api.id
 
   runtime_name           = "dotnet-isolated"
@@ -92,6 +92,14 @@ resource "azurerm_function_app_flex_consumption" "api" {
     cors {
       allowed_origins     = ["https://${azurerm_static_web_app.web.default_host_name}"]
       support_credentials = false
+    }
+  }
+
+
+  lifecycle {
+    precondition {
+      condition     = data.azurerm_resource_group.this.location == var.location
+      error_message = "Resource group ${local.names.resource_group} must be in ${var.location} (NFR-23)."
     }
   }
 
