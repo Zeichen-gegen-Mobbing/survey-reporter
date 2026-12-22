@@ -145,6 +145,11 @@ run "function_app_runs_on_flex_consumption_without_always_ready" {
   }
 
   assert {
+    condition     = azurerm_function_app_flex_consumption.api.maximum_instance_count == 10
+    error_message = "Function App must be capped at 10 instances by default (NFR-51)."
+  }
+
+  assert {
     condition     = length(azurerm_function_app_flex_consumption.api.always_ready) == 0
     error_message = "Function App must not have always-ready instances (NFR-51)."
   }
@@ -202,5 +207,38 @@ run "function_storage_uses_managed_identity_only" {
   assert {
     condition     = azurerm_storage_account.function.min_tls_version == "TLS1_2"
     error_message = "Function storage must require TLS 1.2."
+  }
+}
+
+run "rejects_zero_maximum_instances" {
+  command = plan
+
+  variables {
+    function_maximum_instance_count = 0
+  }
+
+  expect_failures = [var.function_maximum_instance_count]
+}
+
+run "outputs_point_to_https_urls_and_api_scope" {
+  command = plan
+
+  plan_options {
+    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.web, azuread_application_identifier_uri.api]
+  }
+
+  assert {
+    condition     = output.static_web_app_url == "https://example-1234.azurestaticapps.net"
+    error_message = "static_web_app_url must be the HTTPS URL of the Static Web App."
+  }
+
+  assert {
+    condition     = startswith(output.function_app_url, "https://")
+    error_message = "function_app_url must be an HTTPS URL."
+  }
+
+  assert {
+    condition     = output.api_scope == "api://33333333-3333-3333-3333-333333333333/access_as_user"
+    error_message = "api_scope must be the API identifier URI followed by /access_as_user."
   }
 }
