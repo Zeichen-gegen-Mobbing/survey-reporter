@@ -43,7 +43,12 @@ runs:
         fi
 
         mkdir -p "$dir"
-        unzip -q "$zip" -d "$dir"
+        # Windows runners have 7-Zip but no unzip.
+        if command -v unzip > /dev/null; then
+          unzip -q "$zip" -d "$dir"
+        else
+          7z x -y -bd -o"$dir" "$zip" > /dev/null
+        fi
         rm "$zip"
         # Linux and macOS zips don't keep the executable bit.
         chmod +x "$dir/func" "$dir/gozip" 2> /dev/null || true
