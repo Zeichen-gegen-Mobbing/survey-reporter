@@ -42,6 +42,23 @@ public class OpenApiDocumentGeneratorTests
             .Select(parameter => $"{parameter!["in"]}:{parameter["name"]}:{parameter["required"]}")
             .ToList();
         await Assert.That(parameters).IsEquivalentTo(["path:id:true", "path:label:true"]);
+        await Assert.That(operation["parameters"]![0]!["schema"]!.ToJsonString())
+            .IsEqualTo("""{"type":"integer","format":"int32"}""");
+    }
+
+    [Test]
+    public async Task TypesPathParametersByRouteConstraint()
+    {
+        var operation = Generate(typeof(TypedRouteFunction))["paths"]!["/typed/{a}/{b}/{c}/{d}/{e}"]!["get"]!;
+
+        var schemas = operation["parameters"]!.AsArray()
+            .ToDictionary(parameter => parameter!["name"]!.GetValue<string>(), parameter => parameter!["schema"]!);
+
+        await Assert.That(schemas["a"].ToJsonString()).IsEqualTo("""{"type":"integer","format":"int32"}""");
+        await Assert.That(schemas["b"].ToJsonString()).IsEqualTo("""{"type":"integer","format":"int64"}""");
+        await Assert.That(schemas["c"].ToJsonString()).IsEqualTo("""{"type":"boolean"}""");
+        await Assert.That(schemas["d"].ToJsonString()).IsEqualTo("""{"type":"string","format":"uuid"}""");
+        await Assert.That(schemas["e"].ToJsonString()).IsEqualTo("""{"type":"string"}""");
     }
 
     [Test]
@@ -167,6 +184,15 @@ public class OpenApiDocumentGeneratorTests
         public static void NotHttp(string input)
         {
         }
+    }
+
+    internal static class TypedRouteFunction
+    {
+        [Function("Typed")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "typed/{a:int:min(1)}/{b:long}/{c:bool}/{d:guid}/{e:alpha?}")] HttpRequest request) =>
+            new OkResult();
     }
 
     internal static class AnyMethodFunction
