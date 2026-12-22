@@ -18,11 +18,6 @@ on:
       - ".github/workflows/infra.yml"
       - ".github/actions/tofu-init-backend/**"
   workflow_dispatch:
-    inputs:
-      apply_despite_drift:
-        description: Apply even if Azure drifted from the state. This overwrites the drift.
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -124,10 +119,9 @@ jobs:
           storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
 
       # -lock=false: a plan doesn't change state, needs no write access and never blocks an apply.
-      # -refresh=false: compare the code with the state only. Refreshing would list app settings
-      # and keys, which the read-only identity may not do. Drift shows up in the apply job's plan.
+      # The plan refreshes, so drift (changes made outside OpenTofu) shows up in the review.
       - name: tofu plan
-        run: tofu plan -lock=false -refresh=false -no-color -out=tfplan
+        run: tofu plan -lock=false -no-color -out=tfplan
 
       - name: Post plan to the pull request
         env:
@@ -210,33 +204,6 @@ jobs:
         with:
           resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
           storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
-
-      # Drift (changes made outside OpenTofu) isn't visible in the pull request
-      # plan, which runs without refresh. So the apply stops if Azure drifted
-      # from the state, instead of silently overwriting it. A manual run with
-      # apply_despite_drift applies anyway. See docs/decisions/0004-infrastructure-access.md.
-      - name: Stop on drift
-        env:
-          APPLY_DESPITE_DRIFT: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_despite_drift }}
-        run: |
-          # Errors fail the step (bash -e). The plan's output isn't printed: it
-          # contains attribute values (app_settings aren't sensitive) and the log is public.
-          tofu plan -refresh-only -no-color -out=drift.tfplan > /dev/null
-          # Count only drifted resources. The plan's exit code would also flag
-          # output-only changes, e.g. on the first apply or for a new output.
-          drifted=$(tofu show -json drift.tfplan | jq '[.resource_drift[]?] | length')
-          if [ "${drifted}" -eq 0 ]; then
-            echo "No drift."
-            exit 0
-          fi
-          echo "Drifted resources (addresses only):"
-          tofu show -json drift.tfplan | jq -r '.resource_drift[].address'
-          if [ "${APPLY_DESPITE_DRIFT}" = "true" ]; then
-            echo "::warning::Azure drifted from the state (see the list above). Applying anyway, because this manual run set apply_despite_drift."
-          else
-            echo "::error::Azure drifted from the state (see the list above). Nothing was applied. To keep the change, merge a pull request that adds it to the code, then run this workflow manually with apply_despite_drift. To undo it, run this workflow manually with apply_despite_drift without changing the code. See infra/README.md."
-            exit 1
-          fi
 
       - name: tofu plan
         run: tofu plan -no-color -out=tfplan
