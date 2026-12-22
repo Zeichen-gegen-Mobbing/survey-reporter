@@ -1,0 +1,173 @@
+# Bootstrap: Azure roles of the identities. Least privilege, nothing on the subscription.
+# Azure and GitHub providers are mocked, so the tests need no access.
+# All IDs are synthetic placeholders, never real tenant or subscription IDs.
+
+mock_provider "azurerm" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      tenant_id       = "00000000-0000-0000-0000-000000000000"
+      subscription_id = "00000000-0000-0000-0000-000000000000"
+      object_id       = "00000000-0000-0000-0000-000000000000"
+      client_id       = "00000000-0000-0000-0000-000000000000"
+    }
+  }
+
+  mock_data "azurerm_subscription" {
+    defaults = {
+      id              = "/subscriptions/00000000-0000-0000-0000-000000000000"
+      subscription_id = "00000000-0000-0000-0000-000000000000"
+      tenant_id       = "00000000-0000-0000-0000-000000000000"
+    }
+  }
+
+  mock_resource "azurerm_resource_group" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test"
+    }
+  }
+
+  mock_resource "azurerm_storage_account" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest"
+    }
+  }
+
+  mock_resource "azurerm_storage_container" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest/blobServices/default/containers/tfstate"
+    }
+  }
+
+  mock_resource "azurerm_role_definition" {
+    defaults = {
+      role_definition_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/55555555-5555-5555-5555-555555555555"
+    }
+  }
+}
+
+mock_provider "azuread" {
+  mock_data "azuread_client_config" {
+    defaults = {
+      tenant_id = "00000000-0000-0000-0000-000000000000"
+      object_id = "00000000-0000-0000-0000-000000000000"
+      client_id = "00000000-0000-0000-0000-000000000000"
+    }
+  }
+
+  mock_data "azuread_service_principal" {
+    defaults = {
+      object_id = "66666666-6666-6666-6666-666666666666"
+      app_role_ids = {
+        "Application.ReadWrite.OwnedBy" = "18a4783c-866b-4cc7-a460-3d5e5662c884"
+      }
+    }
+  }
+
+  mock_resource "azuread_application" {
+    defaults = {
+      id        = "/applications/22222222-2222-2222-2222-222222222222"
+      object_id = "22222222-2222-2222-2222-222222222222"
+      client_id = "33333333-3333-3333-3333-333333333333"
+    }
+  }
+
+  mock_resource "azuread_service_principal" {
+    defaults = {
+      object_id = "44444444-4444-4444-4444-444444444444"
+    }
+  }
+}
+
+mock_provider "github" {}
+
+override_resource {
+  target = random_string.suffix
+  values = {
+    result = "a1b2"
+  }
+}
+
+run "apply_identity_manages_only_the_workload_resource_group" {
+  command = plan
+
+  assert {
+    condition     = azurerm_role_assignment.apply_contributor.role_definition_name == "Contributor" && azurerm_role_assignment.apply_contributor.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.apply_contributor.principal_id == azuread_service_principal.apply.object_id
+    error_message = "The apply identity must be Contributor on the workload resource group only."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.apply_state.role_definition_name == "Storage Blob Data Contributor" && azurerm_role_assignment.apply_state.scope == azurerm_storage_container.state.id
+    error_message = "The apply identity must write the state container only."
+  }
+}
+
+run "apply_identity_assigns_only_three_roles_to_service_principals_but_not_itself" {
+  command = plan
+
+  assert {
+    condition     = azurerm_role_assignment.apply_rbac_admin.role_definition_name == "Role Based Access Control Administrator" && azurerm_role_assignment.apply_rbac_admin.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.apply_rbac_admin.condition_version == "2.0"
+    error_message = "The apply identity must be RBAC Administrator on the workload resource group, with a condition."
+  }
+
+  assert {
+    condition = alltrue([
+      for role in [
+        "b7e6dc6d-f1e8-4753-8033-0f276bb0955b", # Storage Blob Data Owner
+        "4633458b-17de-408a-b874-0445c86b69e6", # Key Vault Secrets User
+        "3913510d-42f4-4e42-8a64-420c390055eb", # Monitoring Metrics Publisher
+      ] : strcontains(azurerm_role_assignment.apply_rbac_admin.condition, role)
+    ])
+    error_message = "The condition must allow the three roles the Function App identity needs."
+  }
+
+  assert {
+    condition     = length(regexall("RoleDefinitionId\\] ForAnyOfAnyValues:GuidEquals", azurerm_role_assignment.apply_rbac_admin.condition)) == 2 && length(regexall("PrincipalType\\] ForAnyOfAnyValues:StringEqualsIgnoreCase \\{'ServicePrincipal'\\}", azurerm_role_assignment.apply_rbac_admin.condition)) == 2
+    error_message = "Adding and removing role assignments must be limited to the allowed roles and to service principals."
+  }
+
+  assert {
+    condition     = length(regexall("PrincipalId\\] ForAnyOfAllValues:GuidNotEquals \\{44444444-4444-4444-4444-444444444444\\}", azurerm_role_assignment.apply_rbac_admin.condition)) == 2
+    error_message = "The apply identity must not add or remove role assignments for itself."
+  }
+}
+
+run "plan_identity_can_only_read_the_resource_group_and_the_state" {
+  command = plan
+
+  assert {
+    condition     = azurerm_role_definition.plan.permissions[0].actions == tolist(["Microsoft.Resources/subscriptions/resourceGroups/read"]) && length(coalesce(azurerm_role_definition.plan.permissions[0].data_actions, [])) == 0
+    error_message = "The custom plan role must only read the resource group (no */read, no data access)."
+  }
+
+  assert {
+    condition     = azurerm_role_definition.plan.scope == azurerm_resource_group.workload.id && azurerm_role_definition.plan.assignable_scopes == tolist([azurerm_resource_group.workload.id])
+    error_message = "The custom plan role must only be assignable on the workload resource group."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.plan_resource_group.role_definition_id == azurerm_role_definition.plan.role_definition_resource_id && azurerm_role_assignment.plan_resource_group.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.plan_resource_group.principal_id == azuread_service_principal.plan.object_id
+    error_message = "The plan identity must get the custom plan role on the workload resource group."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.plan_state.role_definition_name == "Storage Blob Data Reader" && azurerm_role_assignment.plan_state.scope == azurerm_storage_container.state.id
+    error_message = "The plan identity must only read the state container."
+  }
+}
+
+run "no_role_on_the_subscription" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for a in [
+        azurerm_role_assignment.apply_contributor,
+        azurerm_role_assignment.apply_rbac_admin,
+        azurerm_role_assignment.apply_state,
+        azurerm_role_assignment.plan_resource_group,
+        azurerm_role_assignment.plan_state,
+      ] : strcontains(a.scope, "/resourceGroups/")
+    ])
+    error_message = "No identity may get a role on the whole subscription."
+  }
+}
