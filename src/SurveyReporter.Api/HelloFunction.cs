@@ -9,8 +9,8 @@ public static class HelloFunction
 {
     // Anonymous for the skeleton only: it returns no data worth protecting.
     // Sign-in with the work account and access restriction (NFR-34) follow in issue #2.
+    /// <summary>Hello World greeting from the core.</summary>
     [Function("Hello")]
-    [EndpointSummary("Hello World greeting from the core.")]
     [ProducesResponseType<GreetingResponse>(StatusCodes.Status200OK)]
     public static IActionResult Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "hello")] HttpRequest request) =>

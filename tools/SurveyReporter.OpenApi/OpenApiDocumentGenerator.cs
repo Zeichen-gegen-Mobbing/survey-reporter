@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Azure.Functions.Worker;
@@ -13,7 +12,7 @@ namespace SurveyReporter.OpenApi;
 /// <summary>
 /// Builds an OpenAPI 3.1 document from Azure Functions HTTP triggers.
 /// Routes and methods come from <see cref="HttpTriggerAttribute"/>, responses from
-/// <see cref="ProducesResponseTypeAttribute"/>, summaries from <see cref="EndpointSummaryAttribute"/>
+/// <see cref="ProducesResponseTypeAttribute"/>, summaries from the &lt;summary&gt; doc comment of the function
 /// and schemas from <see cref="JsonSchemaExporter"/> with the serializer settings of the API (web defaults).
 /// Functions marked with <c>[ApiExplorerSettings(IgnoreApi = true)]</c> are left out.
 /// </summary>
@@ -83,9 +82,9 @@ public static partial class OpenApiDocumentGenerator
     {
         var operation = new JsonObject { ["operationId"] = OperationId(name, httpMethod) };
 
-        if (method.GetCustomAttribute<EndpointSummaryAttribute>() is { } summary)
+        if (XmlDocumentation.Summary(method) is { } summary)
         {
-            operation["summary"] = summary.Summary;
+            operation["summary"] = summary;
         }
 
         var parameters = new JsonArray();
