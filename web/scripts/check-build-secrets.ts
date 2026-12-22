@@ -104,6 +104,11 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   main(
     process.argv[2] ?? 'dist',
     process.env.NFR32_CANARY,
-    !!process.env.CI && process.env.CI !== 'false',
+    isCI(process.env.CI),
   );
+}
+
+/** CI is set by GitHub Actions and most CI systems; '', '0' and 'false' mean "not CI". */
+function isCI(value: string | undefined): boolean {
+  return !!value && !['0', 'false'].includes(value.trim().toLowerCase());
 }
