@@ -13,7 +13,8 @@
     "test": "vitest run",
     "generate:api": "openapi-typescript ../src/SurveyReporter.Api/openapi.json -o src/api/schema.d.ts && prettier --write src/api/schema.d.ts",
     "check:secrets": "node scripts/check-build-secrets.ts dist",
-    "test:e2e": "vite build && playwright test"
+    "test:e2e": "vite build && playwright test --project=chromium --project=firefox --project=webkit",
+    "test:e2e:edge": "vite build && playwright test --project=msedge"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0",

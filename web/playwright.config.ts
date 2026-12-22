@@ -6,7 +6,9 @@ const isCI = !!process.env.CI;
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
+  // One retry in CI, but a test that only passes on retry (flaky) still fails the run.
+  retries: isCI ? 1 : 0,
+  failOnFlakyTests: isCI,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:4173',
@@ -16,6 +18,8 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    // Microsoft Edge must be installed (preinstalled on Windows). Run with --project=msedge.
+    { name: 'msedge', use: { ...devices['Desktop Edge'], channel: 'msedge' } },
   ],
   webServer: [
     {
