@@ -114,6 +114,10 @@ describe('check-build-secrets command', () => {
     expect(run({}).status).toBe(0);
   });
 
+  it.each(['', '0', 'false', 'FALSE'])('treats CI=%j as not CI', (ci) => {
+    expect(run({ CI: ci }).status).toBe(0);
+  });
+
   it('fails in CI without a canary, so the canary check cannot be skipped by accident', () => {
     const result = run({ CI: 'true' });
 
