@@ -16,6 +16,7 @@ concurrency:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
+  FUNCTIONS_CORE_TOOLS_TELEMETRY_OPTOUT: '1'
 
 jobs:
   dotnet:
@@ -70,6 +71,38 @@ jobs:
         run: pnpm run check:secrets
         env:
           NFR32_CANARY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+
+  api:
+    name: API tests (Bruno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Azure Functions Core Tools
+        run: npm install --global azure-functions-core-tools@4.17.0 --unsafe-perm true
+      - name: Start the API
+        run: |
+          pnpm run dev:api > api.log 2>&1 &
+          for attempt in $(seq 1 90); do
+            curl --silent --fail http://localhost:7071/api/hello > /dev/null && exit 0
+            sleep 2
+          done
+          echo "The API did not start." >&2
+          exit 1
+      - name: Bruno tests
+        run: pnpm run test:api
+      - name: Show API log
+        if: failure()
+        run: cat api.log
 
   e2e:
     name: End-to-end (Chromium, Firefox, WebKit, NFR-41)
