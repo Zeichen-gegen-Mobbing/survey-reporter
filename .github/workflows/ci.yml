@@ -90,10 +90,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Install Azure Functions Core Tools
-        # The package downloads the func binary in its install script. npm 11 (Node.js 26) only runs
-        # install scripts of packages that are allowed explicitly.
-        run: npm install --global --allow-scripts=azure-functions-core-tools azure-functions-core-tools@4.17.0
+      # Pinned release zip with SHA-256 check (instead of the npm package, whose install script
+      # downloads the binary without a checksum).
+      - uses: ./.github/actions/setup-func
       - name: Check Azure Functions Core Tools
         run: func --version
       - name: Start the API
@@ -147,10 +146,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Install Azure Functions Core Tools
-        # The package downloads the func binary in its install script. npm 11 (Node.js 26) only runs
-        # install scripts of packages that are allowed explicitly.
-        run: npm install --global --allow-scripts=azure-functions-core-tools azure-functions-core-tools@4.17.0
+      # Pinned release zip with SHA-256 check (instead of the npm package, whose install script
+      # downloads the binary without a checksum).
+      - uses: ./.github/actions/setup-func
       - name: Check Azure Functions Core Tools
         run: func --version
       - name: Install Playwright browsers

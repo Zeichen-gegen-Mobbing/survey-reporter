@@ -1,0 +1,49 @@
+name: Set up Azure Functions Core Tools
+description: >-
+  Installs a pinned Azure Functions Core Tools release from GitHub, verifies its SHA-256 checksum
+  and adds `func` to the PATH. Supports Linux x64, macOS arm64/x64 and Windows x64 runners.
+
+runs:
+  using: composite
+  steps:
+    - name: Download, verify and install Azure Functions Core Tools
+      shell: bash
+      env:
+        CORE_TOOLS_VERSION: 4.17.0
+        RUNNER_PLATFORM: ${{ runner.os }}-${{ runner.arch }}
+      run: |
+        set -euo pipefail
+
+        # SHA-256 checksums from the official .zip.sha2 files of the release
+        # https://github.com/Azure/azure-functions-core-tools/releases/tag/4.17.0
+        # (they match the digests GitHub shows for the release assets).
+        case "$RUNNER_PLATFORM" in
+          Linux-X64)   asset=linux-x64; sha256=39a83314502804bcfb70b5a9f280ae9a1afe7fe6a6c33386a05087a2c424ecd3 ;;
+          macOS-ARM64) asset=osx-arm64; sha256=b5b4aa59baeddeb8b624fe604c0044134da88fcbeea6f13b1ae9109c879b1920 ;;
+          macOS-X64)   asset=osx-x64;   sha256=bb84cb1eb949b521c27ec7df074875ec662084ef2de4db4516dea21dfc38ec4a ;;
+          Windows-X64) asset=win-x64;   sha256=ef359eabe676d72544d3a729949697266f4fc63a9fd5681093eb09199c9f339b ;;
+          *) echo "No pinned Azure Functions Core Tools build for $RUNNER_PLATFORM." >&2; exit 1 ;;
+        esac
+
+        url="https://github.com/Azure/azure-functions-core-tools/releases/download/$CORE_TOOLS_VERSION/Azure.Functions.Cli.$asset.$CORE_TOOLS_VERSION.zip"
+        zip="$RUNNER_TEMP/azure-functions-core-tools.zip"
+        dir="$RUNNER_TEMP/azure-functions-core-tools"
+
+        curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$zip" "$url"
+
+        if command -v sha256sum > /dev/null; then
+          actual=$(sha256sum "$zip" | cut -d ' ' -f 1)
+        else
+          actual=$(shasum -a 256 "$zip" | cut -d ' ' -f 1)
+        fi
+        if [ "$actual" != "$sha256" ]; then
+          echo "Checksum mismatch for $url: expected $sha256, got $actual." >&2
+          exit 1
+        fi
+
+        mkdir -p "$dir"
+        unzip -q "$zip" -d "$dir"
+        rm "$zip"
+        # Linux and macOS zips don't keep the executable bit.
+        chmod +x "$dir/func" "$dir/gozip" 2> /dev/null || true
+        echo "$dir" >> "$GITHUB_PATH"
