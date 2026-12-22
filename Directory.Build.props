@@ -11,5 +11,13 @@
     <!-- Needed so that IDE0005 (unused usings) is reported on build -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>
+    <!--
+      This repository uses SHA-256 git object IDs, which SourceLink in the .NET 10 SDK rejects
+      ("SourceRoot.RevisionId ... is not a valid commit hash"). Nothing is published as a package, so
+      source link is not needed. Set here for IDE builds (Visual Studio, Rider) and in Directory.Build.rsp
+      for the WorkerExtensions project of the Azure Functions SDK, which doesn't import this file.
+    -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
 </Project>
