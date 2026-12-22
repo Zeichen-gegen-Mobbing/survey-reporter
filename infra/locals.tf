@@ -1,5 +1,3 @@
-# Locals used by more than one file.
-
 locals {
   # EU regions only (NFR-23). CAF doesn't define region abbreviations, so they
   # are defined here. Must match bootstrap/locals.tf; bootstrap/tests/state.tftest.hcl checks this.
