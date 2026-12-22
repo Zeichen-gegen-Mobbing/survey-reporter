@@ -1,33 +1,20 @@
 using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using SurveyReporter.OpenApi;
 
 namespace SurveyReporter.Api.Tests;
 
 /// <summary>
-/// The committed and served OpenAPI description (openapi.json) must be the one generated from the HTTP functions.
-/// See docs/decisions/0002-api-contract.md.
+/// The committed OpenAPI description (src/SurveyReporter.Api/openapi.json), which the TypeScript client is
+/// generated from, must be the one generated from the HTTP functions. See docs/decisions/0002-api-contract.md.
 /// </summary>
 public class OpenApiContractTests
 {
     [Test]
-    public async Task ServesOpenApiDocumentAsJson()
-    {
-        var result = OpenApiFunction.Run(new DefaultHttpContext().Request);
-
-        var content = await Assert.That(result).IsTypeOf<ContentResult>();
-        await Assert.That(content!.ContentType).IsEqualTo("application/json");
-        await Assert.That(content.StatusCode).IsEqualTo(StatusCodes.Status200OK);
-        await Assert.That(ServedDocument()["openapi"]!.GetValue<string>()).IsEqualTo("3.1.0");
-    }
-
-    [Test]
-    public async Task ServedDocumentIsTheGeneratedDocument()
+    public async Task CommittedDocumentIsTheGeneratedDocument()
     {
         var generated = ApiDocument.Generate();
 
-        var isUpToDate = JsonNode.DeepEquals(ServedDocument(), generated);
+        var isUpToDate = JsonNode.DeepEquals(CommittedDocument(), generated);
 
         await Assert.That(isUpToDate).IsTrue()
             .Because("openapi.json is outdated. Run `pnpm generate:openapi` in the repository root "
@@ -35,18 +22,26 @@ public class OpenApiContractTests
     }
 
     [Test]
-    public async Task ServedDocumentDescribesHello()
+    public async Task CommittedDocumentDescribesHello()
     {
-        var operation = ServedDocument()["paths"]?["/hello"]?["get"];
+        var operation = CommittedDocument()["paths"]?["/hello"]?["get"];
 
         await Assert.That(operation).IsNotNull();
         await Assert.That(operation!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>())
             .IsEqualTo("#/components/schemas/GreetingResponse");
     }
 
-    private static JsonNode ServedDocument()
+    private static JsonNode CommittedDocument() =>
+        JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "SurveyReporter.Api", "openapi.json")))!;
+
+    private static string RepositoryRoot()
     {
-        var result = (ContentResult)OpenApiFunction.Run(new DefaultHttpContext().Request);
-        return JsonNode.Parse(result.Content!)!;
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "SurveyReporter.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("Repository root (SurveyReporter.slnx) not found.");
     }
 }
