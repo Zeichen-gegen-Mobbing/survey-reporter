@@ -124,6 +124,8 @@ public class HostingIndependenceTests
     [Arguments("<Project><Sdk Name=\"Microsoft.Azure.Functions.Worker.Sdk\" Version=\"2.1.0\" /></Project>")]
     [Arguments("<Project Sdk=\"Microsoft.Azure.Functions.Worker.Sdk\" />")]
     [Arguments("<Project><Import Project=\"Sdk.targets\" Sdk=\"Microsoft.Azure.Functions.Worker.Sdk\" /></Project>")]
+    [Arguments("<Project Sdk=\"Microsoft.NET.Sdk;Microsoft.Azure.Functions.Worker.Sdk\" />")]
+    [Arguments("<Project><ItemGroup><PackageReference Include=\"System.Text.Json; Azure.Identity\" /></ItemGroup></Project>")]
     public async Task HostingReferencesInMsBuildAreDetected(string msbuild)
     {
         await Assert.That(HostingReferencesIn(XDocument.Parse(msbuild))).IsNotEmpty();
