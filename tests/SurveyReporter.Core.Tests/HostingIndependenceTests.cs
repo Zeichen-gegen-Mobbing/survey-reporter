@@ -8,8 +8,6 @@ namespace SurveyReporter.Core.Tests;
 /// </summary>
 public class HostingIndependenceTests
 {
-    private const string CoreProjectSdk = "Microsoft.NET.Sdk";
-
     private static readonly string[] _hostingPrefixes =
     [
         "Azure.",
@@ -55,7 +53,7 @@ public class HostingIndependenceTests
     {
         var project = XDocument.Load(Path.Combine(CoreProjectDirectory(), "SurveyReporter.Core.csproj"));
 
-        await Assert.That((string?)project.Root!.Attribute("Sdk")).IsEqualTo(CoreProjectSdk);
+        await Assert.That((string?)project.Root!.Attribute("Sdk")).IsEqualTo("Microsoft.NET.Sdk");
     }
 
     [Test]
