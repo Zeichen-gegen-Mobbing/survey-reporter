@@ -13,24 +13,36 @@ output "state_resource_group_name" {
 }
 
 output "state_storage_account_name" {
-  description = "Storage account that holds the state of both root modules."
+  description = "Storage account that holds the state of both root modules, in separate containers."
   value       = azurerm_storage_account.state.name
 }
 
 output "state_container_name" {
-  description = "Blob container that holds the state of both root modules."
+  description = "Blob container that holds the state of the main configuration. The CI identities can access it."
   value       = azurerm_storage_container.state.name
 }
 
+output "bootstrap_state_container_name" {
+  description = "Blob container that holds the bootstrap state. Only admins can access it, no CI identity."
+  value       = azurerm_storage_container.bootstrap_state.name
+}
+
 output "backend_config" {
-  description = "-backend-config values for the bootstrap (bootstrap.tfstate) and the main configuration (survey-reporter.tfstate)."
+  description = "-backend-config values for the bootstrap and the main configuration. Each has its own container."
   value = {
-    for name, key in { bootstrap = "bootstrap.tfstate", main = "survey-reporter.tfstate" } : name => {
-      resource_group_name        = azurerm_resource_group.state.name
-      storage_account_name       = azurerm_storage_account.state.name
-      container_name             = azurerm_storage_container.state.name
-      key                        = key
-      use_azuread_auth           = true
+    bootstrap = {
+      resource_group_name  = azurerm_resource_group.state.name
+      storage_account_name = azurerm_storage_account.state.name
+      container_name       = azurerm_storage_container.bootstrap_state.name
+      key                  = "bootstrap.tfstate"
+      use_azuread_auth     = true
+    }
+    main = {
+      resource_group_name  = azurerm_resource_group.state.name
+      storage_account_name = azurerm_storage_account.state.name
+      container_name       = azurerm_storage_container.state.name
+      key                  = "survey-reporter.tfstate"
+      use_azuread_auth     = true
     }
   }
 }

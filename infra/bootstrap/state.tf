@@ -57,8 +57,21 @@ resource "azurerm_storage_account" "state" {
   }
 }
 
+# State of the main configuration. The CI identities can access it (access.tf).
 resource "azurerm_storage_container" "state" {
   name                  = local.names.state_container
+  storage_account_id    = azurerm_storage_account.state.id
+  container_access_type = "private"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# State of the bootstrap. No CI identity gets access: otherwise CI could
+# tamper with state that an admin later applies with high rights.
+resource "azurerm_storage_container" "bootstrap_state" {
+  name                  = local.names.bootstrap_state_container
   storage_account_id    = azurerm_storage_account.state.id
   container_access_type = "private"
 
