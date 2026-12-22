@@ -103,7 +103,7 @@ run "key_vault_uses_rbac_and_purge_protection" {
 
   plan_options {
     # Role assignments are left out, see hosting.tftest.hcl.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_key_vault.this]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_key_vault.this]
   }
 
   assert {
@@ -126,11 +126,11 @@ run "function_app_reads_api_key_as_key_vault_reference" {
   command = plan
 
   plan_options {
-    target = [azurerm_function_app_flex_consumption.api]
+    target = [azurerm_function_app_flex_consumption.this]
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.app_settings["LamaPoll__ApiKey"] == "@Microsoft.KeyVault(VaultName=kv-survrep-prd-gwc-a1b2;SecretName=lamapoll-api-key)"
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__ApiKey"] == "@Microsoft.KeyVault(VaultName=kv-survrep-prd-gwc-a1b2;SecretName=lamapoll-api-key)"
     error_message = "The API key must be a Key Vault reference to the latest secret version, never a value (NFR-31)."
   }
 }
@@ -139,7 +139,7 @@ run "monitoring_does_not_keep_more_than_needed" {
   command = plan
 
   plan_options {
-    target = [azurerm_function_app_flex_consumption.api]
+    target = [azurerm_function_app_flex_consumption.this]
   }
 
   assert {
@@ -148,7 +148,7 @@ run "monitoring_does_not_keep_more_than_needed" {
   }
 
   assert {
-    condition     = !azurerm_application_insights.this.local_authentication_enabled && azurerm_function_app_flex_consumption.api.app_settings["APPLICATIONINSIGHTS_AUTHENTICATION_STRING"] == "Authorization=AAD"
+    condition     = !azurerm_application_insights.this.local_authentication_enabled && azurerm_function_app_flex_consumption.this.app_settings["APPLICATIONINSIGHTS_AUTHENTICATION_STRING"] == "Authorization=AAD"
     error_message = "Telemetry must be sent with the managed identity, not the instrumentation key."
   }
 
@@ -168,12 +168,12 @@ run "monitoring_does_not_keep_more_than_needed" {
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.app_settings["AzureFunctionsJobHost__logging__logLevel__default"] == "Warning"
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["AzureFunctionsJobHost__logging__logLevel__default"] == "Warning"
     error_message = "Functions host logs must default to Warning, so that no request details are logged by default (NFR-22)."
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.app_settings["Logging__LogLevel__Default"] == "Warning"
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["Logging__LogLevel__Default"] == "Warning"
     error_message = "The isolated worker's logs must default to Warning as well (NFR-22)."
   }
 }

@@ -102,7 +102,7 @@ run "default_names_follow_caf" {
   command = plan
 
   plan_options {
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 
   assert {
@@ -135,7 +135,7 @@ run "longest_names_respect_length_limits" {
   command = plan
 
   plan_options {
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 
   variables {

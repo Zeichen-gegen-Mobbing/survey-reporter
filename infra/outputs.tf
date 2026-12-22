@@ -18,12 +18,12 @@ output "static_web_app_url" {
 
 output "function_app_name" {
   description = "Name of the Function App."
-  value       = azurerm_function_app_flex_consumption.api.name
+  value       = azurerm_function_app_flex_consumption.this.name
 }
 
 output "function_app_url" {
   description = "Base URL of the API."
-  value       = "https://${azurerm_function_app_flex_consumption.api.default_hostname}"
+  value       = "https://${azurerm_function_app_flex_consumption.this.default_hostname}"
 }
 
 output "key_vault_name" {

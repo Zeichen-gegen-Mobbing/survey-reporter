@@ -36,6 +36,6 @@ resource "azurerm_key_vault" "this" {
 resource "azurerm_role_assignment" "function_key_vault" {
   scope                = azurerm_key_vault.this.id
   role_definition_name = "Key Vault Secrets User"
-  principal_id         = azurerm_function_app_flex_consumption.api.identity[0].principal_id
+  principal_id         = azurerm_function_app_flex_consumption.this.identity[0].principal_id
   principal_type       = "ServicePrincipal"
 }

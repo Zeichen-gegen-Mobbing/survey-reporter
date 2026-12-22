@@ -3,7 +3,7 @@
 
 # Holds only deployment packages and runtime state that a deploy recreates.
 # tflint-ignore: azurerm_resources_missing_prevent_destroy
-resource "azurerm_storage_account" "function" {
+resource "azurerm_storage_account" "this" {
   name                     = local.names.storage_account
   resource_group_name      = data.azurerm_resource_group.this.name
   location                 = var.location
@@ -21,13 +21,13 @@ resource "azurerm_storage_account" "function" {
 }
 
 # tflint-ignore: azurerm_resources_missing_prevent_destroy
-resource "azurerm_storage_container" "deployment" {
+resource "azurerm_storage_container" "this" {
   name                  = "app-package"
-  storage_account_id    = azurerm_storage_account.function.id
+  storage_account_id    = azurerm_storage_account.this.id
   container_access_type = "private"
 }
 
-resource "azurerm_service_plan" "api" {
+resource "azurerm_service_plan" "this" {
   name                = local.names.app_service_plan
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
@@ -36,11 +36,11 @@ resource "azurerm_service_plan" "api" {
   tags                = local.tags
 }
 
-resource "azurerm_function_app_flex_consumption" "api" {
+resource "azurerm_function_app_flex_consumption" "this" {
   name                = local.names.function_app
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
-  service_plan_id     = azurerm_service_plan.api.id
+  service_plan_id     = azurerm_service_plan.this.id
 
   runtime_name           = "dotnet-isolated"
   runtime_version        = "10.0"
@@ -48,7 +48,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
   maximum_instance_count = var.function_maximum_instance_count
 
   storage_container_type      = "blobContainer"
-  storage_container_endpoint  = "${azurerm_storage_account.function.primary_blob_endpoint}${azurerm_storage_container.deployment.name}"
+  storage_container_endpoint  = "${azurerm_storage_account.this.primary_blob_endpoint}${azurerm_storage_container.this.name}"
   storage_authentication_type = "SystemAssignedIdentity"
 
   app_settings = {
@@ -60,7 +60,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
     # (https://github.com/hashicorp/terraform-provider-azurerm/issues/33211).
     # Don't use ignore_changes: the next update would re-inject the broken value.
     "AzureWebJobsStorage"              = ""
-    "AzureWebJobsStorage__accountName" = azurerm_storage_account.function.name
+    "AzureWebJobsStorage__accountName" = azurerm_storage_account.this.name
 
     # Key Vault reference without a version, so it always resolves the latest secret.
     "LamaPoll__ApiKey" = "@Microsoft.KeyVault(VaultName=${azurerm_key_vault.this.name};SecretName=${local.lamapoll_api_key_secret_name})"
@@ -97,8 +97,8 @@ resource "azurerm_function_app_flex_consumption" "api" {
 }
 
 resource "azurerm_role_assignment" "function_storage" {
-  scope                = azurerm_storage_account.function.id
+  scope                = azurerm_storage_account.this.id
   role_definition_name = "Storage Blob Data Owner"
-  principal_id         = azurerm_function_app_flex_consumption.api.identity[0].principal_id
+  principal_id         = azurerm_function_app_flex_consumption.this.identity[0].principal_id
   principal_type       = "ServicePrincipal"
 }

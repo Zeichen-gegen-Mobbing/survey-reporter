@@ -104,7 +104,7 @@ run "all_resources_in_eu_region" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 
   assert {
@@ -113,7 +113,7 @@ run "all_resources_in_eu_region" {
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.location == "germanywestcentral" && azurerm_storage_account.function.location == "germanywestcentral"
+    condition     = azurerm_function_app_flex_consumption.this.location == "germanywestcentral" && azurerm_storage_account.this.location == "germanywestcentral"
     error_message = "Function App and its storage must be in the configured EU region (NFR-23)."
   }
 }
@@ -124,7 +124,7 @@ run "static_web_app_uses_free_plan" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 
   assert {
@@ -144,31 +144,31 @@ run "function_app_runs_on_flex_consumption_without_always_ready" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 
   assert {
-    condition     = azurerm_service_plan.api.sku_name == "FC1" && azurerm_service_plan.api.os_type == "Linux"
+    condition     = azurerm_service_plan.this.sku_name == "FC1" && azurerm_service_plan.this.os_type == "Linux"
     error_message = "Function App must run on the Flex Consumption plan (FC1)."
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.maximum_instance_count == 10
+    condition     = azurerm_function_app_flex_consumption.this.maximum_instance_count == 10
     error_message = "Function App must be capped at 10 instances by default (NFR-51)."
   }
 
   assert {
-    condition     = length(azurerm_function_app_flex_consumption.api.always_ready) == 0
+    condition     = length(azurerm_function_app_flex_consumption.this.always_ready) == 0
     error_message = "Function App must not have always-ready instances (NFR-51)."
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.runtime_name == "dotnet-isolated" && azurerm_function_app_flex_consumption.api.runtime_version == "10.0"
+    condition     = azurerm_function_app_flex_consumption.this.runtime_name == "dotnet-isolated" && azurerm_function_app_flex_consumption.this.runtime_version == "10.0"
     error_message = "Function App must run .NET 10 isolated."
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.https_only && !azurerm_function_app_flex_consumption.api.webdeploy_publish_basic_authentication_enabled
+    condition     = azurerm_function_app_flex_consumption.this.https_only && !azurerm_function_app_flex_consumption.this.webdeploy_publish_basic_authentication_enabled
     error_message = "Function App must be HTTPS only and must not allow basic publishing credentials."
   }
 }
@@ -179,16 +179,16 @@ run "function_app_cors_allows_only_static_web_app" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 
   assert {
-    condition     = toset(azurerm_function_app_flex_consumption.api.site_config[0].cors[0].allowed_origins) == toset(["https://example-1234.azurestaticapps.net"])
+    condition     = toset(azurerm_function_app_flex_consumption.this.site_config[0].cors[0].allowed_origins) == toset(["https://example-1234.azurestaticapps.net"])
     error_message = "CORS must allow only the Static Web App origin."
   }
 
   assert {
-    condition     = !azurerm_function_app_flex_consumption.api.site_config[0].cors[0].support_credentials
+    condition     = !azurerm_function_app_flex_consumption.this.site_config[0].cors[0].support_credentials
     error_message = "CORS must not allow credentials (the API uses bearer tokens)."
   }
 }
@@ -199,26 +199,26 @@ run "function_storage_uses_managed_identity_only" {
   plan_options {
     # Role assignments to the system-assigned identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azurerm_storage_account.function]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azurerm_storage_account.this]
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.storage_authentication_type == "SystemAssignedIdentity" && azurerm_function_app_flex_consumption.api.identity[0].type == "SystemAssigned"
+    condition     = azurerm_function_app_flex_consumption.this.storage_authentication_type == "SystemAssignedIdentity" && azurerm_function_app_flex_consumption.this.identity[0].type == "SystemAssigned"
     error_message = "Function App must access its storage with its system-assigned managed identity."
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage__accountName"] == "stsurvrepprdgwca1b2" && azurerm_function_app_flex_consumption.api.app_settings["AzureWebJobsStorage"] == ""
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["AzureWebJobsStorage__accountName"] == "stsurvrepprdgwca1b2" && azurerm_function_app_flex_consumption.this.app_settings["AzureWebJobsStorage"] == ""
     error_message = "The Functions host must reach its storage by managed identity (AzureWebJobsStorage__accountName), and the provider's key-based AzureWebJobsStorage connection string must be blanked."
   }
 
   assert {
-    condition     = !azurerm_storage_account.function.shared_access_key_enabled && !azurerm_storage_account.function.allow_nested_items_to_be_public
+    condition     = !azurerm_storage_account.this.shared_access_key_enabled && !azurerm_storage_account.this.allow_nested_items_to_be_public
     error_message = "Function storage must not allow shared keys or public blobs."
   }
 
   assert {
-    condition     = azurerm_storage_account.function.min_tls_version == "TLS1_2"
+    condition     = azurerm_storage_account.this.min_tls_version == "TLS1_2"
     error_message = "Function storage must require TLS 1.2."
   }
 }
@@ -237,7 +237,7 @@ run "outputs_point_to_https_urls_and_api_scope" {
   command = plan
 
   plan_options {
-    target = [azurerm_function_app_flex_consumption.api, azurerm_static_web_app.this, azuread_application_identifier_uri.api]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_static_web_app.this, azuread_application_identifier_uri.api]
   }
 
   assert {
