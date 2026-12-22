@@ -9,9 +9,11 @@
     "dev": "concurrently --kill-others --names api,web --prefix-colors blue,green \"pnpm:dev:api\" \"pnpm:dev:web\"",
     "dev:api": "node scripts/ensure-local-settings.mjs && cd src/SurveyReporter.Api && func start --port 7071",
     "dev:web": "pnpm --filter web dev",
-    "generate:openapi": "dotnet run --project tools/SurveyReporter.OpenApi -- src/SurveyReporter.Api/openapi.json"
+    "generate:openapi": "dotnet run --project tools/SurveyReporter.OpenApi -- src/SurveyReporter.Api/openapi.json",
+    "test:api": "cd api-tests && bru run --env local"
   },
   "devDependencies": {
+    "@usebruno/cli": "4.4.0",
     "concurrently": "10.1.0"
   }
 }
