@@ -172,6 +172,8 @@ run "plan_identity_can_only_read_the_resource_group_and_the_state" {
 run "no_role_on_the_subscription" {
   command = plan
 
+  # Add every new azurerm_role_assignment to this list and to the one in
+  # no_ci_identity_can_access_the_bootstrap_state.
   assert {
     condition = alltrue([
       for a in [
@@ -194,6 +196,8 @@ run "no_ci_identity_can_access_the_bootstrap_state" {
     error_message = "The bootstrap state must have its own container in the state storage account."
   }
 
+  # Add every new azurerm_role_assignment to this list and to the one in
+  # no_role_on_the_subscription.
   assert {
     condition = alltrue([
       for a in [
