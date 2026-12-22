@@ -27,8 +27,6 @@ resource "azurerm_key_vault" "this" {
   }
 }
 
-# The Function App resolves the Key Vault reference with its system-assigned
-# identity (Flex Consumption has no setting for a user-assigned one).
 resource "azurerm_role_assignment" "function_key_vault" {
   scope                = azurerm_key_vault.this.id
   role_definition_name = "Key Vault Secrets User"
