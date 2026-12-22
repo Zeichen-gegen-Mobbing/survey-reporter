@@ -1,6 +1,6 @@
 # 0002: API contract
 
-- **Status:** accepted
+- **Status:** proposed
 - **Date:** 2026-12-21
 - **Issue:** #20
 
@@ -8,9 +8,9 @@
 
 [0001](0001-tech-stack.md) uses a C# API and a TypeScript frontend, so the frontend's types for the API are not shared automatically. 0001 left open whether to generate a TypeScript client from an OpenAPI description or to keep the types in sync by hand, to be decided in #20.
 
-## Decision
+## Proposal
 
-The maintainer decided in #20 to **generate the TypeScript client from an OpenAPI description** that the API exposes.
+In #20 the maintainer asked for a **TypeScript client generated from an OpenAPI description** that the API exposes. This ADR proposes how the description is produced and checked. It awaits the maintainer's decision.
 
 How it works:
 
@@ -24,8 +24,8 @@ To change the API: edit the C# code and `openapi.json` together (the contract te
 ## Considered options
 
 - **Keep the types in sync by hand.** Fewest tools, but drift is only caught by end-to-end tests. Not chosen by the maintainer.
-- **Generate the description from the C# code** (e.g. [Azure Functions OpenAPI extension](https://github.com/Azure/azure-functions-openapi-extension)). The extension needs hand-written attributes on every function, which can drift from the code just like a hand-written file, and it brings Newtonsoft.Json and extra Swagger UI endpoints. Rejected for now. It can replace the hand-written file later without changing the frontend.
-- **Hand-written contract file with a contract test.** Chosen. No extra packages in the API, and drift is caught on both sides.
+- **Generate the description from the C# code** (e.g. [Azure Functions OpenAPI extension](https://github.com/Azure/azure-functions-openapi-extension)). The extension needs hand-written attributes on every function, which can drift from the code just like a hand-written file, and it brings Newtonsoft.Json and extra Swagger UI endpoints. Not proposed. It can replace the hand-written file later without changing the frontend.
+- **Hand-written contract file with a contract test.** Proposed. No extra packages in the API, and drift is caught on both sides.
 
 ## Consequences
 
