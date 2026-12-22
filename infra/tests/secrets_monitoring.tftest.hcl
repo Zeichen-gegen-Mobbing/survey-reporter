@@ -153,6 +153,11 @@ run "monitoring_does_not_keep_more_than_needed" {
   }
 
   assert {
+    condition     = !azurerm_log_analytics_workspace.this.local_authentication_enabled
+    error_message = "The Log Analytics workspace must not accept its shared keys, only Entra ID (NFR-34)."
+  }
+
+  assert {
     condition     = azurerm_application_insights.this.ip_masking_enabled
     error_message = "Client IP addresses must be masked."
   }
