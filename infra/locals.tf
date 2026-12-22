@@ -1,0 +1,35 @@
+# Locals used by more than one file.
+
+locals {
+  # EU regions only (NFR-23). CAF doesn't define region abbreviations, so they
+  # are defined here. Must match bootstrap/locals.tf; bootstrap/tests/state.tftest.hcl checks this.
+  eu_region_abbreviations = {
+    germanywestcentral = "gwc"
+    germanynorth       = "gn"
+    westeurope         = "we"
+    northeurope        = "ne"
+    francecentral      = "frc"
+    francesouth        = "frs"
+    swedencentral      = "sdc"
+    italynorth         = "itn"
+    polandcentral      = "plc"
+    spaincentral       = "spc"
+  }
+
+  # EU regions that offer Azure Static Web Apps (NFR-23). Germany isn't one of them.
+  static_web_app_region_abbreviations = {
+    westeurope = "we"
+  }
+
+  region     = local.eu_region_abbreviations[var.location]
+  swa_region = local.static_web_app_region_abbreviations[var.static_web_app_location]
+
+  tags = {
+    workload    = var.workload
+    environment = var.environment
+    managed-by  = "opentofu"
+  }
+
+  # Key Vault secret with the LamaPoll API key. Its value is set by hand.
+  lamapoll_api_key_secret_name = "lamapoll-api-key"
+}

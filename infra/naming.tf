@@ -3,39 +3,9 @@
 # https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-naming
 # https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations
 #
-# CAF doesn't define region abbreviations, so they are defined here.
-# Globally unique names (storage account, Key Vault, Function App) get a
-# random suffix, because soft-deleted Key Vault names stay reserved.
-
-locals {
-  # EU regions only (NFR-23).
-  # Must match bootstrap/naming.tf; bootstrap/tests/state.tftest.hcl checks this.
-  eu_region_abbreviations = {
-    germanywestcentral = "gwc"
-    germanynorth       = "gn"
-    westeurope         = "we"
-    northeurope        = "ne"
-    francecentral      = "frc"
-    francesouth        = "frs"
-    swedencentral      = "sdc"
-    italynorth         = "itn"
-    polandcentral      = "plc"
-    spaincentral       = "spc"
-  }
-
-  # EU regions that offer Azure Static Web Apps (NFR-23). Germany isn't one of them.
-  static_web_app_region_abbreviations = {
-    westeurope = "we"
-  }
-
-  region     = local.eu_region_abbreviations[var.location]
-  swa_region = local.static_web_app_region_abbreviations[var.static_web_app_location]
-  tags = {
-    workload    = var.workload
-    environment = var.environment
-    managed-by  = "opentofu"
-  }
-}
+# Each resource sets its name directly. The region abbreviations are in
+# locals.tf. Globally unique names (storage account, Key Vault, Function App)
+# get this random suffix, because soft-deleted Key Vault names stay reserved.
 
 resource "random_string" "suffix" {
   length  = 4

@@ -4,10 +4,6 @@
 
 data "azurerm_client_config" "current" {}
 
-locals {
-  lamapoll_api_key_secret_name = "lamapoll-api-key"
-}
-
 resource "azurerm_key_vault" "this" {
   name                = "kv-${var.workload}-${var.environment}-${local.region}-${random_string.suffix.result}"
   resource_group_name = data.azurerm_resource_group.this.name

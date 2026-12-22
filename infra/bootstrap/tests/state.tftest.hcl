@@ -188,9 +188,9 @@ run "region_abbreviations_match_the_main_configuration" {
     condition = local.eu_region_abbreviations == {
       for entry in regexall(
         "([a-z]+)\\s*=\\s*\"([a-z]+)\"",
-        regex("eu_region_abbreviations = \\{([^}]*)\\}", file("${path.module}/../naming.tf"))[0],
+        regex("eu_region_abbreviations = \\{([^}]*)\\}", file("${path.module}/../locals.tf"))[0],
       ) : entry[0] => entry[1]
     }
-    error_message = "The EU region map must be the same as in ../naming.tf, so both configurations derive the same workload resource group name."
+    error_message = "The EU region map must be the same as in ../locals.tf, so both configurations derive the same workload resource group name."
   }
 }
