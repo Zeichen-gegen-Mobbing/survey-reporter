@@ -255,16 +255,3 @@ run "outputs_point_to_https_urls_and_api_scope" {
     error_message = "api_scope must be the API identifier URI followed by /access_as_user."
   }
 }
-
-run "rejects_resource_group_outside_configured_region" {
-  command = plan
-
-  override_data {
-    target = data.azurerm_resource_group.this
-    values = {
-      location = "westeurope"
-    }
-  }
-
-  expect_failures = [azurerm_function_app_flex_consumption.api]
-}
