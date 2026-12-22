@@ -1,0 +1,42 @@
+info:
+  name: OpenAPI description
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/openapi.json"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.openapi
+      operator: eq
+      value: '"3.1.0"'
+  scripts:
+    - type: tests
+      code: |-
+        test("returns JSON", function () {
+          expect(res.getHeader("content-type")).to.contain("application/json");
+        });
+
+        test("describes GET /hello with the greeting schema", function () {
+          const body = res.getBody();
+          expect(body.servers[0].url).to.equal("/api");
+          expect(body.paths["/hello"].get.responses["200"].content["application/json"].schema.$ref)
+            .to.equal("#/components/schemas/GreetingResponse");
+          expect(body.components.schemas.GreetingResponse.required).to.deep.equal(["message"]);
+        });
+
+        test("does not describe itself", function () {
+          expect(res.getBody().paths).to.not.have.property("/openapi.json");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
