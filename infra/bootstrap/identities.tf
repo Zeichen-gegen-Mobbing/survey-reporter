@@ -86,3 +86,11 @@ resource "azuread_app_role_assignment" "apply_graph" {
   principal_object_id = azuread_service_principal.apply.object_id
   resource_object_id  = data.azuread_service_principal.msgraph.object_id
 }
+
+# The plan identity refreshes the API and frontend app registrations in pull
+# request plans, so it reads applications and service principals.
+resource "azuread_app_role_assignment" "plan_graph" {
+  app_role_id         = data.azuread_service_principal.msgraph.app_role_ids["Application.Read.All"]
+  principal_object_id = azuread_service_principal.plan.object_id
+  resource_object_id  = data.azuread_service_principal.msgraph.object_id
+}

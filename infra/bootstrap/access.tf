@@ -49,23 +49,44 @@ resource "azurerm_role_assignment" "apply_state" {
   principal_type       = "ServicePrincipal"
 }
 
-# Plan identity: "tofu plan -refresh=false" only reads the resource group
-# data source. The built-in Reader role would also allow querying logs and
-# telemetry (*/read), so it gets a custom role instead.
+# Plan identity: pull request plans refresh the main configuration, so drift
+# shows up in the review (maintainer's decision, see ADR 0004). Built-in
+# Reader covers every GET. The custom role adds exactly the list (POST)
+# actions the azurerm v5.16 refresh fails without:
+# - Microsoft.Web/sites/config/list/action: azurerm_function_app_flex_consumption
+#   (app settings, connection strings, publishing credentials, auth settings;
+#   the publishing credentials are useless, basic publishing auth is disabled)
+# - Microsoft.Web/staticSites/listSecrets/action: azurerm_static_web_app api_key
+#   (the deployment token, also in the state)
+# - Microsoft.Web/staticSites/listAppSettings/action: azurerm_static_web_app app_settings
+# Not needed: storage listKeys and Log Analytics sharedKeys (the provider
+# tolerates 403; the keys are useless anyway, shared keys and local auth are
+# disabled) and the Key Vault certificate contacts (data plane, 403 tolerated).
+
+resource "azurerm_role_assignment" "plan_reader" {
+  scope                = azurerm_resource_group.workload.id
+  role_definition_name = "Reader"
+  principal_id         = azuread_service_principal.plan.object_id
+  principal_type       = "ServicePrincipal"
+}
 
 resource "azurerm_role_definition" "plan" {
   name        = "Survey Reporter Plan (${var.environment})"
-  description = "Read the Survey Reporter resource group for tofu plan -refresh=false. No access to resources or their data."
+  description = "List actions the OpenTofu refresh of Survey Reporter needs in addition to Reader."
   scope       = azurerm_resource_group.workload.id
 
   permissions {
-    actions = ["Microsoft.Resources/subscriptions/resourceGroups/read"]
+    actions = [
+      "Microsoft.Web/sites/config/list/action",
+      "Microsoft.Web/staticSites/listSecrets/action",
+      "Microsoft.Web/staticSites/listAppSettings/action",
+    ]
   }
 
   assignable_scopes = [azurerm_resource_group.workload.id]
 }
 
-resource "azurerm_role_assignment" "plan_resource_group" {
+resource "azurerm_role_assignment" "plan_list" {
   scope              = azurerm_resource_group.workload.id
   role_definition_id = azurerm_role_definition.plan.role_definition_resource_id
   principal_id       = azuread_service_principal.plan.object_id
