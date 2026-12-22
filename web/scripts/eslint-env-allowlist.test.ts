@@ -5,7 +5,7 @@
 import { ESLint } from 'eslint';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 const webDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const eslint = new ESLint({ cwd: webDir });
@@ -20,6 +20,12 @@ async function envViolations(code: string): Promise<number> {
 }
 
 describe('import.meta.env allowlist', () => {
+  // The first lint loads the whole ESLint config (typescript-eslint, React plugins),
+  // which can take longer than the default test timeout on a cold run.
+  beforeAll(async () => {
+    await envViolations('export {};');
+  }, 60_000);
+
   it.each([
     'export const a = import.meta.env.VITE_API_BASE_URL;',
     'export const a = import.meta.env.MODE;',
