@@ -1,0 +1,9 @@
+# MSBuild arguments for every build in this repository (dotnet build/test/run, func start).
+#
+# This repository uses SHA-256 git object IDs. SourceLink in the .NET 10 SDK (10.0.405) rejects the
+# 64-character commit hash ("SourceRoot.RevisionId ... is not a valid commit hash") and fails the build.
+# Nothing is published as a package, so source link and repository information are not needed.
+# These are global properties, so they also reach the WorkerExtensions project that the Azure Functions
+# SDK builds internally (it doesn't import Directory.Build.props).
+-p:EnableSourceLink=false
+-p:EnableSourceControlManagerQueries=false
