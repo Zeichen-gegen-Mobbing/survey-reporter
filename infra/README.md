@@ -89,7 +89,7 @@ Merge to `main` (or run the workflow with *Run workflow*). Then:
 
 ## Set the LamaPoll API key
 
-The key is never stored in code, state, GitHub or logs (NFR-31). Never put a secret into an app setting directly: app settings are stored in the state and are not marked sensitive, so they can appear in plan output. Use Key Vault references.
+The key is never stored in code, state, GitHub or logs (NFR-31). Never put a secret into an app setting or any other attribute the provider doesn't mark as sensitive: such values are stored in the state and appear in the plan comment on the public pull request. Use Key Vault references.
 
 1. Assign yourself **Key Vault Secrets Officer** on the Key Vault (`key_vault_name` output).
 2. Portal → Key Vault → *Secrets* → *Generate/Import*: name `lamapoll-api-key`, paste the key. Use the portal, not the CLI, so the key isn't in the shell history.
@@ -117,14 +117,7 @@ tflint --config "$(git rev-parse --show-toplevel)/infra/.tflint.hcl"
 tofu test
 ```
 
-The tests mock Azure and GitHub. The pull request runs the same checks and posts a `tofu plan` of `infra/`. After the merge, the workflow applies `infra/`; the bootstrap is applied by hand.
-
-### Apply stopped because of drift
-
-The apply job stops if Azure was changed outside OpenTofu (the step *Stop on drift* lists the changed resources). The drift check compares Azure with the state, and the state only changes on an apply, so a pull request alone never clears the stop. Then either:
-
-- **keep the change:** add it to the code in a pull request and merge it. Then run the workflow manually on `main` (*Actions* → *Infrastructure* → *Run workflow*) with **Apply even if Azure drifted** checked. The plan has nothing to revert, and the apply records the change in the state.
-- **undo the change:** run the workflow manually on `main` with **Apply even if Azure drifted** checked, without changing the code. The apply overwrites the drift.
+The tests mock Azure and GitHub. The pull request runs the same checks and posts a refreshing `tofu plan` of `infra/`, so changes made outside OpenTofu (drift) show up there too and are approved with the pull request. After the merge, the workflow applies `infra/`; the bootstrap is applied by hand.
 
 ## Pending
 

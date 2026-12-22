@@ -45,9 +45,8 @@ Constraints:
 | Federated credentials | GitHub OIDC with the **immutable subject** (`repo:<owner>@<owner_id>/<repo>@<repo_id>:…`). Name-based subjects could be matched by a renamed or recreated repository. | Maintainer |
 | Apply identity | Only the `environment:production` credential. Contributor and RBAC Administrator on the workload resource group, Storage Blob Data Contributor on `tfstate`, Graph `Application.ReadWrite.OwnedBy` (it creates and owns the API and frontend app registrations). | Proposal |
 | RBAC Administrator condition | The apply identity may only add or remove the three roles the Function App identity needs (Storage Blob Data Owner, Key Vault Secrets User, Monitoring Metrics Publisher), only for service principals, and never for itself or the plan identity. Built from Microsoft's [delegation examples](https://learn.microsoft.com/azure/role-based-access-control/delegate-role-assignments-examples). | Proposal |
-| Plan identity | Only the `pull_request` credential. It runs unreviewed pull request code, so it is read-only: a custom role with only `Microsoft.Resources/subscriptions/resourceGroups/read`, and Storage Blob Data Reader on `tfstate`. The built-in Reader role would allow `*/read`, including log and telemetry queries. | Proposal |
-| Plan without refresh | The pull request plan runs with `-refresh=false`: a refresh lists app settings and keys, which the plan identity may not do. Drift therefore doesn't show up in pull requests. | Proposal |
-| Drift | Before applying, the apply job runs a refresh-only plan and counts the drifted resources (`resource_drift`; output-only changes don't count). If any drifted, it stops without applying and lists their addresses. A manual run with `apply_despite_drift` applies anyway; pushes to `main` always stop. Because the check compares Azure with the state, which only changes on apply, keeping a change needs both: merge a pull request that adds it to the code, then a manual run with the override. Undoing a change needs only the manual run. | Maintainer |
+| Plan identity | Only the `pull_request` credential. Built-in Reader on the workload resource group, a custom role with only the list actions the refresh needs (`Microsoft.Web/sites/config/list/action`, `Microsoft.Web/staticSites/listSecrets/action`, `Microsoft.Web/staticSites/listAppSettings/action`; see `infra/bootstrap/access.tf`), Graph `Application.Read.All`, and Storage Blob Data Reader on `tfstate`. No Key Vault data-plane access. | Maintainer |
+| Drift | Pull request plans refresh, so drift (changes made outside OpenTofu) shows up in the review and is approved with the pull request. There is no separate drift stop in the apply job. | Maintainer |
 | `production` environment | Only `main` may use it (custom branch policy), admins can't bypass it, no required reviewers: changes reach `main` only through reviewed pull requests. The apply identity's client ID is an environment secret. | Maintainer |
 | CODEOWNERS | None. | Maintainer |
 
@@ -63,11 +62,19 @@ Constraints:
 
 These risks remain and need to be accepted with this ADR.
 
-### The plan identity can read the main state
+### Unreviewed pull request code runs as the plan identity
 
-The main state contains no LamaPoll key, but it does contain the Static Web App deployment token. Other keys in it can't be used: the function storage and the Log Analytics workspace accept only Entra ID. To plan, the plan identity reads the whole state. Whoever has the deployment token can deploy a different frontend, and anyone who can push a branch to this repository could read the state through a modified workflow in a pull request. Those people are trusted maintainers.
+The plan job runs code from the pull request, so anyone who can push a branch to this repository can use the plan identity through a modified workflow. Those people are trusted maintainers. The maintainer explicitly accepts what the plan identity can read:
 
-**Option to reduce it later:** create the Static Web App with `azapi_resource` instead of `azurerm_static_web_app`. azapi doesn't read the deployment token, so the token stays out of the state. The deployment (#15) then fetches it with `az staticwebapp secrets list`, using the apply identity.
+- **Logs and telemetry:** Reader allows querying Log Analytics and Application Insights. They must never contain survey answers (NFR-22).
+- **App settings:** the Function App's and Static Web App's settings. Secrets must never be app settings, only Key Vault references (NFR-31).
+- **The main state:** it contains no LamaPoll key, but it does contain the Static Web App deployment token, which the plan identity can also read directly. Whoever has it can deploy a different frontend. Other keys in the state can't be used: the function storage and the Log Analytics workspace accept only Entra ID.
+
+**Option to reduce it later:** create the Static Web App with `azapi_resource` instead of `azurerm_static_web_app`. azapi doesn't read the deployment token, so the token stays out of the state and the plan identity no longer needs `listSecrets`. The deployment (#15) then fetches it with `az staticwebapp secrets list`, using the apply identity.
+
+### Drift between the pull request plan and the merge
+
+Pull request plans show drift, but drift that appears after the plan and before the merge is applied without a separate review.
 
 ### The apply identity can reach the API key
 
@@ -83,5 +90,5 @@ The apply identity has no role on the Key Vault's secrets, but as Contributor on
 - **Verify on first use:**
   - Flex Consumption availability in `germanywestcentral`.
   - That `Application.ReadWrite.OwnedBy` is enough for the apply identity.
-  - That the custom plan role is enough for the pull request plan.
+  - That Reader plus the custom list role is enough for the refreshing pull request plan; add exactly a missing list action if it fails.
 - **Possible follow-up:** branch protection or rulesets and required status checks for `main`. They are not managed by the bootstrap.
