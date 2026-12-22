@@ -1,33 +1,86 @@
 # 0002: API contract
 
 - **Status:** proposed
-- **Date:** 2026-12-21
+- **Date:** 2026-12-22
 - **Issue:** #20
 
 ## Context
 
 [0001](0001-tech-stack.md) uses a C# API and a TypeScript frontend, so the frontend's types for the API are not shared automatically. 0001 left open whether to generate a TypeScript client from an OpenAPI description or to keep the types in sync by hand, to be decided in #20.
 
+In #20 the maintainer asked for a **TypeScript client generated from an OpenAPI description** that the API exposes, and for research into generating that description at build time instead of writing it by hand.
+
+Criteria for the generator:
+
+- Maintained.
+- Works with the Azure Functions isolated worker with ASP.NET Core integration on .NET 10.
+- No Newtonsoft.Json.
+- Little attribute burden.
+- Verifiable in CI.
+
+## Options
+
+Researched in December 2026 against Microsoft Learn, GitHub and NuGet.
+
+### Azure Functions OpenAPI extension
+
+[Microsoft.Azure.Functions.Worker.Extensions.OpenApi](https://www.nuget.org/packages/Microsoft.Azure.Functions.Worker.Extensions.OpenApi) ([repository](https://github.com/Azure/azure-functions-openapi-extension)).
+
+- Last stable release 1.6.0 (October 2025). Targets netstandard2.0, net6.0 and net7.0 only.
+- Depends on `Microsoft.Azure.Core.NewtonsoftJson` and Newtonsoft.Json.
+- Every function needs extension-specific attributes (`OpenApiOperation`, `OpenApiResponseWithBody`, …), which can drift from the code.
+- Generates the document at run time and adds Swagger UI endpoints. Build-time generation needs a separate GitHub Action that starts the app.
+- Known problems with the ASP.NET Core integration of the isolated worker ([#617](https://github.com/Azure/azure-functions-openapi-extension/issues/617), [#629](https://github.com/Azure/azure-functions-openapi-extension/issues/629)).
+- **Fails** the criteria (Newtonsoft, no .NET 10 target, attribute burden).
+
+### Microsoft.AspNetCore.OpenApi with build-time generation
+
+[Microsoft.AspNetCore.OpenApi](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi?view=aspnetcore-10.0) plus `Microsoft.Extensions.ApiDescription.Server`.
+
+- Maintained by Microsoft, System.Text.Json based, OpenAPI 3.1 in .NET 10.
+- Describes endpoints from ASP.NET Core's ApiExplorer (minimal APIs and controllers). Build-time generation "functions by launching the app's entrypoint with a mock server implementation" (Microsoft Learn).
+- Azure Functions are not ASP.NET Core endpoints. Tried on the API project (with the .NET 9 packages): the build-time step starts the Functions worker, which fails without a Functions host (`Configuration is missing the 'HostEndpoint' information`, and with a dummy endpoint a gRPC connection error). Even with a host, the functions would not appear in ApiExplorer.
+- **Fails** the criteria (doesn't work with Functions).
+
+### NSwag or Swashbuckle CLI
+
+- Both generate from ASP.NET Core ApiExplorer as well, so they have the same problem as Microsoft.AspNetCore.OpenApi.
+- The Functions-specific [AzureExtensions.Swashbuckle](https://www.nuget.org/packages/AzureExtensions.Swashbuckle) (5.0.5) depends on `Swashbuckle.AspNetCore.Newtonsoft` and needs its own attributes.
+- **Fails** the criteria.
+
+### Small custom generator
+
+A console tool (`tools/SurveyReporter.OpenApi`) reads the function metadata by reflection and builds the document:
+
+- Routes and methods from `[HttpTrigger]`, which the Functions runtime itself uses, so they can't drift.
+- Responses from the standard ASP.NET Core `[ProducesResponseType]` and summaries from `[EndpointSummary]`. This is the only attribute burden, and the generator fails if a function has no `[ProducesResponseType]`.
+- Schemas from [`JsonSchemaExporter`](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/extract-schema) with the web serializer defaults (`JsonSerializerOptions.Web`), which the ASP.NET Core integration uses for responses. Property names, types, nullability and `required` match the serializer.
+- Only the .NET base library and the packages the API already uses. No Newtonsoft.
+- About 200 lines of code that we maintain ourselves, with unit tests. Response types must be declared with `[ProducesResponseType]`; the generator can't infer them from `IActionResult`. Request bodies and query parameters are not supported yet and are added when the first endpoint needs them.
+
+### Hand-written description with a strict contract test
+
+- No tooling, but the description has to be written in OpenAPI syntax, and the test only finds drift that it explicitly compares.
+
 ## Proposal
 
-In #20 the maintainer asked for a **TypeScript client generated from an OpenAPI description** that the API exposes. This ADR proposes how the description is produced and checked. It awaits the maintainer's decision.
+**Generate the description with the small custom generator.** It is the only option that meets all criteria.
 
 How it works:
 
-- **Contract file:** [`src/SurveyReporter.Api/openapi.json`](../../src/SurveyReporter.Api/openapi.json) (OpenAPI 3.1) describes every HTTP endpoint. It is embedded in the API and served at `GET /api/openapi.json`.
-- **API side:** a contract test (`tests/SurveyReporter.Api.Tests/OpenApiContractTests.cs`) fails if the HTTP functions and the description drift apart: every function route and method must be described, every described operation must exist, and every schema must match the properties of the C# type with the same name.
-- **Frontend side:** [openapi-typescript](https://openapi-ts.dev/) generates `web/src/api/schema.d.ts` from the contract file (`pnpm generate:api`), and [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) is the typed client. The generated file is committed.
-- **CI** regenerates the client and fails if the result differs from the committed file.
+- **Generate:** `pnpm generate:openapi` writes [`src/SurveyReporter.Api/openapi.json`](../../src/SurveyReporter.Api/openapi.json). The file is committed, embedded in the API and served at `GET /api/openapi.json`.
+- **Check (.NET):** a test fails if the committed file differs from the generated document. Further tests cover the generator and check that all `$ref`s resolve.
+- **Frontend:** [openapi-typescript](https://openapi-ts.dev/) generates `web/src/api/schema.d.ts` from the file (`pnpm generate:api`), and [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) is the typed client. The generated file is committed.
+- **Check (web):** CI regenerates the client and fails if the result differs from the committed file.
 
-To change the API: edit the C# code and `openapi.json` together (the contract test enforces this), then run `pnpm generate:api` and commit the result.
+To change the API:
 
-## Considered options
-
-- **Keep the types in sync by hand.** Fewest tools, but drift is only caught by end-to-end tests. Not chosen by the maintainer.
-- **Generate the description from the C# code** (e.g. [Azure Functions OpenAPI extension](https://github.com/Azure/azure-functions-openapi-extension)). The extension needs hand-written attributes on every function, which can drift from the code just like a hand-written file, and it brings Newtonsoft.Json and extra Swagger UI endpoints. Not proposed. It can replace the hand-written file later without changing the frontend.
-- **Hand-written contract file with a contract test.** Proposed. No extra packages in the API, and drift is caught on both sides.
+1. Change the function and its `[ProducesResponseType]` attributes.
+2. Run `pnpm generate:openapi`, then `pnpm generate:api` in `web/`.
+3. Commit all three files.
 
 ## Consequences
 
-- API changes touch three files: the C# code, `openapi.json` and the generated `schema.d.ts`.
-- The contract test checks routes, methods and property names, not property types or status codes. Review those in pull requests.
+- API changes touch three files: the C# code, `openapi.json` and the generated `schema.d.ts`. CI fails if one is outdated.
+- If Azure Functions or ASP.NET Core gain build-time OpenAPI support for Functions later, the custom generator can be replaced without changing the frontend.
+- The maintainer still has to accept this proposal.
