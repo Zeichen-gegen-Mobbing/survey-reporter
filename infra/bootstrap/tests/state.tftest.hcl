@@ -87,6 +87,13 @@ override_resource {
   }
 }
 
+override_resource {
+  target = azurerm_storage_container.bootstrap_state
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest/blobServices/default/containers/tfstate-bootstrap"
+  }
+}
+
 run "names_follow_caf" {
   command = plan
 
@@ -157,7 +164,7 @@ run "state_storage_is_locked_down" {
   }
 
   assert {
-    condition     = azurerm_storage_container.state.container_access_type == "private"
-    error_message = "The state container must be private."
+    condition     = azurerm_storage_container.state.container_access_type == "private" && azurerm_storage_container.bootstrap_state.container_access_type == "private"
+    error_message = "Both state containers must be private."
   }
 }

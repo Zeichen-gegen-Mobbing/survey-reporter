@@ -87,6 +87,13 @@ override_resource {
   }
 }
 
+override_resource {
+  target = azurerm_storage_container.bootstrap_state
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest/blobServices/default/containers/tfstate-bootstrap"
+  }
+}
+
 run "each_identity_has_exactly_its_own_federated_credential" {
   command = plan
 

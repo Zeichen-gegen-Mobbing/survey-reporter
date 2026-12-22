@@ -87,6 +87,13 @@ override_resource {
   }
 }
 
+override_resource {
+  target = azurerm_storage_container.bootstrap_state
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest/blobServices/default/containers/tfstate-bootstrap"
+  }
+}
+
 run "production_environment_is_limited_to_main" {
   command = plan
 

@@ -87,6 +87,13 @@ override_resource {
   }
 }
 
+override_resource {
+  target = azurerm_storage_container.bootstrap_state
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest/blobServices/default/containers/tfstate-bootstrap"
+  }
+}
+
 run "outputs_describe_both_backends" {
   command = plan
 
@@ -103,9 +110,14 @@ run "outputs_describe_both_backends" {
   assert {
     condition = alltrue([
       for c in values(output.backend_config) :
-      c.resource_group_name == output.state_resource_group_name && c.storage_account_name == output.state_storage_account_name && c.container_name == output.state_container_name && c.use_azuread_auth
+      c.resource_group_name == output.state_resource_group_name && c.storage_account_name == output.state_storage_account_name && c.use_azuread_auth
     ])
-    error_message = "Both backends must use the bootstrap's state container with Entra ID auth."
+    error_message = "Both backends must use the bootstrap's state storage with Entra ID auth."
+  }
+
+  assert {
+    condition     = output.backend_config.main.container_name == output.state_container_name && output.backend_config.bootstrap.container_name == output.bootstrap_state_container_name && output.bootstrap_state_container_name == "tfstate-bootstrap"
+    error_message = "The bootstrap state must be in its own container, separate from the main state that CI can access."
   }
 
   assert {

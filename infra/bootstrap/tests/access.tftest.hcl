@@ -87,6 +87,13 @@ override_resource {
   }
 }
 
+override_resource {
+  target = azurerm_storage_container.bootstrap_state
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest/blobServices/default/containers/tfstate-bootstrap"
+  }
+}
+
 run "apply_identity_manages_only_the_workload_resource_group" {
   command = plan
 
@@ -169,5 +176,27 @@ run "no_role_on_the_subscription" {
       ] : strcontains(a.scope, "/resourceGroups/")
     ])
     error_message = "No identity may get a role on the whole subscription."
+  }
+}
+
+run "no_ci_identity_can_access_the_bootstrap_state" {
+  command = plan
+
+  assert {
+    condition     = azurerm_storage_container.bootstrap_state.name == "tfstate-bootstrap" && azurerm_storage_container.bootstrap_state.storage_account_id == azurerm_storage_account.state.id
+    error_message = "The bootstrap state must have its own container in the state storage account."
+  }
+
+  assert {
+    condition = alltrue([
+      for a in [
+        azurerm_role_assignment.apply_contributor,
+        azurerm_role_assignment.apply_rbac_admin,
+        azurerm_role_assignment.apply_state,
+        azurerm_role_assignment.plan_resource_group,
+        azurerm_role_assignment.plan_state,
+      ] : a.scope != azurerm_storage_container.bootstrap_state.id && a.scope != azurerm_storage_account.state.id
+    ])
+    error_message = "CI identities must not access the bootstrap state: CI could otherwise tamper with state an admin applies with high rights."
   }
 }
