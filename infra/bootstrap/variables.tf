@@ -12,7 +12,7 @@ variable "workload" {
 variable "environment" {
   description = "Environment name used in resource names. Must match the main configuration."
   type        = string
-  default     = "prod"
+  default     = "prd"
 
   validation {
     condition     = can(regex("^[a-z][a-z0-9]{1,3}$", var.environment))
