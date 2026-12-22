@@ -168,6 +168,12 @@ The main state contains no LamaPoll key, but it does contain the Static Web App 
 
 **Option to reduce it later:** create the Static Web App with `azapi_resource` instead of `azurerm_static_web_app`. azapi doesn't read the deployment token, so the token stays out of the state. The deployment (#15) then fetches it with `az staticwebapp secrets list`, using the apply identity.
 
+#### Accepted risk: the apply identity can reach the API key
+
+The apply identity has no role on the Key Vault's secrets, but as Contributor on the workload resource group it can reach the LamaPoll API key indirectly, for example by deploying Function App code that reads it. This is inherent to any identity that deploys the app. It is accepted, because only reviewed code on `main` runs as the apply identity (environment `production`, restricted to `main`).
+
+**Optional hardening:** an Azure Policy that denies Key Vaults with `enableRbacAuthorization = false` stops anyone with Contributor from switching the vault to access policies and granting themselves access that way.
+
 ### GitHub settings
 
 The bootstrap manages these settings with the GitHub provider:
