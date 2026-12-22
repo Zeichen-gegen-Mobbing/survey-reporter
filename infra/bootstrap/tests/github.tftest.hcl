@@ -175,8 +175,22 @@ run "github_settings" {
   # Drift (maintainer's decision, see docs/decisions/0004-infrastructure-access.md):
   # apply stops when Azure drifted from the state; a manual run can apply anyway.
   assert {
-    condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "tofu plan -refresh-only -detailed-exitcode")
+    condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "tofu plan -refresh-only -no-color -out=drift.tfplan")
     error_message = "The Apply job must check for drift with a refresh-only plan before it applies."
+  }
+
+  # -detailed-exitcode also returns 2 for output-only changes (e.g. the first
+  # apply or a new output), so drift is counted from the plan's resource_drift.
+  assert {
+    condition     = !strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "-detailed-exitcode") && strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "[.resource_drift[]?] | length")
+    error_message = "The drift check must count resource_drift, not rely on the plan's exit code."
+  }
+
+  # app_settings aren't sensitive in the provider schema, so the public log
+  # shows only the drifted resource addresses, not their values (NFR-22/31).
+  assert {
+    condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), ".resource_drift[].address")
+    error_message = "The drift log must list only the drifted resource addresses."
   }
 
   assert {
