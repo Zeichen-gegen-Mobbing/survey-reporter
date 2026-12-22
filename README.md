@@ -46,11 +46,14 @@ Install these once. The commands work in PowerShell on Windows and in the Termin
 | Tool | Version | Windows | macOS |
 | --- | --- | --- | --- |
 | .NET SDK | 10 (see `global.json`) | `winget install Microsoft.DotNet.SDK.10` | `brew install --cask dotnet-sdk` |
-| Node.js | 24 LTS (see `.node-version`) | `winget install OpenJS.NodeJS.LTS` | `brew install node@24` |
-| pnpm | pinned in `package.json` | `corepack enable pnpm` | `corepack enable pnpm` |
+| fnm (Node.js version manager) | any | `winget install Schniz.fnm` | `brew install fnm` |
+| Node.js | 26 LTS (see `.node-version`) | `fnm install` in the repository root | `fnm install` in the repository root |
+| pnpm | pinned in `package.json` | `npm install --global pnpm` | `npm install --global pnpm` |
 | Azure Functions Core Tools | 4 | `winget install Microsoft.Azure.FunctionsCoreTools` | `brew tap azure/functions && brew install azure-functions-core-tools@4` |
 
-If `corepack enable` fails with a permission error on Windows, run it once in an administrator terminal, or use `npm install --global corepack@latest` first.
+fnm reads `.node-version`. Set up your shell once so that fnm switches the Node.js version when you enter the folder (see the [fnm README](https://github.com/Schniz/fnm#shell-setup)), e.g. `fnm env --use-on-cd | Out-String | Invoke-Expression` in your PowerShell profile or `eval "$(fnm env --use-on-cd)"` in `~/.zshrc`. Without fnm, install Node.js 26 from <https://nodejs.org>.
+
+Node.js 26 no longer ships Corepack, so install pnpm with npm. pnpm then switches to the version pinned in `package.json` by itself.
 
 Then install the dependencies in the repository root:
 
