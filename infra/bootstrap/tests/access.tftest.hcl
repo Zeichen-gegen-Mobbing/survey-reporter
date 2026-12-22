@@ -88,6 +88,13 @@ override_resource {
 }
 
 override_resource {
+  target = azuread_service_principal.plan
+  values = {
+    object_id = "77777777-7777-7777-7777-777777777777"
+  }
+}
+
+override_resource {
   target = azurerm_storage_container.bootstrap_state
   values = {
     id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest/blobServices/default/containers/tfstate-bootstrap"
@@ -108,7 +115,7 @@ run "apply_identity_manages_only_the_workload_resource_group" {
   }
 }
 
-run "apply_identity_assigns_only_three_roles_to_service_principals_but_not_itself" {
+run "apply_identity_assigns_only_three_roles_to_service_principals_but_not_to_ci_identities" {
   command = plan
 
   assert {
@@ -133,8 +140,8 @@ run "apply_identity_assigns_only_three_roles_to_service_principals_but_not_itsel
   }
 
   assert {
-    condition     = length(regexall("PrincipalId\\] ForAnyOfAllValues:GuidNotEquals \\{44444444-4444-4444-4444-444444444444\\}", azurerm_role_assignment.apply_rbac_admin.condition)) == 2
-    error_message = "The apply identity must not add or remove role assignments for itself."
+    condition     = length(regexall("PrincipalId\\] ForAnyOfAllValues:GuidNotEquals \\{44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777\\}", azurerm_role_assignment.apply_rbac_admin.condition)) == 2
+    error_message = "The apply identity must not add or remove role assignments for itself or for the plan identity, which runs unreviewed pull request code."
   }
 }
 
