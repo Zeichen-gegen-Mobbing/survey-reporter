@@ -138,16 +138,21 @@ Permissions of the **apply** identity. They are limited to the workload resource
 # Create and change the resources.
 assign "$APPLY_SP" Contributor "$WORKLOAD_SCOPE"
 
-# Assign only the three roles the Function App identity needs:
-# Storage Blob Data Owner, Key Vault Secrets User, Monitoring Metrics Publisher.
+# Assign or remove only the three roles the Function App identity needs
+# (Storage Blob Data Owner, Key Vault Secrets User, Monitoring Metrics Publisher),
+# only to service principals (managed identities), and never to the apply identity itself.
 ROLES="b7e6dc6d-f1e8-4753-8033-0f276bb0955b, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb"
-CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}}))"
+WRITE_ALLOWED="@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {${APPLY_SP}}"
+DELETE_ALLOWED="@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {${APPLY_SP}}"
+CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (${WRITE_ALLOWED})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (${DELETE_ALLOWED}))"
 assign "$APPLY_SP" "Role Based Access Control Administrator" "$WORKLOAD_SCOPE" \
   --condition "$CONDITION" --condition-version 2.0
 
 # Read and write the state (with lock).
 assign "$APPLY_SP" "Storage Blob Data Contributor" "$STATE_SCOPE"
 ```
+
+The condition combines the documented examples *Constrain roles*, *Constrain roles and principal types* and *Constrain roles and specific groups* (principal ID) from [Examples to delegate Azure role assignment management with conditions](https://learn.microsoft.com/azure/role-based-access-control/delegate-role-assignments-examples). The operator `ForAnyOfAllValues:GuidNotEquals` is described in [Azure condition format](https://learn.microsoft.com/azure/role-based-access-control/conditions-format#foranyofallvalues). OpenTofu assigns roles with `principal_type = "ServicePrincipal"`, which matches the condition.
 
 The apply identity also needs an Entra ID permission to create the two app registrations. `Application.ReadWrite.OwnedBy` only allows managing applications the identity owns, and OpenTofu makes it the owner:
 
