@@ -120,6 +120,14 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task RendersInlineDocElementsInSummaries()
+    {
+        var operation = Generate(typeof(InlineDocFunction))["paths"]!["/inline-doc"]!["get"]!;
+
+        await Assert.That(operation["summary"]!.GetValue<string>()).IsEqualTo("Returns a SampleItem for id, or null.");
+    }
+
+    [Test]
     public async Task FailsWhenSummaryIsMissing()
     {
         await Assert.That(() => Generate(typeof(NoSummaryFunction)))
@@ -233,6 +241,18 @@ public class OpenApiDocumentGeneratorTests
         [Function("NoResponse")]
         public static IActionResult Run(
             [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "no-response")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class InlineDocFunction
+    {
+        /// <summary>
+        /// Returns a <see cref="SampleFunctions.SampleItem"/> for <c>id</c>, or <see langword="null"/>.
+        /// </summary>
+        [Function("InlineDoc")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "inline-doc")] HttpRequest request) =>
             new OkResult();
     }
 
