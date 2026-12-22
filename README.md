@@ -85,7 +85,7 @@ API tests with [Bruno](https://www.usebruno.com/) (in the repository root, with 
 pnpm test:api        # runs the api-tests/ collection with the local environment
 ```
 
-You can also open `api-tests/` in the Bruno app. The `local` environment points to <http://localhost:7071> and holds no secrets. Never add real keys to it; use placeholders like `[API_KEY]`.
+You can also open `api-tests/` in the Bruno app. The `local` environment points to <http://localhost:7071> and holds no secrets. Never add real keys to it. If a request ever needs a key, use a [Bruno secret variable](https://docs.usebruno.com/secrets-management/overview) (not saved in the collection) and pass it to the CLI with `--env-var`.
 
 Web (in `web/`):
 
