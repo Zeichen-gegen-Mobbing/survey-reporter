@@ -58,10 +58,18 @@ jobs:
           git diff --exit-code -- src/api/schema.d.ts
       - name: Unit tests
         run: pnpm test
-      - name: Build
+      # NFR-32: build with a random canary in every variable that could hold the API key.
+      # If the key ever reaches the frontend (e.g. inlined by Vite from VITE_*), the scan finds the canary.
+      - name: Build (with NFR-32 canary)
         run: pnpm run build
-      - name: NFR-32 no secret references in build output
+        env:
+          LamaPoll__ApiKey: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+          LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+          VITE_LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: NFR-32 no secret references or canary in build output
         run: pnpm run check:secrets
+        env:
+          NFR32_CANARY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
 
   e2e:
     name: End-to-end (Chromium, Firefox, WebKit, NFR-41)
