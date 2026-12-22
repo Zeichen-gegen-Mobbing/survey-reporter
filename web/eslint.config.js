@@ -6,6 +6,20 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+// NFR-32: Vite inlines every import.meta.env value the code reads into the bundle.
+// Only Vite's built-in values and these public settings may be read. Never add secrets.
+const allowedEnv = [
+  'MODE',
+  'DEV',
+  'PROD',
+  'SSR',
+  'BASE_URL',
+  'VITE_API_BASE_URL',
+];
+const importMetaEnv =
+  "MemberExpression[object.type='MetaProperty'][object.meta.name='import'][property.name='env']";
+const envMessage = `Only ${allowedEnv.join(', ')} may be read from import.meta.env (NFR-32). Public settings can be added to allowedEnv in eslint.config.js, secrets never.`;
+
 export default defineConfig([
   globalIgnores([
     'dist',
@@ -21,6 +35,26 @@ export default defineConfig([
     files: ['src/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
     languageOptions: { globals: globals.browser },
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          // import.meta.env.SOME_NAME with a name that is not allowed
+          selector: `MemberExpression[computed=false]:has(> ${importMetaEnv}.object):not([property.name=/^(${allowedEnv.join('|')})$/])`,
+          message: envMessage,
+        },
+        {
+          // import.meta.env['SOME_NAME']
+          selector: `MemberExpression[computed=true]:has(> ${importMetaEnv}.object)`,
+          message: envMessage,
+        },
+        {
+          // import.meta.env as a whole object (destructuring, Object.keys, ...)
+          selector: `${importMetaEnv}:not(MemberExpression > ${importMetaEnv}.object)`,
+          message: envMessage,
+        },
+      ],
+    },
   },
   {
     files: ['*.{js,ts}', 'scripts/**/*.ts', 'e2e/**/*.ts'],
