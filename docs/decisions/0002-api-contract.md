@@ -56,7 +56,7 @@ A console tool (`tools/SurveyReporter.OpenApi`) reads the function metadata by r
 - Responses from the standard ASP.NET Core `[ProducesResponseType]` and summaries from `[EndpointSummary]`. This is the only attribute burden, and the generator fails if a function has no `[ProducesResponseType]`.
 - Schemas from [`JsonSchemaExporter`](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/extract-schema) with the web serializer defaults (`JsonSerializerOptions.Web`), which the ASP.NET Core integration uses for responses. Property names, types, nullability and `required` match the serializer.
 - Only the .NET base library and the packages the API already uses. No Newtonsoft.
-- About 200 lines of code that we maintain ourselves, with unit tests. Response types must be declared with `[ProducesResponseType]`; the generator can't infer them from `IActionResult`. Request bodies and query parameters are not supported yet and are added when the first endpoint needs them.
+- About 200 lines of code that we maintain ourselves, with unit tests. Response types must be declared with `[ProducesResponseType]`; the generator can't infer them from `IActionResult`. Path parameters are typed from the route constraints `int`, `long`, `bool` and `guid`, and are strings otherwise. Request bodies and query parameters are not supported yet and are added when the first endpoint needs them.
 
 ### Hand-written description with a strict contract test
 

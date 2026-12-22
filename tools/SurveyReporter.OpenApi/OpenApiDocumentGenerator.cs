@@ -96,7 +96,7 @@ public static partial class OpenApiDocumentGenerator
                 ["name"] = match.Groups["name"].Value,
                 ["in"] = "path",
                 ["required"] = true,
-                ["schema"] = new JsonObject { ["type"] = "string" },
+                ["schema"] = PathParameterSchema(match.Groups["constraints"].Value),
             });
         }
 
@@ -167,7 +167,34 @@ public static partial class OpenApiDocumentGenerator
         orderby function.Name
         select (function.Name, method, trigger);
 
+    /// <summary>
+    /// Schema for a path parameter from its route constraints, e.g. ":int:min(1)".
+    /// int, long, bool and guid give typed schemas; everything else is a string.
+    /// </summary>
+    private static JsonObject PathParameterSchema(string constraints)
+    {
+        foreach (var constraint in constraints.Split(':', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var name = constraint.TrimEnd('?').Split('=')[0].Split('(')[0];
+            switch (name.ToLowerInvariant())
+            {
+                case "int":
+                    return new JsonObject { ["type"] = "integer", ["format"] = "int32" };
+                case "long":
+                    return new JsonObject { ["type"] = "integer", ["format"] = "int64" };
+                case "bool":
+                    return new JsonObject { ["type"] = "boolean" };
+                case "guid":
+                    return new JsonObject { ["type"] = "string", ["format"] = "uuid" };
+                default:
+                    break;
+            }
+        }
+
+        return new JsonObject { ["type"] = "string" };
+    }
+
     /// <summary>A route parameter like {id}, {id:int}, {label?}, {*rest} or {page=1}.</summary>
-    [GeneratedRegex(@"\{\**(?<name>[A-Za-z_][A-Za-z0-9_]*)[^}]*\}")]
+    [GeneratedRegex(@"\{\**(?<name>[A-Za-z_][A-Za-z0-9_]*)(?<constraints>[^}]*)\}")]
     private static partial Regex RouteParameter();
 }
