@@ -124,7 +124,7 @@ The tests mock Azure and GitHub. The pull request runs the same checks and posts
 
 If a pull request plan fails with an authorization error, add exactly the missing list action named in the error to the custom role in [`bootstrap/access.tf`](bootstrap/access.tf) and run the bootstrap.
 
-To plan against the real state locally, log in with `az login` and use the backend settings of the [`tofu-init-backend` action](../.github/actions/tofu-init-backend/action.yml) without `use_oidc`:
+To plan against the real state locally, log in and export as in the bootstrap steps (`az login`, `az account set`, `ARM_SUBSCRIPTION_ID`), then use the backend settings of the [`tofu-init-backend` action](../.github/actions/tofu-init-backend/action.yml) without `use_oidc`:
 
 ```bash
 cd infra
@@ -137,7 +137,11 @@ tofu init \
 tofu plan -lock=false
 ```
 
-This needs Storage Blob Data Contributor on the `tfstate` container (the bootstrap's first run gives it to the admin) and read access to the workload resource group.
+The plan refreshes, so your account needs:
+
+- Storage Blob Data Contributor on the `tfstate` container (step 2 of the first bootstrap run);
+- on the workload resource group, Reader plus the list actions in [`bootstrap/access.tf`](bootstrap/access.tf), or Contributor/Owner;
+- read access to the two Entra ID app registrations (e.g. as an owner, or a directory role that can read applications).
 
 ## Pending
 
