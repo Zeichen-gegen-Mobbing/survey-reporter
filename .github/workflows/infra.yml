@@ -10,11 +10,13 @@ on:
     paths:
       - "infra/**"
       - ".github/workflows/infra.yml"
+      - ".github/actions/tofu-init-backend/**"
   push:
     branches: [main]
     paths:
       - "infra/**"
       - ".github/workflows/infra.yml"
+      - ".github/actions/tofu-init-backend/**"
   workflow_dispatch:
 
 permissions:
@@ -111,10 +113,10 @@ jobs:
           tofu_wrapper: false
 
       - name: tofu init
-        env:
-          TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
-          TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
-        run: bash scripts/init-backend.sh
+        uses: ./.github/actions/tofu-init-backend
+        with:
+          resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
 
       # -lock=false: a plan doesn't change state, needs no write access and never blocks an apply.
       # -refresh=false: compare the code with the state only. Refreshing would list app settings
@@ -199,10 +201,10 @@ jobs:
           tofu_wrapper: false
 
       - name: tofu init
-        env:
-          TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
-          TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
-        run: bash scripts/init-backend.sh
+        uses: ./.github/actions/tofu-init-backend
+        with:
+          resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
 
       - name: tofu plan
         run: tofu plan -no-color -out=tfplan
