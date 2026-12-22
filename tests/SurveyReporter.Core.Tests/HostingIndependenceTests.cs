@@ -23,10 +23,13 @@ public class HostingIndependenceTests
         "Amazon.Lambda",
         "Google.Cloud.",
         "SurveyReporter.Api",
+        "SurveyReporter.OpenApi",
     ];
 
     private static readonly string[] _referenceElements =
-        ["PackageReference", "FrameworkReference", "ProjectReference", "Sdk", "Import"];
+        ["Project", "PackageReference", "GlobalPackageReference", "FrameworkReference", "ProjectReference", "Sdk", "Import"];
+
+    private static readonly string[] _referenceAttributes = ["Include", "Project", "Sdk", "Name"];
 
     [Test]
     public async Task CoreAssemblyReferencesNoHostingAssemblies()
@@ -57,7 +60,7 @@ public class HostingIndependenceTests
     }
 
     [Test]
-    public async Task DirectoryBuildFilesAddNoHostingReferences()
+    public async Task DirectoryFilesAddNoHostingReferences()
     {
         var buildFiles = DirectoryBuildFiles().ToList();
 
@@ -142,10 +145,10 @@ public class HostingIndependenceTests
     private static List<string> HostingReferencesIn(string msbuildFile) => HostingReferencesIn(XDocument.Load(msbuildFile));
 
     private static List<string> HostingReferencesIn(XDocument msbuild) =>
-        msbuild
-            .Descendants()
+        msbuild.Root!
+            .DescendantsAndSelf()
             .Where(element => _referenceElements.Contains(element.Name.LocalName))
-            .SelectMany(element => new[] { (string?)element.Attribute("Include"), (string?)element.Attribute("Project"), (string?)element.Attribute("Sdk") })
+            .SelectMany(element => _referenceAttributes.Select(attribute => (string?)element.Attribute(attribute)))
             .OfType<string>()
             .Select(ReferenceName)
             .Where(IsHosting)
@@ -159,13 +162,16 @@ public class HostingIndependenceTests
             ? Path.GetFileNameWithoutExtension(value)
             : value;
 
-    /// <summary>Directory.Build.props/.targets from the core project directory up to the repository root.</summary>
+    /// <summary>
+    /// Directory.Build.props/.targets and Directory.Packages.props (GlobalPackageReference) from the core
+    /// project directory up to the repository root.
+    /// </summary>
     private static IEnumerable<string> DirectoryBuildFiles()
     {
         var root = RepositoryRoot().FullName;
         for (var directory = new DirectoryInfo(CoreProjectDirectory()); directory is not null; directory = directory.Parent)
         {
-            foreach (var name in new[] { "Directory.Build.props", "Directory.Build.targets" })
+            foreach (var name in new[] { "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props" })
             {
                 var path = Path.Combine(directory.FullName, name);
                 if (File.Exists(path))
