@@ -126,7 +126,7 @@ run "names_follow_caf" {
 
   assert {
     condition     = azurerm_storage_container.state.name == "tfstate"
-    error_message = "The state container must be named tfstate, like in scripts/init-backend.sh."
+    error_message = "The state container must be named tfstate, like in .github/actions/tofu-init-backend."
   }
 }
 

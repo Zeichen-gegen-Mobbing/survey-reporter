@@ -133,8 +133,8 @@ run "outputs_describe_both_backends" {
   }
 
   assert {
-    condition     = strcontains(file("${path.module}/../scripts/init-backend.sh"), "key=${output.backend_config.main.key}") && strcontains(file("${path.module}/../scripts/init-backend.sh"), "container_name=${output.state_container_name}")
-    error_message = "scripts/init-backend.sh must use the same state key and container as the bootstrap outputs."
+    condition     = strcontains(file("${path.module}/../../.github/actions/tofu-init-backend/action.yml"), "default: ${output.backend_config.main.key}") && strcontains(file("${path.module}/../../.github/actions/tofu-init-backend/action.yml"), "default: ${output.state_container_name}")
+    error_message = "The tofu-init-backend action must default to the same state key and container as the bootstrap outputs."
   }
 
   assert {
