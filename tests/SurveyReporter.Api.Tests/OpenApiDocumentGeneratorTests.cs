@@ -120,6 +120,24 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task FailsWhenSummaryIsMissing()
+    {
+        await Assert.That(() => Generate(typeof(NoSummaryFunction)))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining("NoSummary");
+    }
+
+    [Test]
+    public async Task FailsWhenXmlDocumentationFileIsMissing()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.xml");
+
+        await Assert.That(() => XmlDocumentation.Load(path))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining($"XML documentation file not found at {path}");
+    }
+
+    [Test]
     public async Task FailsOnDuplicateSchemaNames()
     {
         await Assert.That(() => Generate(typeof(SampleFunctions), typeof(DuplicateNameFunction)))
@@ -184,6 +202,7 @@ public class OpenApiDocumentGeneratorTests
 
     internal static class TypedRouteFunction
     {
+        /// <summary>Typed route parameters.</summary>
         [Function("Typed")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public static IActionResult Run(
@@ -214,6 +233,15 @@ public class OpenApiDocumentGeneratorTests
         [Function("NoResponse")]
         public static IActionResult Run(
             [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "no-response")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class NoSummaryFunction
+    {
+        [Function("NoSummary")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "no-summary")] HttpRequest request) =>
             new OkResult();
     }
 
