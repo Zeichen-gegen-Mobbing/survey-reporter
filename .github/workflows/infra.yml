@@ -175,7 +175,8 @@ jobs:
     needs: check
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    # The OIDC subject is "environment:production". The environment must be restricted
+    # The OIDC subject is "repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:production"
+    # (immutable format). The environment must be restricted
     # to the main branch (deployment branch rule), see infra/README.md.
     environment: production
     permissions:
