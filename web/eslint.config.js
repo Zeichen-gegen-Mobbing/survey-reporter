@@ -57,6 +57,11 @@ export default defineConfig([
     },
   },
   {
+    // Test files are never bundled, so the import.meta.env allowlist doesn't apply.
+    files: ['src/**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
     files: ['*.{js,ts}', 'scripts/**/*.ts', 'e2e/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
