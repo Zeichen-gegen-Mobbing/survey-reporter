@@ -55,7 +55,7 @@ Before the main configuration and the workflow can run, some things must exist t
 | What | Name (prod) | Why |
 | --- | --- | --- |
 | Workload resource group | `rg-survrep-prod-gwc` | The apply identity gets roles only on this group, not on the subscription. The main configuration reads it by name. |
-| State resource group, storage account and container | `rg-survrep-tfstate-gwc`, `stsurvreptfstategwc<suffix>`, `tfstate` | Remote state of both configurations: `bootstrap.tfstate` and `survey-reporter.tfstate`. Entra ID access only, 30 days of versions and soft delete, `prevent_destroy`. |
+| State resource group, storage account and two containers | `rg-survrep-tfstate-gwc`, `stsurvreptfstategwc<suffix>`, `tfstate`, `tfstate-bootstrap` | Remote state: `survey-reporter.tfstate` (main configuration) in `tfstate`, which the CI identities can access, and `bootstrap.tfstate` in `tfstate-bootstrap`, which no CI identity can access. Entra ID access only, 30 days of versions and soft delete, `prevent_destroy`. |
 | Resource provider registrations | | The CI identities can't register providers on the subscription. |
 | Apply identity | `github-survrep-prod-infra-apply` | See [Identities](#identities-for-github-actions-oidc). |
 | Plan identity and its custom role | `github-survrep-prod-infra-plan`, *Survey Reporter Plan (prod)* | See [Identities](#identities-for-github-actions-oidc). |
@@ -67,7 +67,7 @@ Before the main configuration and the workflow can run, some things must exist t
 - **Azure:** Owner on the subscription (creates resource groups, a custom role and role assignments, registers resource providers).
 - **Entra ID:** Privileged Role Administrator (or Global Administrator). Creating the two app registrations needs Application Administrator, and granting the Microsoft Graph application permission `Application.ReadWrite.OwnedBy` to the apply identity is an admin consent.
 - **GitHub:** admin of the repository (environments, secrets, variables). OpenTofu reads the token from `GITHUB_TOKEN`, e.g. `export GITHUB_TOKEN="$(gh auth token)"`. Never write the token to a file.
-- **State storage:** to read and write the bootstrap state, the person needs **Storage Blob Data Contributor** on the state container. Owner doesn't include data access, see the commands below.
+- **State storage:** the person needs **Storage Blob Data Contributor** on both state containers: `tfstate-bootstrap` to read and write the bootstrap state, and `tfstate` for local plans of the main configuration. Owner doesn't include data access. The first run assigns this role by hand (see below). The assignment stays in place, because it is needed for every later bootstrap run; it isn't managed by OpenTofu, so different admins don't overwrite each other.
 
 ### First run: local state, then migrate it
 
@@ -85,25 +85,28 @@ printf 'terraform {\n  backend "local" {}\n}\n' > backend_override.tf
 tofu init
 tofu apply
 
-# 2. Give yourself access to the state container
+# 2. Give yourself access to both state containers (stays in place for later runs)
 STATE_RG=$(tofu output -raw state_resource_group_name)
 STATE_SA=$(tofu output -raw state_storage_account_name)
-az role assignment create --assignee "$(az ad signed-in-user show --query id -o tsv)" \
-  --role "Storage Blob Data Contributor" \
-  --scope "$(az storage account show --name "$STATE_SA" --resource-group "$STATE_RG" --query id -o tsv)/blobServices/default/containers/tfstate"
+STATE_SA_ID=$(az storage account show --name "$STATE_SA" --resource-group "$STATE_RG" --query id -o tsv)
+for container in tfstate-bootstrap tfstate; do
+  az role assignment create --assignee "$(az ad signed-in-user show --query id -o tsv)" \
+    --role "Storage Blob Data Contributor" \
+    --scope "${STATE_SA_ID}/blobServices/default/containers/${container}"
+done
 
-# 3. Move the state into the state container (answer "yes" to copy it)
+# 3. Move the state into the bootstrap state container (answer "yes" to copy it)
 rm backend_override.tf
 tofu init -migrate-state \
   -backend-config="resource_group_name=${STATE_RG}" \
   -backend-config="storage_account_name=${STATE_SA}" \
-  -backend-config="container_name=tfstate" \
+  -backend-config="container_name=tfstate-bootstrap" \
   -backend-config="key=bootstrap.tfstate" \
   -backend-config="use_azuread_auth=true"
 
 # 4. Check, then delete the local copies
 tofu plan            # must show no changes
-rm terraform.tfstate terraform.tfstate.backup
+rm -f terraform.tfstate terraform.tfstate.backup
 ```
 
 Role assignments can take a few minutes to take effect. If step 3 fails with an authorization error, wait and retry.
@@ -121,7 +124,7 @@ cd infra/bootstrap
 tofu init \
   -backend-config="resource_group_name=[STATE_RESOURCE_GROUP]" \
   -backend-config="storage_account_name=[STATE_STORAGE_ACCOUNT]" \
-  -backend-config="container_name=tfstate" \
+  -backend-config="container_name=tfstate-bootstrap" \
   -backend-config="key=bootstrap.tfstate" \
   -backend-config="use_azuread_auth=true"
 tofu plan
@@ -132,7 +135,7 @@ The state resource group and storage account names are in the repository variabl
 
 ### Recover a lost bootstrap state
 
-1. **Restore it first:** the state container keeps blob versions and soft-deleted blobs for 30 days. In the portal, open the container, show deleted blobs and versions, and restore `bootstrap.tfstate`.
+1. **Restore it first:** the state storage keeps blob versions and soft-deleted blobs for 30 days. In the portal, open the `tfstate-bootstrap` container, show deleted blobs and versions, and restore `bootstrap.tfstate`.
 2. **Otherwise, import the existing resources** into an empty state, using the first-run override with a local state:
    - Import every address listed by `tofu plan` as "will be created". Use the `tofu import` ID format in each resource's provider documentation (section *Import*). The random suffix is imported with its current value, e.g. `tofu import random_string.suffix <suffix of the storage account name>`.
    - The Graph app role assignment, the federated credentials and the GitHub deployment policy have IDs that only Azure or GitHub know. Read them in the portal or with `az` / `gh api` before importing.
@@ -141,7 +144,9 @@ The state resource group and storage account names are in the repository variabl
 
 ### What the bootstrap state contains
 
-The bootstrap state contains the values of the GitHub secrets: the client IDs of both identities, the tenant ID and the subscription ID. These are identifiers, not credentials: Azure access uses OIDC, so there is no client secret. The state is stored in the private state container, which only the apply identity, the plan identity (read) and admins can access.
+The bootstrap state contains the values of the GitHub secrets: the client IDs of both identities, the tenant ID and the subscription ID. These are identifiers, not credentials: Azure access uses OIDC, so there is no client secret.
+
+The bootstrap state is stored in its own private container, `tfstate-bootstrap`, which only admins can access. No CI identity has a role on it: an admin applies the bootstrap with high rights, so CI must not be able to change that state. The CI identities only access the `tfstate` container with the main state.
 
 ### Identities for GitHub Actions (OIDC)
 
