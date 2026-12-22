@@ -71,13 +71,13 @@ How it works:
 
 - **Generate:** `pnpm generate:openapi` writes [`src/SurveyReporter.Api/openapi.json`](../../src/SurveyReporter.Api/openapi.json). The file is committed. The API does not serve it.
 - **Check (.NET):** the file is never edited by hand. When the API changes, `pnpm generate:openapi` rewrites it (see "To change the API" below). A test fails only if the committed file is outdated, i.e. the API was changed without regenerating the file. Further tests cover the generator and check that all `$ref`s resolve.
-- **Frontend:** [openapi-typescript](https://openapi-ts.dev/) generates `web/src/api/schema.d.ts` from the file (`pnpm generate:api`), and [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) is the typed client. The generated file is committed.
+- **Frontend:** [openapi-typescript](https://openapi-ts.dev/) generates `src/web/src/api/schema.d.ts` from the file (`pnpm generate:api`), and [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) is the typed client. The generated file is committed.
 - **Check (web):** CI regenerates the client and fails if the result differs from the committed file.
 
 To change the API:
 
 1. Change the function and its `[ProducesResponseType]` attributes.
-2. Run `pnpm generate:openapi`, then `pnpm generate:api` in `web/`.
+2. Run `pnpm generate:openapi`, then `pnpm generate:api` in `src/web/`.
 3. Commit all three files.
 
 ## Consequences

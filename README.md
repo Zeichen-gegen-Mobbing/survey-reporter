@@ -35,9 +35,9 @@ The repository has three parts:
 | --- | --- | --- |
 | `src/SurveyReporter.Core` | Business logic, no hosting dependencies (NFR-11) | C# / .NET 10 class library |
 | `src/SurveyReporter.Api` | HTTP API on Azure Functions | Azure Functions 4.x, isolated worker |
-| `web` | German web UI | React, TypeScript, Vite |
+| `src/web` | German web UI | React, TypeScript, Vite |
 
-Tests live in `tests/` (.NET, TUnit), `web/src` and `web/scripts` (Vitest), `web/e2e` (Playwright) and `api-tests/` (Bruno collection for the HTTP API). `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
+Tests live in `tests/` (.NET, TUnit), `src/web/src` and `src/web/scripts` (Vitest), `src/web/e2e` (Playwright) and `api-tests/` (Bruno collection for the HTTP API). `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
 
 ### Prerequisites
 
@@ -87,7 +87,7 @@ pnpm test:api        # runs the api-tests/ collection with the local environment
 
 You can also open `api-tests/` in the Bruno app. The `local` environment points to <http://localhost:7071> and holds no secrets. Never add real keys to it. If a request ever needs a key, use a [Bruno secret variable](https://docs.usebruno.com/secrets-management/overview) (not saved in the collection) and pass it to the CLI with `--env-var`.
 
-Web (in `web/`):
+Web (in `src/web/`):
 
 ```sh
 pnpm lint            # ESLint
@@ -99,7 +99,7 @@ pnpm test:e2e        # end-to-end tests in Chromium, Firefox and WebKit
 pnpm test:e2e:edge   # end-to-end test in Microsoft Edge (Edge must be installed)
 ```
 
-`pnpm check:secrets` also fails if the value of the `NFR32_CANARY` environment variable appears in the build output. CI builds with that canary in every variable that could hold the API key. In CI (`CI` set), the scan fails if `NFR32_CANARY` is missing. ESLint only allows Vite's built-in values and `VITE_API_BASE_URL` from `import.meta.env` (allowlist in `web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
+`pnpm check:secrets` also fails if the value of the `NFR32_CANARY` environment variable appears in the build output. CI builds with that canary in every variable that could hold the API key. In CI (`CI` set), the scan fails if `NFR32_CANARY` is missing. ESLint only allows Vite's built-in values and `VITE_API_BASE_URL` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
 
 Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests build the web app and start the API and a preview server themselves. A running API (e.g. from `pnpm dev`) is reused.
 
@@ -111,7 +111,7 @@ The frontend client is generated from the OpenAPI description (see [ADR 0002](do
 
 1. Change the function in `src/SurveyReporter.Api`. Declare every response with `[ProducesResponseType]`.
 2. Run `pnpm generate:openapi` in the repository root. It writes `src/SurveyReporter.Api/openapi.json`; a .NET test fails if the file is outdated.
-3. Run `pnpm generate:api` in `web/`. It writes `web/src/api/schema.d.ts`; CI fails if the file is outdated.
+3. Run `pnpm generate:api` in `src/web/`. It writes `src/web/src/api/schema.d.ts`; CI fails if the file is outdated.
 4. Commit all three changes.
 
 ### Continuous integration
