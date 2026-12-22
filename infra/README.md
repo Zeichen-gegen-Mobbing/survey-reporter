@@ -6,7 +6,7 @@ All Azure and Entra ID resources are defined as code with [OpenTofu](https://ope
 
 | Resource | Name (prod) | Notes |
 | --- | --- | --- |
-| Resource group | `rg-survrep-prod-gwc` | All resources below. |
+| Resource group | `rg-survrep-prod-gwc` | Created in the [bootstrap](#1-resource-providers-and-resource-groups), only read by OpenTofu. Holds all resources below. |
 | Static Web App, **Free** | `stapp-survrep-prod-we` | Serves only the static frontend. Not linked to the Function App. |
 | Function App, **Flex Consumption** | `func-survrep-prod-gwc-<suffix>` | .NET 10 isolated, no always-ready instances, at most 10 instances. CORS allows only the Static Web App origin. System-assigned managed identity. |
 | App Service plan (FC1) | `asp-survrep-prod-gwc` | Required by Flex Consumption, no fixed cost. |
@@ -55,94 +55,141 @@ Done once by someone with **Owner** on the subscription and a role that can gran
 ```bash
 SUBSCRIPTION_ID="[SUBSCRIPTION_ID]"
 LOCATION="germanywestcentral"
+WORKLOAD_RG="rg-survrep-prod-gwc"     # must match the naming convention, OpenTofu looks it up by name
 STATE_RG="rg-survrep-tfstate-gwc"
 STATE_SA="[STATE_STORAGE_ACCOUNT]"   # 3-24 lowercase letters/digits, globally unique, e.g. stsurvreptfstategwc<random>
 REPO="Zeichen-gegen-Mobbing/survey-reporter"
 
 az login
 az account set --subscription "$SUBSCRIPTION_ID"
+SUBSCRIPTION="/subscriptions/${SUBSCRIPTION_ID}"
 ```
 
-### 1. Remote state
+### 1. Resource providers and resource groups
 
-The state lives in a separate resource group, so `tofu destroy` can't delete it. The azurerm backend locks the state with a blob lease. Versioning and soft delete allow restoring an older state.
+The CI identities have no permissions on the subscription. So resource providers are registered and both resource groups are created here. OpenTofu reads the workload resource group but doesn't create it.
 
 ```bash
-az group create --name "$STATE_RG" --location "$LOCATION"
+for rp in Microsoft.Web Microsoft.Storage Microsoft.KeyVault Microsoft.OperationalInsights Microsoft.Insights Microsoft.AlertsManagement; do
+  az provider register --namespace "$rp"
+done
+
+az group create --name "$WORKLOAD_RG" --location "$LOCATION" --tags workload=survrep environment=prod
+az group create --name "$STATE_RG" --location "$LOCATION" --tags workload=survrep environment=prod
+WORKLOAD_SCOPE="${SUBSCRIPTION}/resourceGroups/${WORKLOAD_RG}"
+```
+
+### 2. Remote state
+
+The state lives in its own resource group, so OpenTofu can't delete it. The azurerm backend locks the state with a blob lease. Versioning and soft delete allow restoring an older state.
+
+```bash
 az storage account create --name "$STATE_SA" --resource-group "$STATE_RG" --location "$LOCATION" \
   --sku Standard_LRS --kind StorageV2 --min-tls-version TLS1_2 \
   --allow-blob-public-access false --allow-shared-key-access false
 az storage account blob-service-properties update --account-name "$STATE_SA" --resource-group "$STATE_RG" \
   --enable-versioning true --enable-delete-retention true --delete-retention-days 30
 az storage container-rm create --storage-account "$STATE_SA" --resource-group "$STATE_RG" --name tfstate
+STATE_SCOPE="${SUBSCRIPTION}/resourceGroups/${STATE_RG}/providers/Microsoft.Storage/storageAccounts/${STATE_SA}/blobServices/default/containers/tfstate"
 ```
 
-The state contains no LamaPoll key. It does contain the Static Web App deployment token, so only the CI identity and admins may read it.
+The state contains no LamaPoll key. It does contain other secrets:
 
-### 2. Identity for GitHub Actions (OIDC)
+- the Static Web App deployment token
+- the Log Analytics shared keys
+- the keys of the function storage account (unusable, because shared keys are disabled)
 
-GitHub gets short-lived tokens through federated credentials. No Azure secret is stored in GitHub.
+Both CI identities can read the state, see [accepted risk](#accepted-risk-the-plan-identity-can-read-the-state).
+
+### 3. Identities for GitHub Actions (OIDC)
+
+GitHub gets short-lived tokens through federated credentials. No Azure secret is stored in GitHub. There are two identities, each with exactly one federated credential:
+
+| Identity | Federated credential (subject) | Used by | Permissions |
+| --- | --- | --- | --- |
+| `github-survrep-infra-apply` | `repo:<repo>:environment:production` | `Apply` job on `main` | Contributor and limited RBAC Administrator on the workload resource group, write access to the state, manages its own app registrations |
+| `github-survrep-infra-plan` | `repo:<repo>:pull_request` | `Plan` job on pull requests | Reader on the workload resource group, read access to the state, nothing in Entra ID |
+
+The plan job runs code from the pull request and isn't protected by the `production` environment, so it gets the read-only identity. It plans with `-refresh=false`, because a refresh would list app settings and keys, which Reader doesn't allow. As a consequence, drift (changes made outside OpenTofu) only shows up in the plan of the `Apply` job.
 
 ```bash
-CLIENT_ID=$(az ad app create --display-name "github-survrep-infra" --query appId -o tsv)
-az ad sp create --id "$CLIENT_ID"
-SP_OBJECT_ID=$(az ad sp show --id "$CLIENT_ID" --query id -o tsv)
+create_identity() { # <display name> <credential name> <subject>
+  local client_id
+  client_id=$(az ad app create --display-name "$1" --query appId -o tsv)
+  az ad sp create --id "$client_id" > /dev/null
+  az ad app federated-credential create --id "$client_id" --parameters "{\"name\":\"$2\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"$3\",\"audiences\":[\"api://AzureADTokenExchange\"]}" > /dev/null
+  echo "$client_id"
+}
 
-# apply on main (environment "production") and plan on pull requests
-az ad app federated-credential create --id "$CLIENT_ID" --parameters "{\"name\":\"github-production\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"repo:${REPO}:environment:production\",\"audiences\":[\"api://AzureADTokenExchange\"]}"
-az ad app federated-credential create --id "$CLIENT_ID" --parameters "{\"name\":\"github-pull-request\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"repo:${REPO}:pull_request\",\"audiences\":[\"api://AzureADTokenExchange\"]}"
+APPLY_CLIENT_ID=$(create_identity "github-survrep-infra-apply" "github-production" "repo:${REPO}:environment:production")
+PLAN_CLIENT_ID=$(create_identity "github-survrep-infra-plan" "github-pull-request" "repo:${REPO}:pull_request")
+APPLY_SP=$(az ad sp show --id "$APPLY_CLIENT_ID" --query id -o tsv)
+PLAN_SP=$(az ad sp show --id "$PLAN_CLIENT_ID" --query id -o tsv)
+
+assign() { # <principal object ID> <role> <scope> [extra arguments]
+  az role assignment create --assignee-object-id "$1" --assignee-principal-type ServicePrincipal \
+    --role "$2" --scope "$3" "${@:4}" > /dev/null
+}
 ```
 
-Azure permissions:
+Permissions of the **apply** identity. They are limited to the workload resource group and the state container; none is on the subscription:
 
 ```bash
-SCOPE="/subscriptions/${SUBSCRIPTION_ID}"
-
-# Create and change the resources (OpenTofu creates the resource group).
-az role assignment create --assignee-object-id "$SP_OBJECT_ID" --assignee-principal-type ServicePrincipal \
-  --role Contributor --scope "$SCOPE"
+# Create and change the resources.
+assign "$APPLY_SP" Contributor "$WORKLOAD_SCOPE"
 
 # Assign only the three roles the Function App identity needs:
 # Storage Blob Data Owner, Key Vault Secrets User, Monitoring Metrics Publisher.
 ROLES="b7e6dc6d-f1e8-4753-8033-0f276bb0955b, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb"
 CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${ROLES}}))"
-az role assignment create --assignee-object-id "$SP_OBJECT_ID" --assignee-principal-type ServicePrincipal \
-  --role "Role Based Access Control Administrator" --scope "$SCOPE" \
+assign "$APPLY_SP" "Role Based Access Control Administrator" "$WORKLOAD_SCOPE" \
   --condition "$CONDITION" --condition-version 2.0
 
-# Read and write the state.
-az role assignment create --assignee-object-id "$SP_OBJECT_ID" --assignee-principal-type ServicePrincipal \
-  --role "Storage Blob Data Contributor" \
-  --scope "${SCOPE}/resourceGroups/${STATE_RG}/providers/Microsoft.Storage/storageAccounts/${STATE_SA}"
+# Read and write the state (with lock).
+assign "$APPLY_SP" "Storage Blob Data Contributor" "$STATE_SCOPE"
 ```
 
-Entra ID permission to create the two app registrations. `Application.ReadWrite.OwnedBy` only allows managing applications the identity owns, and OpenTofu makes it the owner:
+The apply identity also needs an Entra ID permission to create the two app registrations. `Application.ReadWrite.OwnedBy` only allows managing applications the identity owns, and OpenTofu makes it the owner:
 
 ```bash
 GRAPH="00000003-0000-0000-c000-000000000000"
 APPLICATION_READWRITE_OWNEDBY="18a4783c-866b-4cc7-a460-3d5e5662c884"
-az ad app permission add --id "$CLIENT_ID" --api "$GRAPH" --api-permissions "${APPLICATION_READWRITE_OWNEDBY}=Role"
-az ad app permission admin-consent --id "$CLIENT_ID"
+az ad app permission add --id "$APPLY_CLIENT_ID" --api "$GRAPH" --api-permissions "${APPLICATION_READWRITE_OWNEDBY}=Role"
+az ad app permission admin-consent --id "$APPLY_CLIENT_ID"
 ```
 
-### 3. GitHub configuration
+Permissions of the **plan** identity. It needs no Microsoft Graph permission, because with `-refresh=false` it doesn't read the app registrations:
 
-In the repository settings:
+```bash
+assign "$PLAN_SP" Reader "$WORKLOAD_SCOPE"
+assign "$PLAN_SP" "Storage Blob Data Reader" "$STATE_SCOPE"
+```
+
+#### Accepted risk: the plan identity can read the state
+
+To plan, the plan identity reads the whole state, including the secrets listed under [Remote state](#2-remote-state). The most relevant one is the Static Web App deployment token: whoever has it can deploy a different frontend. Anyone who can push a branch to this repository could read the state through a modified workflow in a pull request. This is accepted, because those people are trusted maintainers and the LamaPoll key isn't in the state.
+
+**Option to reduce it later:** create the Static Web App with `azapi_resource` instead of `azurerm_static_web_app`. azapi doesn't read the deployment token, so the token stays out of the state. The deployment (#15) then fetches it with `az staticwebapp secrets list`, using the apply identity.
+
+### 4. GitHub configuration
+
+Repository secrets and variables (Settings → Secrets and variables → Actions):
 
 | Kind | Name | Value |
 | --- | --- | --- |
-| Secret | `AZURE_CLIENT_ID` | `$CLIENT_ID` |
-| Secret | `AZURE_TENANT_ID` | tenant ID (`az account show --query tenantId -o tsv`) |
-| Secret | `AZURE_SUBSCRIPTION_ID` | `$SUBSCRIPTION_ID` |
-| Variable | `TFSTATE_RESOURCE_GROUP` | `$STATE_RG` |
-| Variable | `TFSTATE_STORAGE_ACCOUNT` | `$STATE_SA` |
+| Repository secret | `AZURE_PLAN_CLIENT_ID` | `$PLAN_CLIENT_ID` |
+| Repository secret | `AZURE_TENANT_ID` | tenant ID (`az account show --query tenantId -o tsv`) |
+| Repository secret | `AZURE_SUBSCRIPTION_ID` | `$SUBSCRIPTION_ID` |
+| Repository variable | `TFSTATE_RESOURCE_GROUP` | `$STATE_RG` |
+| Repository variable | `TFSTATE_STORAGE_ACCOUNT` | `$STATE_SA` |
 
-Create the environment **`production`**:
+Create the environment **`production`** (Settings → Environments):
 
-- **Deployment branches:** `main` only. Only runs on `main` can then get the token for the `environment:production` subject.
-- **Required reviewers (optional):** add reviewers to approve every apply. No code change is needed.
+- **Deployment branches and tags (required):** choose *Selected branches and tags* and add only `main`. Without this rule, a workflow on any branch could declare `environment: production` and get a token for the apply identity.
+- **Environment secret** `AZURE_CLIENT_ID` = `$APPLY_CLIENT_ID`. Only jobs that run in `production`, and so only on `main`, can read it.
+- **No required reviewers:** changes reach `main` only through reviewed pull requests.
 
-### 4. First apply
+### 5. First apply
 
 Merge the pull request (or run the workflow on `main` with *Run workflow*). The `Apply` job creates everything. Afterwards:
 
@@ -188,10 +235,10 @@ This needs an owner of the application or the role *Application Administrator* /
    ```
 
    `tofu test` mocks the Azure providers. Role assignments to the Function App's identity can't be mocked, so the tests leave them out with `plan_options.target`; the plan in the pull request covers them.
-3. Open a pull request. The workflow runs the same checks and posts the `tofu plan` as a comment. Review the plan like code.
-4. After the merge, the workflow applies the plan on `main` (after approval, if configured for `production`).
+3. Open a pull request. The workflow runs the same checks and posts the `tofu plan` (without refresh, see [identities](#3-identities-for-github-actions-oidc)) as a comment. Review the plan like code.
+4. After the merge, the workflow plans again with refresh and applies on `main`.
 
-To run a plan locally against the real state, log in with `az login` and pass the backend settings from the workflow to `tofu init`. Your account needs the same permissions as the CI identity.
+To run a plan locally against the real state, log in with `az login` and pass the backend settings from the workflow to `tofu init`. Your account needs the same permissions as the plan identity (plan with `-refresh=false`) or the apply identity.
 
 ## Pending
 
