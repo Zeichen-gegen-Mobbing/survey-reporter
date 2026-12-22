@@ -170,7 +170,7 @@ The main state contains no LamaPoll key, but it does contain the Static Web App 
 
 #### Accepted risk: the apply identity can reach the API key
 
-The apply identity has no role on the Key Vault's secrets, but as Contributor on the workload resource group it can reach the LamaPoll API key indirectly, for example by deploying Function App code that reads it. This is inherent to any identity that deploys the app. It is accepted, because only reviewed code on `main` runs as the apply identity (environment `production`, restricted to `main`).
+The apply identity has no role on the Key Vault's secrets, but as Contributor on the workload resource group it can reach the LamaPoll API key indirectly, for example by deploying Function App code that reads it. It could also create another identity in the resource group (e.g. a user-assigned managed identity with a `pull_request` federated credential) and grant it Key Vault Secrets User, which the role assignment condition allows for service principals. This is inherent to any identity that deploys the app. It is accepted, because only reviewed code on `main` runs as the apply identity (environment `production`, restricted to `main`).
 
 **Optional hardening:** an Azure Policy that denies Key Vaults with `enableRbacAuthorization = false` stops anyone with Contributor from switching the vault to access policies and granting themselves access that way.
 
