@@ -173,33 +173,14 @@ run "github_settings" {
   }
 
   # Drift (maintainer's decision, see docs/decisions/0004-infrastructure-access.md):
-  # apply stops when Azure drifted from the state; a manual run can apply anyway.
+  # pull request plans refresh, so drift shows up in the review. No drift stop.
   assert {
-    condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "tofu plan -refresh-only -no-color -out=drift.tfplan")
-    error_message = "The Apply job must check for drift with a refresh-only plan before it applies."
-  }
-
-  # -detailed-exitcode also returns 2 for output-only changes (e.g. the first
-  # apply or a new output), so drift is counted from the plan's resource_drift.
-  assert {
-    condition     = !strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "-detailed-exitcode") && strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "[.resource_drift[]?] | length")
-    error_message = "The drift check must count resource_drift, not rely on the plan's exit code."
-  }
-
-  # app_settings aren't sensitive in the provider schema, so the public log
-  # shows only the drifted resource addresses, not their values (NFR-22/31).
-  assert {
-    condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), ".resource_drift[].address")
-    error_message = "The drift log must list only the drifted resource addresses."
+    condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "run: tofu plan -lock=false -no-color -out=tfplan") && !strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "-refresh=false")
+    error_message = "The pull request plan must refresh, so drift shows up in the review."
   }
 
   assert {
-    condition     = length(regexall("apply_despite_drift:\\s+description: [^\\n]+\\s+type: boolean\\s+default: false", file("${path.module}/../../.github/workflows/infra.yml"))) == 1
-    error_message = "Only a manual run may apply despite drift: workflow_dispatch needs a boolean input apply_despite_drift that defaults to false."
-  }
-
-  assert {
-    condition     = strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "github.event_name == 'workflow_dispatch' && inputs.apply_despite_drift")
-    error_message = "The override must only work for manual runs, never for pushes to main."
+    condition     = !strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "apply_despite_drift") && !strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "-refresh-only")
+    error_message = "The apply job has no drift stop and no override input."
   }
 }
