@@ -78,7 +78,19 @@ mock_provider "azuread" {
   }
 }
 
-mock_provider "github" {}
+mock_provider "github" {
+  mock_data "github_organization" {
+    defaults = {
+      id = "111111111"
+    }
+  }
+
+  mock_data "github_repository" {
+    defaults = {
+      repo_id = 222222222
+    }
+  }
+}
 
 override_resource {
   target = random_string.suffix
