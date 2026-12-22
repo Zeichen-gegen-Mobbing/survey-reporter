@@ -19,8 +19,6 @@ data "github_repository" "this" {
 }
 
 locals {
-  # Must match the environment of the Apply job in ../../.github/workflows/infra.yml.
-  github_environment     = "production"
   github_repository_path = "${var.github_owner}/${var.github_repository}"
   github_subject_prefix  = "repo:${var.github_owner}@${data.github_organization.this.id}/${var.github_repository}@${data.github_repository.this.repo_id}"
   github_oidc_issuer     = "https://token.actions.githubusercontent.com"
