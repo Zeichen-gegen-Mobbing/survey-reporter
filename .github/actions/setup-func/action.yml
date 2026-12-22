@@ -31,10 +31,11 @@ runs:
 
         curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$zip" "$url"
 
+        # Hash from stdin: with a Windows path (backslashes), Git Bash's sha256sum prefixes the hash with "\".
         if command -v sha256sum > /dev/null; then
-          actual=$(sha256sum "$zip" | cut -d ' ' -f 1)
+          actual=$(sha256sum < "$zip" | cut -d ' ' -f 1)
         else
-          actual=$(shasum -a 256 "$zip" | cut -d ' ' -f 1)
+          actual=$(shasum -a 256 < "$zip" | cut -d ' ' -f 1)
         fi
         if [ "$actual" != "$sha256" ]; then
           echo "Checksum mismatch for $url: expected $sha256, got $actual." >&2
