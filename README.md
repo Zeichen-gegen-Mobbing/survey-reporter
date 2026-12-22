@@ -37,7 +37,7 @@ The repository has three parts:
 | `src/SurveyReporter.Api` | HTTP API on Azure Functions | Azure Functions 4.x, isolated worker |
 | `web` | German web UI | React, TypeScript, Vite |
 
-Tests live in `tests/` (.NET, TUnit), `web/src` and `web/scripts` (Vitest) and `web/e2e` (Playwright). Architecture decisions are in [docs/decisions](docs/decisions).
+Tests live in `tests/` (.NET, TUnit), `web/src` and `web/scripts` (Vitest), `web/e2e` (Playwright) and `api-tests/` (Bruno collection for the HTTP API). `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
 
 ### Prerequisites
 
@@ -76,8 +76,16 @@ This starts the API on <http://localhost:7071/api/hello> and the web app on <htt
 ```sh
 dotnet format SurveyReporter.slnx --verify-no-changes   # format check
 dotnet build SurveyReporter.slnx                         # build, analyzer warnings are errors
-dotnet test --solution SurveyReporter.slnx               # unit tests, incl. NFR-11 check
+dotnet test --solution SurveyReporter.slnx               # unit tests, incl. NFR-11 and OpenAPI checks
 ```
+
+API tests with [Bruno](https://www.usebruno.com/) (in the repository root, with the API running, e.g. from `pnpm dev` or `pnpm dev:api`):
+
+```sh
+pnpm test:api        # runs the api-tests/ collection with the local environment
+```
+
+You can also open `api-tests/` in the Bruno app. The `local` environment points to <http://localhost:7071> and holds no secrets. Never add real keys to it; use placeholders like `[API_KEY]`.
 
 Web (in `web/`):
 
@@ -88,7 +96,10 @@ pnpm test            # unit tests (Vitest)
 pnpm build           # type check and production build
 pnpm check:secrets   # NFR-32: no secret references in the build output (run after build)
 pnpm test:e2e        # end-to-end tests in Chromium, Firefox and WebKit
+pnpm test:e2e:edge   # end-to-end test in Microsoft Edge (Edge must be installed)
 ```
+
+`pnpm check:secrets` also fails if the value of the `NFR32_CANARY` environment variable appears in the build output. CI builds with that canary in every variable that could hold the API key.
 
 Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests build the web app and start the API and a preview server themselves. A running API (e.g. from `pnpm dev`) is reused.
 
@@ -96,9 +107,16 @@ Before the first end-to-end run, install the browsers with `pnpm exec playwright
 
 The frontend client is generated from the OpenAPI description (see [ADR 0002](docs/decisions/0002-api-contract.md)):
 
-1. Change the function in `src/SurveyReporter.Api` and `src/SurveyReporter.Api/openapi.json` together. The contract test fails if they don't match.
-2. Run `pnpm generate:api` in `web/` and commit the generated `web/src/api/schema.d.ts`.
+1. Change the function in `src/SurveyReporter.Api`. Declare every response with `[ProducesResponseType]`.
+2. Run `pnpm generate:openapi` in the repository root. It writes `src/SurveyReporter.Api/openapi.json`; a .NET test fails if the file is outdated.
+3. Run `pnpm generate:api` in `web/`. It writes `web/src/api/schema.d.ts`; CI fails if the file is outdated.
+4. Commit all three changes.
 
 ### Continuous integration
 
-GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every pull request and on `main`: format checks, lint, build, unit tests, the API client check, the NFR-11 and NFR-32 checks, and the end-to-end tests in Chromium, Firefox and WebKit (NFR-41).
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every pull request and on `main`:
+
+- `dotnet`: format check, build, unit tests (incl. NFR-11 and the OpenAPI check).
+- `web`: lint, format check, API client check, unit tests, build with an NFR-32 canary and the NFR-32 scan.
+- `api`: Bruno API tests against the Functions host.
+- `e2e`: end-to-end tests in Chromium, Firefox and WebKit on Linux, WebKit on macOS and Edge on Windows (NFR-41).
