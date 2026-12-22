@@ -26,8 +26,30 @@ public static class XmlDocumentation
             return null;
         }
 
-        var text = string.Join(' ', summary.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var text = string.Join(' ', Text(summary).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         return text.Length > 0 ? text : null;
+    }
+
+    /// <summary>
+    /// Plain text of a doc comment element. &lt;see cref&gt; becomes the short member name,
+    /// &lt;see langword&gt; the keyword, &lt;paramref&gt;/&lt;typeparamref&gt; the name, other elements their text.
+    /// </summary>
+    private static string Text(XNode node) => node switch
+    {
+        XText text => text.Value,
+        XElement { Name.LocalName: "see" or "seealso" } see when see.Attribute("cref") is { } cref => ShortName(cref.Value),
+        XElement { Name.LocalName: "see" or "seealso" } see when see.Attribute("langword") is { } langword => langword.Value,
+        XElement { Name.LocalName: "paramref" or "typeparamref" } reference => (string?)reference.Attribute("name") ?? string.Empty,
+        XElement element => string.Concat(element.Nodes().Select(Text)),
+        _ => string.Empty,
+    };
+
+    /// <summary>"T:Namespace.Type.SampleItem" gives "SampleItem", "M:Type.Run(System.String)" gives "Run".</summary>
+    private static string ShortName(string cref)
+    {
+        var name = cref.Split('(')[0];
+        name = name[(name.IndexOf(':', StringComparison.Ordinal) + 1)..];
+        return name[(name.LastIndexOf('.') + 1)..];
     }
 
     /// <summary>Loads an XML documentation file. GenerateDocumentationFile must be on for the documented assembly.</summary>
