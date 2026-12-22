@@ -44,7 +44,7 @@ Names follow the Microsoft Cloud Adoption Framework (CAF) [naming convention](ht
 ### Privacy and logging (NFR-21, NFR-22)
 
 - The Functions host and Application Insights don't collect request or response bodies.
-- The app setting `AzureFunctionsJobHost__logging__logLevel__default=Warning` overrides `host.json`, so only warnings and errors are logged by default.
+- Two app settings make both processes log only warnings and errors by default: `AzureFunctionsJobHost__logging__logLevel__default=Warning` for the Functions host (overrides `host.json`) and `Logging__LogLevel__Default=Warning` for the .NET isolated worker (overrides the app's logging configuration).
 - The application code must never log survey answers. This is checked in code review, not by the infrastructure.
 
 ## One-time bootstrap

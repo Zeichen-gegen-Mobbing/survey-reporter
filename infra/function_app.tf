@@ -70,8 +70,11 @@ resource "azurerm_function_app_flex_consumption" "api" {
     # Telemetry is sent with the managed identity, not the instrumentation key.
     "APPLICATIONINSIGHTS_AUTHENTICATION_STRING" = "Authorization=AAD"
 
-    # Overrides host.json: log only warnings and errors by default (NFR-22).
+    # Log only warnings and errors by default (NFR-22), in both processes:
+    # the Functions host (overrides host.json) and the .NET isolated worker
+    # (overrides the app's logging configuration, e.g. appsettings.json).
     "AzureFunctionsJobHost__logging__logLevel__default" = "Warning"
+    "Logging__LogLevel__Default"                        = "Warning"
   }
 
   https_only                                     = true

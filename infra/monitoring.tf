@@ -1,8 +1,9 @@
 # Monitoring without survey answers (NFR-22): request and response bodies are
-# never collected by the Functions host or Application Insights, the Function
-# log level defaults to Warning (see function_app.tf), client IPs are masked
-# and logs are kept for 30 days only. The application code must not log
-# answers either; that is checked in code review.
+# never collected by the Functions host or Application Insights, the log level
+# of the Functions host and the .NET worker defaults to Warning (see
+# function_app.tf), client IPs are masked and logs are kept for 30 days only.
+# The application code must not log answers either; that is checked in code
+# review.
 
 resource "azurerm_log_analytics_workspace" "this" {
   name                = local.names.log_analytics_workspace
