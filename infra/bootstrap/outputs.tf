@@ -56,3 +56,8 @@ output "plan_client_id" {
   description = "Client ID of the plan identity (GitHub repository secret AZURE_PLAN_CLIENT_ID)."
   value       = azuread_application.plan.client_id
 }
+
+output "github_oidc_subject_prefix" {
+  description = "Immutable OIDC subject prefix the federated credentials trust. Compare it with the owner and repository IDs from GitHub (see ../README.md)."
+  value       = local.github_subject_prefix
+}

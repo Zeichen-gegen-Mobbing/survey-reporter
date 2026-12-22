@@ -24,7 +24,6 @@ data "github_repository" "this" {
 
 locals {
   github_repository_path = "${var.github_owner}/${var.github_repository}"
-  github_subject_prefix  = "repo:${var.github_owner}@${data.github_organization.this.id}/${var.github_repository}@${data.github_repository.this.repo_id}"
   github_oidc_issuer     = "https://token.actions.githubusercontent.com"
   entra_token_audience   = "api://AzureADTokenExchange"
   identity_owners        = [data.azuread_client_config.current.object_id]

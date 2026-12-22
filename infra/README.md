@@ -56,6 +56,7 @@ rm -f terraform.tfstate terraform.tfstate.backup
 ```
 
 If step 3 fails with an authorization error, wait a few minutes for the role assignment and retry.
+After the first run, check the OIDC subject: `tofu output github_oidc_subject_prefix` must be `repo:<owner>@<owner_id>/<repo>@<repo_id>` with the IDs from `gh api orgs/<owner> --jq .id` and `gh api repos/<owner>/<repo> --jq .id`.
 
 ### Later runs
 

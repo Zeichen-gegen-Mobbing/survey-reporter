@@ -25,4 +25,7 @@ locals {
 
   # Must match the environment of the Apply job in ../../.github/workflows/infra.yml.
   github_environment = "production"
+
+  # Immutable OIDC subject prefix (owner and repository IDs, see identities.tf).
+  github_subject_prefix = "repo:${var.github_owner}@${data.github_organization.this.id}/${var.github_repository}@${data.github_repository.this.repo_id}"
 }
