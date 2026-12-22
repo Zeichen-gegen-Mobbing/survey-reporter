@@ -69,7 +69,7 @@ A console tool (`tools/SurveyReporter.OpenApi`) reads the function metadata by r
 How it works:
 
 - **Generate:** `pnpm generate:openapi` writes [`src/SurveyReporter.Api/openapi.json`](../../src/SurveyReporter.Api/openapi.json). The file is committed, embedded in the API and served at `GET /api/openapi.json`.
-- **Check (.NET):** a test fails if the committed file differs from the generated document. Further tests cover the generator and check that all `$ref`s resolve.
+- **Check (.NET):** the file is never edited by hand. When the API changes, `pnpm generate:openapi` rewrites it (see "To change the API" below). A test fails only if the committed file is outdated, i.e. the API was changed without regenerating the file. Further tests cover the generator and check that all `$ref`s resolve.
 - **Frontend:** [openapi-typescript](https://openapi-ts.dev/) generates `web/src/api/schema.d.ts` from the file (`pnpm generate:api`), and [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) is the typed client. The generated file is committed.
 - **Check (web):** CI regenerates the client and fails if the result differs from the committed file.
 
