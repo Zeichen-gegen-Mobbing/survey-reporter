@@ -34,7 +34,7 @@ runs:
       run: |
         for name in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID TFSTATE_RESOURCE_GROUP TFSTATE_STORAGE_ACCOUNT; do
           if [ -z "${!name:-}" ]; then
-            echo "::error::${name} is empty. The bootstrap sets the secrets and variables, see infra/README.md."
+            echo "::error::${name} is empty. The bootstrap sets the secrets and variables, see infra/bootstrap/github.tf."
             exit 1
           fi
         done
