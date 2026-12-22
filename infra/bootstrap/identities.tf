@@ -70,7 +70,12 @@ resource "azuread_application_federated_identity_credential" "plan" {
 
 # The apply identity creates the API and frontend app registrations of the
 # main configuration. Application.ReadWrite.OwnedBy only allows managing
-# applications it owns. Granting it is an admin consent.
+# applications it owns. For an application permission, this app role
+# assignment is the grant itself: it is what "grant admin consent" creates in
+# the portal, so there is no separate consent step. The permission isn't
+# declared on the app registration (required_resource_access), because the
+# identity never requests consent interactively. Creating the assignment needs
+# Privileged Role Administrator (or Global Administrator).
 data "azuread_service_principal" "msgraph" {
   client_id = "00000003-0000-0000-c000-000000000000"
 }
