@@ -1,4 +1,4 @@
-# Naming follows the Microsoft Cloud Adoption Framework (CAF), see infra/README.md.
+# Naming follows the Microsoft Cloud Adoption Framework (CAF), see docs/decisions/0004-infrastructure-access.md.
 # Azure providers are mocked, so the tests need no Azure access.
 # All IDs are synthetic placeholders, never real tenant or subscription IDs.
 
