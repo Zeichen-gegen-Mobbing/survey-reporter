@@ -1,5 +1,6 @@
 # Infrastructure as Code (OpenTofu), see infra/README.md.
-# Pull requests: fmt, validate, lint, test and a plan posted to the pull request.
+# Pull requests: fmt, validate, lint and test of infra/ and infra/bootstrap/, and a plan of infra/
+# posted to the pull request. The bootstrap is never planned or applied by CI.
 # main: apply in the "production" environment, which only the main branch may use.
 
 name: Infrastructure
@@ -36,8 +37,16 @@ env:
 
 jobs:
   check:
-    name: Format, validate, lint and test
+    name: Format, validate, lint and test (${{ matrix.module }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The bootstrap is only checked here. It is planned and applied by hand, never by CI.
+        module: [infra, infra/bootstrap]
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,8 +74,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          tflint --init
-          tflint --format compact
+          tflint --config "${GITHUB_WORKSPACE}/infra/.tflint.hcl" --init
+          tflint --config "${GITHUB_WORKSPACE}/infra/.tflint.hcl" --format compact
 
       - name: tofu test
         run: tofu test
