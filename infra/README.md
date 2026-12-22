@@ -88,7 +88,7 @@ Merge to `main` (or run the workflow with *Run workflow*). Then:
 
 ## Set the LamaPoll API key
 
-The key is never stored in code, state, GitHub or logs (NFR-31).
+The key is never stored in code, state, GitHub or logs (NFR-31). Never put a secret into an app setting directly: app settings are stored in the state and are not marked sensitive, so they can appear in plan output. Use Key Vault references.
 
 1. Assign yourself **Key Vault Secrets Officer** on the Key Vault (`key_vault_name` output).
 2. Portal → Key Vault → *Secrets* → *Generate/Import*: name `lamapoll-api-key`, paste the key. Use the portal, not the CLI, so the key isn't in the shell history.
