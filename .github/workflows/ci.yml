@@ -43,7 +43,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: web
+        working-directory: src/web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -135,7 +135,7 @@ jobs:
             projects: --project=msedge
     defaults:
       run:
-        working-directory: web
+        working-directory: src/web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -164,5 +164,5 @@ jobs:
         if: failure()
         with:
           name: playwright-report-${{ matrix.os }}
-          path: web/playwright-report
+          path: src/web/playwright-report
           retention-days: 7

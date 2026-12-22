@@ -23,7 +23,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'pnpm --dir .. run dev:api',
+      command: 'pnpm --dir ../.. run dev:api',
       url: 'http://localhost:7071/api/hello',
       reuseExistingServer: !isCI,
       timeout: 180_000,
