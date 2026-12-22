@@ -238,7 +238,7 @@ This needs an owner of the application or the role *Application Administrator* /
 3. Open a pull request. The workflow runs the same checks and posts the `tofu plan` (without refresh, see [identities](#3-identities-for-github-actions-oidc)) as a comment. Review the plan like code.
 4. After the merge, the workflow plans again with refresh and applies on `main`.
 
-To run a plan locally against the real state, log in with `az login`, set the environment variables listed in [scripts/init-backend.sh](scripts/init-backend.sh) (with `ARM_USE_OIDC` unset, so the Azure CLI login is used) and run `bash scripts/init-backend.sh`. Your account needs the same permissions as the plan identity (plan with `-refresh=false`) or the apply identity.
+To run a plan locally against the real state, log in with `az login` and run `tofu init` with the `-backend-config` values from [scripts/init-backend.sh](scripts/init-backend.sh), except `use_oidc=true` (that script is meant for CI). Your account needs the same permissions as the plan identity (plan with `-refresh=false`) or the apply identity.
 
 ## Pending
 
