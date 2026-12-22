@@ -163,6 +163,11 @@ run "monitoring_does_not_keep_more_than_needed" {
 
   assert {
     condition     = azurerm_function_app_flex_consumption.api.app_settings["AzureFunctionsJobHost__logging__logLevel__default"] == "Warning"
-    error_message = "Function logs must default to Warning, so that no request details are logged by default (NFR-22)."
+    error_message = "Functions host logs must default to Warning, so that no request details are logged by default (NFR-22)."
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.api.app_settings["Logging__LogLevel__Default"] == "Warning"
+    error_message = "The isolated worker's logs must default to Warning as well (NFR-22)."
   }
 }
