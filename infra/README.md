@@ -118,6 +118,13 @@ tofu test
 
 The tests mock Azure and GitHub. The pull request runs the same checks and posts a `tofu plan` of `infra/`. After the merge, the workflow applies `infra/`; the bootstrap is applied by hand.
 
+### Apply stopped because of drift
+
+The apply job stops if Azure was changed outside OpenTofu (the step *Stop on drift* shows what changed). Then either:
+
+- **keep the change:** add it to the code in a pull request; the next apply finds no drift, or
+- **undo the change:** run the workflow manually on `main` (*Actions* → *Infrastructure* → *Run workflow*) with **Apply even if Azure drifted** checked. The apply overwrites the drift.
+
 ## Pending
 
 - **Hello World deploy and cold start** (#20): after the first deploy, measure the first request after at least 30 minutes idle and document it here.

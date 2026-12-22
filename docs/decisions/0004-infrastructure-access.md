@@ -46,7 +46,8 @@ Constraints:
 | Apply identity | Only the `environment:production` credential. Contributor and RBAC Administrator on the workload resource group, Storage Blob Data Contributor on `tfstate`, Graph `Application.ReadWrite.OwnedBy` (it creates and owns the API and frontend app registrations). | Proposal |
 | RBAC Administrator condition | The apply identity may only add or remove the three roles the Function App identity needs (Storage Blob Data Owner, Key Vault Secrets User, Monitoring Metrics Publisher), only for service principals, and never for itself or the plan identity. Built from Microsoft's [delegation examples](https://learn.microsoft.com/azure/role-based-access-control/delegate-role-assignments-examples). | Proposal |
 | Plan identity | Only the `pull_request` credential. It runs unreviewed pull request code, so it is read-only: a custom role with only `Microsoft.Resources/subscriptions/resourceGroups/read`, and Storage Blob Data Reader on `tfstate`. The built-in Reader role would allow `*/read`, including log and telemetry queries. | Proposal |
-| Plan without refresh | The pull request plan runs with `-refresh=false`: a refresh lists app settings and keys, which the plan identity may not do. Drift only shows up in the apply job's plan. | Proposal |
+| Plan without refresh | The pull request plan runs with `-refresh=false`: a refresh lists app settings and keys, which the plan identity may not do. Drift therefore doesn't show up in pull requests. | Proposal |
+| Drift | Before applying, the apply job checks for drift (`tofu plan -refresh-only -detailed-exitcode`). If Azure drifted from the state, it stops without applying and shows the drift. A manual run with `apply_despite_drift` applies anyway and overwrites the drift; pushes to `main` always stop. | Maintainer |
 | `production` environment | Only `main` may use it (custom branch policy), admins can't bypass it, no required reviewers: changes reach `main` only through reviewed pull requests. The apply identity's client ID is an environment secret. | Maintainer |
 | CODEOWNERS | None. | Maintainer |
 
@@ -73,10 +74,6 @@ The main state contains no LamaPoll key, but it does contain the Static Web App 
 The apply identity has no role on the Key Vault's secrets, but as Contributor on the workload resource group it can reach the LamaPoll API key indirectly, for example by deploying Function App code that reads it. It could also create another identity in the resource group (e.g. a user-assigned managed identity with a `pull_request` federated credential) and grant it Key Vault Secrets User, which the role assignment condition allows for service principals. This is inherent to any identity that deploys the app. Only reviewed code on `main` runs as the apply identity (environment `production`, restricted to `main`).
 
 **Optional hardening:** an Azure Policy that denies Key Vaults with `enableRbacAuthorization = false` stops anyone with Contributor from switching the vault to access policies and granting themselves access that way.
-
-### Drift is overwritten without a separate review
-
-Because the pull request plan doesn't refresh, changes made outside OpenTofu (drift) only show up in the apply job on `main`, which applies them back without another approval.
 
 ## Consequences
 
