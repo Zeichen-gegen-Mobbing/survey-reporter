@@ -7,7 +7,8 @@ namespace SurveyReporter.Api;
 
 public static class HelloFunction
 {
-    // Authentication is added later (NFR-34); the skeleton endpoint returns no data worth protecting.
+    // Anonymous for the skeleton only: it returns no data worth protecting.
+    // Sign-in with the work account and access restriction (NFR-34) follow in issue #2.
     [Function("Hello")]
     public static IActionResult Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "hello")] HttpRequest request) =>
