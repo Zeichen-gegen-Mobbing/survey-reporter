@@ -33,7 +33,7 @@ export function findSecretReferences(
 
 export function scanDirectory(dir: string): Finding[] {
   if (!existsSync(dir)) {
-    throw new Error(` does not exist. Run the build first.`);
+    throw new Error(`${dir} does not exist. Run the build first.`);
   }
 
   const files = readdirSync(dir, { recursive: true, withFileTypes: true })
