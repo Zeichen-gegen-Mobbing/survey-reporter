@@ -157,12 +157,15 @@ public class HostingIndependenceTests
             .Where(IsHosting)
             .ToList();
 
-    /// <summary>Package and framework names as they are; project and MSBuild file paths reduced to the file name.</summary>
+    /// <summary>
+    /// Package and framework names as they are; project and MSBuild file paths reduced to the file name.
+    /// MSBuild paths use backslashes, which are not path separators on Linux and macOS.
+    /// </summary>
     private static string ReferenceName(string value) =>
         value.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)
         || value.EndsWith(".props", StringComparison.OrdinalIgnoreCase)
         || value.EndsWith(".targets", StringComparison.OrdinalIgnoreCase)
-            ? Path.GetFileNameWithoutExtension(value)
+            ? Path.GetFileNameWithoutExtension(value.Replace('\\', '/'))
             : value;
 
     /// <summary>
