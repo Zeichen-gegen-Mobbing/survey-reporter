@@ -13,7 +13,9 @@ resource "azurerm_log_analytics_workspace" "this" {
   retention_in_days   = 30
   # Caps ingestion (about 3 GB per month), so a logging bug can't cause costs (NFR-51).
   daily_quota_gb = 0.1
-  tags           = local.tags
+  # Only Entra ID access: the shared keys in the state can't be used (NFR-34).
+  local_authentication_enabled = false
+  tags                         = local.tags
 }
 
 resource "azurerm_application_insights" "this" {

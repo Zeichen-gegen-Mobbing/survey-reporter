@@ -96,7 +96,7 @@ STATE_SCOPE="${SUBSCRIPTION}/resourceGroups/${STATE_RG}/providers/Microsoft.Stor
 The state contains no LamaPoll key. It does contain other secrets:
 
 - the Static Web App deployment token
-- the Log Analytics shared keys
+- the Log Analytics shared keys (unusable, because local authentication is disabled)
 - the keys of the function storage account (unusable, because shared keys are disabled)
 
 Both CI identities can read the state, see [accepted risk](#accepted-risk-the-plan-identity-can-read-the-state).
