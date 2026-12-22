@@ -97,6 +97,7 @@ public class HostingIndependenceTests
     [Arguments("Amazon.Lambda.Core")]
     [Arguments("Google.Cloud.Functions.Framework")]
     [Arguments("SurveyReporter.Api")]
+    [Arguments("SurveyReporter.OpenApi")]
     public async Task HostingNamesAreDetected(string name)
     {
         await Assert.That(IsHosting(name)).IsTrue();
@@ -109,6 +110,29 @@ public class HostingIndependenceTests
     public async Task OtherNamesAreNotHosting(string name)
     {
         await Assert.That(IsHosting(name)).IsFalse();
+    }
+
+    // Synthetic MSBuild snippets: every way a project or Directory.* file can pull in hosting code.
+    [Test]
+    [Arguments("<Project><ItemGroup><PackageReference Include=\"Azure.Identity\" /></ItemGroup></Project>")]
+    [Arguments("<Project><ItemGroup><FrameworkReference Include=\"Microsoft.AspNetCore.App\" /></ItemGroup></Project>")]
+    [Arguments("<Project><ItemGroup><GlobalPackageReference Include=\"Microsoft.ApplicationInsights\" /></ItemGroup></Project>")]
+    [Arguments("<Project><ItemGroup><ProjectReference Include=\"..\\..\\tools\\SurveyReporter.OpenApi\\SurveyReporter.OpenApi.csproj\" /></ItemGroup></Project>")]
+    [Arguments("<Project><Sdk Name=\"Microsoft.Azure.Functions.Worker.Sdk\" Version=\"2.1.0\" /></Project>")]
+    [Arguments("<Project Sdk=\"Microsoft.Azure.Functions.Worker.Sdk\" />")]
+    [Arguments("<Project><Import Project=\"Sdk.targets\" Sdk=\"Microsoft.Azure.Functions.Worker.Sdk\" /></Project>")]
+    public async Task HostingReferencesInMsBuildAreDetected(string msbuild)
+    {
+        await Assert.That(HostingReferencesIn(XDocument.Parse(msbuild))).IsNotEmpty();
+    }
+
+    [Test]
+    [Arguments("<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><PackageReference Include=\"System.Text.Json\" /></ItemGroup></Project>")]
+    [Arguments("<Project><ItemGroup><PackageVersion Include=\"Azure.Identity\" Version=\"1.0.0\" /></ItemGroup></Project>")]
+    public async Task OtherMsBuildContentIsNotHosting(string msbuild)
+    {
+        // Central package versions (PackageVersion) only set versions; they don't reference anything.
+        await Assert.That(HostingReferencesIn(XDocument.Parse(msbuild))).IsEmpty();
     }
 
     private static bool IsHosting(string name) =>
