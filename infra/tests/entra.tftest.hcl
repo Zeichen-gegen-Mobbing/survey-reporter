@@ -90,10 +90,6 @@ mock_provider "azuread" {
   }
 }
 
-variables {
-  static_web_app_location = "westeurope"
-}
-
 run "api_exposes_scope_and_social_visionary_role" {
   command = plan
 

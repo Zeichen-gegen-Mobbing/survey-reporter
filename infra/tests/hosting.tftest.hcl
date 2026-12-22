@@ -90,10 +90,6 @@ mock_provider "azuread" {
   }
 }
 
-variables {
-  static_web_app_location = "westeurope"
-}
-
 run "all_resources_in_eu_region" {
   command = plan
 

@@ -97,10 +97,6 @@ override_resource {
   }
 }
 
-variables {
-  static_web_app_location = "westeurope"
-}
-
 run "default_names_follow_caf" {
   command = plan
 
@@ -182,6 +178,16 @@ run "rejects_unsupported_static_web_app_location" {
 
   variables {
     static_web_app_location = "germanywestcentral"
+  }
+
+  expect_failures = [var.static_web_app_location]
+}
+
+run "rejects_static_web_app_location_outside_eu" {
+  command = plan
+
+  variables {
+    static_web_app_location = "centralus"
   }
 
   expect_failures = [var.static_web_app_location]

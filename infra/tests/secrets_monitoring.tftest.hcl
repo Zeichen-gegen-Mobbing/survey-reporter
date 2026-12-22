@@ -97,10 +97,6 @@ override_resource {
   }
 }
 
-variables {
-  static_web_app_location = "westeurope"
-}
-
 run "key_vault_uses_rbac_and_purge_protection" {
   command = plan
 
