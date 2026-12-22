@@ -2,7 +2,7 @@
 // Scans the frontend build output for references to the API key or other secrets.
 // It can't detect the key value itself (LamaPoll keys have no known pattern); the
 // main protection is that the frontend never receives the key.
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,6 +32,10 @@ export function findSecretReferences(
 }
 
 export function scanDirectory(dir: string): Finding[] {
+  if (!existsSync(dir)) {
+    throw new Error(` does not exist. Run the build first.`);
+  }
+
   const files = readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name));
