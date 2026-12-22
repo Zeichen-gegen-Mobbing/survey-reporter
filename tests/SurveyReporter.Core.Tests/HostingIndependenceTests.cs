@@ -152,6 +152,7 @@ public class HostingIndependenceTests
             .Where(element => _referenceElements.Contains(element.Name.LocalName))
             .SelectMany(element => _referenceAttributes.Select(attribute => (string?)element.Attribute(attribute)))
             .OfType<string>()
+            .SelectMany(value => value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .Select(ReferenceName)
             .Where(IsHosting)
             .ToList();
