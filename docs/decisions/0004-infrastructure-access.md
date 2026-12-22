@@ -24,7 +24,7 @@ Constraints:
 
 | Topic | Choice | Source |
 | --- | --- | --- |
-| Region | `germanywestcentral` for everything except the Static Web App. Only EU regions are accepted. | Maintainer |
+| Region | `germanywestcentral` for everything except the Static Web App. Only EU regions are accepted: the `location` variables of both configurations validate it, and every resource uses `var.location` (there is no separate check of the resource group's location). | Maintainer |
 | Static Web App | `westeurope`: it is the only EU region that offers Static Web Apps. The static files are distributed globally; no survey data passes through the Static Web App, because the browser calls the Function App directly. | Maintainer |
 | Names | Cloud Adoption Framework: `<abbreviation>-<workload>-<environment>-<region>[-<suffix>]`, e.g. `rg-survrep-prd-gwc`. CAF has no region abbreviations, so they are defined in `infra/locals.tf`. Globally unique names get a random 4-character suffix. | Maintainer |
 | Subscription and tenant | Come from the environment (CI secrets, Azure CLI), never from the code. | Maintainer |
