@@ -46,6 +46,7 @@ Names follow the Microsoft Cloud Adoption Framework (CAF) [naming convention](ht
 - The Functions host and Application Insights don't collect request or response bodies.
 - Two app settings make both processes log only warnings and errors by default: `AzureFunctionsJobHost__logging__logLevel__default=Warning` for the Functions host (overrides `host.json`) and `Logging__LogLevel__Default=Warning` for the .NET isolated worker (overrides the app's logging configuration).
 - The application code must never log survey answers. This is checked in code review, not by the infrastructure.
+- Application Insights dependency telemetry records the full URL of every outgoing HTTP call. The LamaPoll client must therefore send the API key in a header, never in the query string, or filter or disable dependency telemetry for the LamaPoll host (NFR-22, NFR-31).
 
 ## One-time bootstrap
 
