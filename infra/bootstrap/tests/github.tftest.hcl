@@ -113,6 +113,11 @@ run "production_environment_is_limited_to_main" {
   }
 
   assert {
+    condition     = github_repository_environment.production.can_admins_bypass == false
+    error_message = "Admins must not bypass the production branch policy."
+  }
+
+  assert {
     condition     = length(github_repository_environment.production.reviewers) == 0
     error_message = "production has no required reviewers: changes reach main only through reviewed pull requests."
   }
