@@ -8,14 +8,14 @@ namespace SurveyReporter.OpenApi;
 /// Reads the XML documentation (/// comments) that the compiler writes next to an assembly
 /// (GenerateDocumentationFile in Directory.Build.props).
 /// </summary>
-internal static class XmlDocumentation
+public static class XmlDocumentation
 {
     private static readonly ConcurrentDictionary<Assembly, XDocument?> _documents = new();
 
     /// <summary>The &lt;summary&gt; of a method as one line, or null if it has none.</summary>
     public static string? Summary(MethodInfo method)
     {
-        var document = _documents.GetOrAdd(method.Module.Assembly, Load);
+        var document = _documents.GetOrAdd(method.Module.Assembly, assembly => Load(Path.ChangeExtension(assembly.Location, ".xml")));
         var id = MemberId(method);
         var summary = document?.Root?.Element("members")?
             .Elements("member")
@@ -30,9 +30,9 @@ internal static class XmlDocumentation
         return text.Length > 0 ? text : null;
     }
 
-    private static XDocument? Load(Assembly assembly)
+    /// <summary>Loads an XML documentation file.</summary>
+    public static XDocument? Load(string path)
     {
-        var path = Path.ChangeExtension(assembly.Location, ".xml");
         return File.Exists(path) ? XDocument.Load(path) : null;
     }
 
