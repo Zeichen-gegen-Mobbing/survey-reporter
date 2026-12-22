@@ -18,6 +18,11 @@ on:
       - ".github/workflows/infra.yml"
       - ".github/actions/tofu-init-backend/**"
   workflow_dispatch:
+    inputs:
+      apply_despite_drift:
+        description: Apply even if Azure drifted from the state. This overwrites the drift.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -205,6 +210,36 @@ jobs:
         with:
           resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
           storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+
+      # Drift (changes made outside OpenTofu) isn't visible in the pull request
+      # plan, which runs without refresh. So the apply stops if Azure drifted
+      # from the state, instead of silently overwriting it. A manual run with
+      # apply_despite_drift applies anyway. See docs/decisions/0004-infrastructure-access.md.
+      - name: Stop on drift
+        env:
+          APPLY_DESPITE_DRIFT: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_despite_drift }}
+        run: |
+          set +e
+          tofu plan -refresh-only -detailed-exitcode -no-color
+          code=$?
+          set -e
+          case "${code}" in
+            0)
+              echo "No drift."
+              ;;
+            2)
+              if [ "${APPLY_DESPITE_DRIFT}" = "true" ]; then
+                echo "::warning::Azure drifted from the state (see the plan above). Applying anyway, because this manual run set apply_despite_drift."
+              else
+                echo "::error::Azure drifted from the state (see the plan above). Nothing was applied. Either bring the change into the code with a pull request, or run this workflow manually with apply_despite_drift to overwrite the drift. See infra/README.md."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::The drift check failed (exit code ${code})."
+              exit "${code}"
+              ;;
+          esac
 
       - name: tofu plan
         run: tofu plan -no-color -out=tfplan
