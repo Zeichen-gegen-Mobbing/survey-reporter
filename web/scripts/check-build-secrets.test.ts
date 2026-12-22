@@ -80,6 +80,8 @@ describe('scanDirectory', () => {
   it('fails with a hint if the directory does not exist', () => {
     dir = join(mkdtempSync(join(tmpdir(), 'build-')), 'dist');
 
-    expect(() => scanDirectory(dir)).toThrow(/Run the build first/);
+    expect(() => scanDirectory(dir)).toThrow(
+      /dist does not exist. Run the build first/,
+    );
   });
 });
