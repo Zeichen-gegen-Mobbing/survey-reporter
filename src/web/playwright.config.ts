@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const isCI = !!process.env.CI;
 
 // End-to-end tests run against the e2e build (vite build --mode e2e, served by vite preview),
-// the local API and the local mock token issuer instead of Entra ID (NFR-41, decision 0005).
+// the local API and the local mock token issuer instead of Entra ID (NFR-41, decision 0006).
 // The preview server uses a generated certificate, so HTTPS errors are ignored, only in these tests.
 export default defineConfig({
   testDir: './e2e',

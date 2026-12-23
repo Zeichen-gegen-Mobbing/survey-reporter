@@ -1,7 +1,7 @@
 // Local OpenID Connect issuer for development and tests only, never deployed.
 // It stands in for Entra ID, so local runs, API tests (Bruno) and end-to-end tests (Playwright) need no
 // tenant access. The API validates its tokens with the same code as Entra ID tokens; only the configuration
-// differs (see src/SurveyReporter.Api/local.settings.sample.json and docs/decisions/0005-sign-in-and-testing.md).
+// differs (see src/SurveyReporter.Api/local.settings.sample.json and docs/decisions/0006-sign-in-and-testing.md).
 //
 // - Listens on 127.0.0.1 only. Its signing key is a throwaway key, generated on the first start and kept in the
 //   system temp folder (outside the repository), so a running API keeps trusting it after a restart of the mock.

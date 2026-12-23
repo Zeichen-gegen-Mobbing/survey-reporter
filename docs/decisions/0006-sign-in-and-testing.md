@@ -1,4 +1,4 @@
-# 0005: Sign-in, token validation and how to test them without Entra ID
+# 0006: Sign-in, token validation and how to test them without Entra ID
 
 - **Status:** proposed
 - **Date:** 2026-12-24

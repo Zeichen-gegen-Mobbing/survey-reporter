@@ -95,7 +95,7 @@ jobs:
       - uses: ./.github/actions/setup-func
       - name: Check Azure Functions Core Tools
         run: func --version
-      # Local mock token issuer instead of Entra ID (scripts/mock-issuer.mjs, decision 0005).
+      # Local mock token issuer instead of Entra ID (scripts/mock-issuer.mjs, decision 0006).
       - name: Start the mock issuer and the API
         run: |
           pnpm run dev:issuer > issuer.log 2>&1 &
