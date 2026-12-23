@@ -134,12 +134,12 @@ The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) deploys
 1. **Read infrastructure outputs** (`production` environment, apply identity): only `tofu init` and `tofu output`; passes the names and URLs on.
 2. **Build app** (no Azure access): `dotnet publish` of the API, and the frontend built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). `pnpm run check:secrets` scans the bundle (NFR-32). Both are uploaded as artifacts (kept 1 day).
 3. **Deploy** (`production` environment, apply identity): downloads the artifacts, publishes the API with `az functionapp deployment source config-zip`, and uploads the frontend. The Static Web App deployment token is fetched with `az staticwebapp secrets list` during the run and never stored in GitHub.
+4. **Smoke tests** (in the deploy job): `GET /api/hello` must answer and return `Access-Control-Allow-Origin` with the Static Web App URL. The Static Web App must answer and serve this run's bundle, which contains `<function_app_url>/api`.
 
 Expected, but not verified until the first deploy has run:
 
 - With basic publishing auth disabled, config-zip falls back to Microsoft Entra ID authentication ([Disable basic authentication](https://learn.microsoft.com/azure/app-service/configure-basic-auth-disable), Azure CLI 2.48.1 or later).
 - The apply identity's Contributor role covers the deploy and `az staticwebapp secrets list`: [Contributor](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/privileged#contributor) allows all control-plane actions (`*`) except authorization, blueprint, gallery sharing, Purview consents, deployment stack deny settings and subscription cancel or enable. Microsoft names Website Contributor on the Function App for OIDC deploys ([GitHub Actions for Azure Functions](https://learn.microsoft.com/azure/azure-functions/functions-how-to-github-actions)).
-4. **Smoke tests** (in the deploy job): `GET /api/hello` must answer and return `Access-Control-Allow-Origin` with the Static Web App URL. The Static Web App must answer and serve this run's bundle, which contains `<function_app_url>/api`.
 
 To deploy without a change, run the workflow with *Run workflow*. It applies and deploys everything.
 
