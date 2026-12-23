@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm --dir ../.. run dev:api',
-      url: 'http://localhost:7071/api/hello',
+      url: 'http://localhost:7071/api/health',
       reuseExistingServer: !isCI,
       timeout: 180_000,
     },

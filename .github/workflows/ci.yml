@@ -99,7 +99,7 @@ jobs:
         run: |
           pnpm run dev:api > api.log 2>&1 &
           for attempt in $(seq 1 90); do
-            curl --silent --fail http://localhost:7071/api/hello > /dev/null && exit 0
+            curl --silent --fail http://localhost:7071/api/health > /dev/null && exit 0
             sleep 2
           done
           echo "The API did not start." >&2

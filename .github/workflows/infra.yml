@@ -395,23 +395,23 @@ jobs:
           skip_app_build: true
           skip_api_build: true
 
-      # Smoke test: the API answers and allows the Static Web App origin (CORS).
-      # /api/hello is anonymous until #2 (NFR-34). Once sign-in comes, this check must
-      # send a token or accept 401 (without curl --fail).
-      - name: Check the API and CORS
+      # Smoke test: the anonymous health endpoint answers 200 only if the API can read the
+      # LamaPoll API key (Key Vault reference), and the API allows the Static Web App origin (CORS).
+      # The endpoint returns no body, so nothing about the key reaches the log.
+      - name: Check the API, the API key and CORS
         run: |
           for attempt in $(seq 1 10); do
             if headers=$(curl --silent --show-error --fail --max-time 20 --output /dev/null --dump-header - \
-              --header "Origin: ${STATIC_WEB_APP_URL}" "${FUNCTION_APP_URL}/api/hello"); then
+              --header "Origin: ${STATIC_WEB_APP_URL}" "${FUNCTION_APP_URL}/api/health"); then
               if grep -qixF "access-control-allow-origin: ${STATIC_WEB_APP_URL}" <<< "${headers//$'\r'/}"; then
-                echo "The API answers and allows ${STATIC_WEB_APP_URL}."
+                echo "The API answers, can read the API key and allows ${STATIC_WEB_APP_URL}."
                 exit 0
               fi
               echo "The API answers, but CORS doesn't allow ${STATIC_WEB_APP_URL} yet."
             fi
             if [ "${attempt}" -lt 10 ]; then sleep 15; fi
           done
-          echo "::error::The API did not answer with CORS for ${STATIC_WEB_APP_URL}."
+          echo "::error::/api/health did not answer 200 with CORS for ${STATIC_WEB_APP_URL}. A 500 means the API can't read the LamaPoll API key (see infra/README.md)."
           exit 1
 
       # Smoke test: the Static Web App answers.
