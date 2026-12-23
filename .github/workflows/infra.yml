@@ -444,8 +444,9 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # API: Flex Consumption package deployment. Basic publishing auth is disabled,
-      # so the Azure CLI uses the Entra ID token of the login above.
+      # API: Flex Consumption package deployment. Basic publishing auth is disabled; per
+      # https://learn.microsoft.com/azure/app-service/configure-basic-auth-disable, config-zip
+      # then falls back to Microsoft Entra ID (Azure CLI 2.48.1+). Not verified until the first deploy.
       - name: Deploy the API
         run: |
           az functionapp deployment source config-zip \
