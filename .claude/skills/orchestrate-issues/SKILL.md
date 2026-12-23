@@ -85,4 +85,4 @@ Remove the worktree (`git worktree remove <path>`, then delete the branch) and s
 - An agent set a decision record to `accepted` that the maintainer had never seen.
 - READMEs and docs listed unverified steps and design reasons. Keep READMEs short; reasons belong in decision records.
 - Wrong assumptions about tooling: the repository uses **SHA-256 object IDs**, and tools that expect 40-character hashes (e.g. SourceLink) fail. Check before you claim a limitation.
-- Maintainer conventions from reviews: least privilege, no CODEOWNERS, OpenTofu resources named `this` unless there are several, locals used by several files go into `locals.tf`, names inlined instead of in locals, environment abbreviation `prd`.
+- The maintainer's conventions from reviews are collected in AGENTS.md under "Conventions". Add new ones there, so implementers and reviewers see them too.

@@ -34,3 +34,10 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 - Keep business logic separate from hosting-specific code (NFR-11).
 - **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`).
 - The UI is in German. Code, comments and docs are in English.
+
+## Conventions
+
+The maintainer asked for these in reviews:
+
+- Least privilege for every identity and permission. No CODEOWNERS file.
+- OpenTofu: name a resource `this` unless there are several of the same type. Put locals that several files use into `locals.tf`. Write resource names inline instead of in locals. The production environment is abbreviated `prd`.
