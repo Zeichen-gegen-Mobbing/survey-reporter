@@ -1,6 +1,6 @@
 # 0004: Infrastructure setup and CI access
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Issue:** #21
 
@@ -18,7 +18,7 @@ Constraints:
 
 ## Decision
 
-"Maintainer" marks choices the maintainer made in #21 or in the review of #23. The rest are proposals of this ADR.
+"Maintainer" marks choices the maintainer made in #21 or in the review of #23. "Proposal" marks choices first proposed by this ADR; the maintainer accepted them with it.
 
 ### Regions and names
 
