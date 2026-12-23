@@ -211,9 +211,10 @@ Proposal (not decided): **option B**, a standing `stg` environment, with
 - a production API that accepts only tokens issued to the production frontend (`azp` check, recommended for #2, not decided), and staging testers without a production role assignment;
 - no production LamaPoll key in staging (option (a) or (b) above, the maintainer's choice);
 - a reset of the staging deployment token outside pull request workflows; how and how often is left to open question 17;
+- a way to find and remove resources and role assignments outside the staging state, left to open question 14;
 - option C on the staging Static Web App later, if parallel frontend reviews are needed.
 
-Reasons: fixed resources and app registrations, no tenant-wide Graph write right for code from pull requests, no cleanup of abandoned environments, and the smallest change to the bootstrap and `infra.yml`. The cost is that only one pull request can be deployed at a time.
+Reasons: fixed resources and app registrations, no tenant-wide Graph write right for code from pull requests, no cleanup of abandoned environments, and a smaller change to the bootstrap and `infra.yml` than option A. The costs are that only one pull request can be deployed at a time, and that the hardening above (allow-list conditions, Key Vault protection, token reset) adds bootstrap and maintenance work.
 
 ## Not verified
 
