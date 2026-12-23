@@ -104,7 +104,7 @@ The apply identity has no role on the Key Vault's secrets, but as Contributor on
 
 ### App deployment risks (proposed addition)
 
-These belong to the proposed "App deployment" addition above and are accepted by the maintainer once the addition is accepted.
+These belong to the proposed "App deployment" addition above. The maintainer accepted them in the review of #21; they become part of this ADR when the addition is accepted.
 
 - **Admin bypass merge:** repository admins can merge a pull request with failing required CI checks (bypass via pull request). Such a merge still deploys, without the checks, including the NFR-32 secret scan.
 - **No up-to-date requirement:** strict is off, so branches don't need to be up to date before merging. The merged result on `main` isn't checked again before the deploy.
