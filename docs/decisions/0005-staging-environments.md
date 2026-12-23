@@ -80,7 +80,7 @@ CI creates a full environment for each pull request (Function App with plan and 
 - **Key Vault:** a vault per pull request leaves soft-deleted vaults behind (names reserved for up to 90 days) and conflicts with `prevent_destroy`. A shared staging vault, created once, avoids this.
 - **Entra ID:** a new API and frontend app registration per pull request. The staging identity needs `Application.ReadWrite.OwnedBy`, a tenant-wide right to create app registrations, while running unreviewed code. With Entra ID Free, test users must be assigned to each new API enterprise application one by one (NFR-34), or the identity would need a permission to assign them (not researched).
 - **State:** one state key per pull request (e.g. `pr-<n>.tfstate`) in a staging container.
-- **Cleanup:** a job on `pull_request: closed` runs `tofu destroy`. A failed or skipped destroy leaves resources behind, so a scheduled sweep that compares open pull requests with state keys is also needed.
+- **Cleanup:** a job on `pull_request: closed` runs `tofu destroy`. A failed or skipped destroy leaves resources behind, so a scheduled sweep that compares open pull requests with state keys is also needed. `tofu destroy` removes only what is in the state; resources and role assignments that pull request code created directly need a sweep of the staging resource group as well.
 - **Duration:** every new pull request waits for a full apply (Function App, Key Vault references, app registrations).
 - **Cost:** idle environments scale to zero; storage, Key Vault and log ingestion are billed per use. Exact prices were not verified (the pricing pages showed no figures). The number of environments isn't bounded except by the Static Web App quota. Each environment has its own Log Analytics workspace with its own daily cap of 0.1 GB (`infra/monitoring.tf`), so the worst-case ingestion cost grows with every open pull request.
 
@@ -93,7 +93,7 @@ A second, permanent environment (`stg`) that is a copy of production. A pull req
 - **Entra ID:** fixed staging app registrations with one redirect URI. They can be created by the `stg` configuration itself (staging identity needs `Application.ReadWrite.OwnedBy`) or once outside CI, so the staging identity needs no Graph write permission (the main configuration would then have to skip `entra.tf` for `stg`).
 - **State:** one key in a separate `tfstate-stg` container.
 - **Cleanup:** nothing to destroy. After a pull request closes, `stg` may keep its code until the next deployment; optionally, merges to `main` redeploy `main` to `stg`.
-- **Drift:** experiments in `stg` (e.g. a pull request that is closed unmerged) stay applied until the next deployment. The next `stg` plan shows and reverts them.
+- **Drift:** experiments in `stg` (e.g. a pull request that is closed unmerged) stay applied until the next deployment. The next `stg` plan shows and reverts them, but only for resources in the staging state. Resources and role assignments that pull request code creates directly (Azure CLI, REST) aren't in the state and survive every later deployment. They need a separate inventory or sweep of the staging resource group and its role assignments (also in option A).
 - **Cost:** about the same as production while idle (scale to zero, per-use storage and Key Vault). The free Functions grant is shared with production. `stg` gets its own Log Analytics workspace with its own 0.1 GB daily cap (`infra/monitoring.tf`), so the worst-case ingestion cost doubles.
 
 ### C: Static Web App preview environments
@@ -231,3 +231,4 @@ Reasons: fixed resources and app registrations, no tenant-wide Graph write right
 11. Production RBAC condition: extend the deny-list with the staging identity, or switch to an allow-list for the production Function App's principal?
 12. Staging RBAC condition: an allow-list for the staging Function App's principal (the identity of a resource the staging configuration itself creates), or the same deny-list pattern as production?
 13. Restrict consent for the staging frontend by turning on "Assignment required" on its enterprise application, by disabling user consent tenant-wide, or both? How is user consent configured in the tenant today?
+14. How should resources and role assignments outside the staging state be found and removed: a scheduled sweep by CI (which identity?) or a manual review?
