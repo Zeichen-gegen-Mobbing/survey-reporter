@@ -69,7 +69,7 @@ Constraints:
 | Trigger | On pushes to `main`: after a successful apply, or without an apply when only app code changed. | Maintainer |
 | Function App | Published with `az functionapp deployment source config-zip`; basic publishing auth stays disabled. Per [Disable basic authentication](https://learn.microsoft.com/azure/app-service/configure-basic-auth-disable), config-zip then falls back to Microsoft Entra ID (Azure CLI 2.48.1 or later). Not verified until the first deploy. | Proposal |
 | Static Web App token | The deployment token is fetched with `az staticwebapp secrets list` during each run and never stored as a GitHub secret. | Proposal |
-| Static Web App deploy image | The `Azure/static-web-apps-deploy` action runs the image `mcr.microsoft.com/appsvc/staticappsclient:stable`, a moving tag that the action's SHA pin doesn't pin. Accepted. Consequence: the container runs in the deploy job, which has `id-token: write` and a logged-in Azure CLI, so a changed image could request tokens for the apply identity. | Maintainer |
+| Static Web App deploy image | The `Azure/static-web-apps-deploy` action runs the image `mcr.microsoft.com/appsvc/staticappsclient:stable`, a moving tag that the action's SHA pin doesn't pin. Accepted. Accepted risk: the container runs in the deploy job, which has `id-token: write`. A changed image could request an OIDC token for the apply identity and, with its Contributor role, publish code to the Function App, which can read the LamaPoll API key: an indirect path to the API key. | Maintainer |
 
 ## Accepted risks
 
