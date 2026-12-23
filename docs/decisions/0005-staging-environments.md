@@ -159,7 +159,7 @@ The staging Function App runs unreviewed code with its own managed identity. Wha
 | --- | --- | --- | --- |
 | NFR-21/22 survey data | Synthetic data only; same log settings as production | Same | Same as B |
 | NFR-23 EU | Same regions as production | Same | Previews served from `westeurope` |
-| NFR-31/32/33 key | Separate (read-only) key or none; never production | Same | Same as B |
+| NFR-31/32/33 key | Separate (read-only) key or none; never production. The NFR-32 build-output check runs on staging builds, but the pull request can change the check, so it is only meaningful after a reviewer approved the run | Same | Same as B |
 | NFR-34 access | New registrations and assignments per pull request. Enforcement in staging depends on the pull request's code. Risk of production or other tokens in a staging frontend; mitigations: `azp` check, testers without production roles, optional admin-only scope, restricted user consent | Fixed staging registrations. Same dependency on the pull request's code, same token risk and mitigations | Extra redirect URIs or fixed slots. Same dependency, same token risk and mitigations, for every preview |
 | NFR-51 cost | Scales to zero; number of environments grows with open pull requests; max 10 Free SWAs per subscription; one log workspace and daily cap per open pull request | One more set of idle resources; worst-case log ingestion doubles | No extra cost |
 
@@ -169,7 +169,7 @@ The staging Function App runs unreviewed code with its own managed identity. Wha
 | --- | --- | --- | --- |
 | Bootstrap | Staging resource group, `tfstate-stg`, staging identity with `Application.ReadWrite.OwnedBy`, roles, GitHub environment `staging`, shared staging Key Vault; fix the state resource group name collision | Same, without per-pull-request Graph rights if the staging registrations are created outside CI | None |
 | Main configuration | Per-pull-request naming, environment without `prevent_destroy` on the vault (shared vault outside), Key Vault lookup instead of creation | `environment = "stg"` works mostly as is; Key Vault stays in the configuration; optional switch for `entra.tf` | CORS and redirect URIs for preview hosts |
-| `infra.yml` | Per-pull-request apply, outputs, build, deploy, destroy on close, scheduled sweep; trigger widened from `infra/**` to app paths | Staging apply, outputs, build, deploy (copies of the production jobs, or a reusable workflow with the environment as input); one concurrency group `staging`; trigger widened to app paths. In A and B, the staging frontend build runs the same build-output secret check as CI (NFR-32) | `deployment_environment` on the deploy step; slot assignment and cleanup for named environments |
+| `infra.yml` | Per-pull-request apply, outputs, build (with the NFR-32 build-output check), deploy, destroy on close, scheduled sweep; trigger widened from `infra/**` to app paths | Staging apply, outputs, build (with the NFR-32 build-output check), deploy (copies of the production jobs, or a reusable workflow with the environment as input); one concurrency group `staging`; trigger widened to app paths | `deployment_environment` on the deploy step; slot assignment and cleanup for named environments |
 | Manual setup | Tester assignments per pull request | Tester assignments once, staging LamaPoll key (if any) once | None |
 
 ## Proposal
