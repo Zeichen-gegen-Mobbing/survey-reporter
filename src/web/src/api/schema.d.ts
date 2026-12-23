@@ -11,7 +11,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Health check: answers 200 without a body. */
+    /** Health check: 200 if the API can read the LamaPoll API key, otherwise 500. No body. */
     get: operations['getHealth'];
     put?: never;
     post?: never;
@@ -65,6 +65,13 @@ export interface operations {
     responses: {
       /** @description OK */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Internal Server Error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
