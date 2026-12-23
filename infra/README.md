@@ -129,7 +129,7 @@ If a pull request plan fails with an authorization error, add exactly the missin
 
 ## Deploy the app
 
-The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) deploys the Hello World app on `main` (minimal, the full deployment follows in #15). It runs after a successful apply, or without an apply when only app code changed, in three jobs, so no build code runs where a token for the apply identity can be requested:
+The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) deploys the Hello World app on `main` (minimal, the full deployment follows in #15). It runs on every push to `main` after a successful apply, in three jobs, so no build code runs where a token for the apply identity can be requested:
 
 1. **Read infrastructure outputs** (`production` environment, apply identity): only `tofu init` and `tofu output`; passes the names and URLs on.
 2. **Build app** (no Azure access): `dotnet publish` of the API, and the frontend built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). `pnpm run check:secrets` scans the bundle (NFR-32). Both are uploaded as artifacts (kept 1 day).
@@ -141,9 +141,9 @@ Expected, but not verified until the first deploy has run:
 - With basic publishing auth disabled, config-zip falls back to Microsoft Entra ID authentication ([Disable basic authentication](https://learn.microsoft.com/azure/app-service/configure-basic-auth-disable), Azure CLI 2.48.1 or later).
 - The apply identity's Contributor role covers the deploy and `az staticwebapp secrets list`: [Contributor](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/privileged#contributor) allows all control-plane actions (`*`) except authorization, blueprint, gallery sharing, Purview consents, deployment stack deny settings and subscription cancel or enable. Microsoft names Website Contributor on the Function App for OIDC deploys ([GitHub Actions for Azure Functions](https://learn.microsoft.com/azure/azure-functions/functions-how-to-github-actions)).
 
-To deploy without a change, run the workflow with *Run workflow*. It applies and deploys everything.
+To apply and deploy without a push, run the workflow with *Run workflow*.
 
-Apply and deploy decide from the files changed by the push. If GitHub replaces a pending run with a newer one (only one run waits at a time), the newer run doesn't see the older push's changes. Then run the workflow with *Run workflow*. Likewise, if an apply fails, re-run the failed jobs or use *Run workflow* before relying on later pushes: an app-only push doesn't apply, it only deploys.
+If the apply fails, nothing is deployed. Re-run the failed jobs, or let the next push apply and deploy again.
 
 ## Measure the cold start
 
