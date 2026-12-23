@@ -124,6 +124,13 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on ev
 - `web`: lint, format check, API client check, unit tests, build with an NFR-32 canary and the NFR-32 scan.
 - `api`: Bruno API tests against the Functions host.
 - `e2e`: end-to-end tests in Chromium, Firefox and WebKit on Linux, WebKit on macOS and Edge on Windows (NFR-41).
+
+### Dependency updates
+
+Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) checks NuGet, npm (pnpm), GitHub Actions, the .NET SDK in `global.json` and the OpenTofu providers in `infra/` and `infra/bootstrap/` weekly. It proposes a version only 7 days after its release (cooldown). Minor and patch updates come as one pull request per ecosystem, major updates as separate pull requests. Dependabot pull requests run CI and are reviewed like any other pull request.
+
+The cooldown applies to version updates only. Security updates come without delay if "Dependabot security updates" is enabled in the repository settings. Dependabot has no security updates for the .NET SDK and OpenTofu.
+
 ## Infrastructure
 
 Azure and Entra ID resources are defined as code with OpenTofu in [infra/](infra/) and deployed from GitHub Actions. [infra/README.md](infra/README.md) describes the one-time bootstrap, how to change the infrastructure, where the LamaPoll API key is set and how users are assigned.
