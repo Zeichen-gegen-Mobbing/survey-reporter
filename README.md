@@ -131,6 +131,8 @@ Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) checks NuGet, npm 
 
 The cooldown applies to version updates only. Security updates come without delay if "Dependabot security updates" is enabled in the repository settings. Dependabot has no security updates for the .NET SDK and OpenTofu.
 
+pnpm also installs only versions released at least 7 days ago (`minimumReleaseAge` in [pnpm-workspace.yaml](pnpm-workspace.yaml)), including transitive dependencies and packages added by hand. `pnpm install --frozen-lockfile` fails if the lockfile contains a younger version.
+
 ## Infrastructure
 
 Azure and Entra ID resources are defined as code with OpenTofu in [infra/](infra/) and deployed from GitHub Actions. [infra/README.md](infra/README.md) describes the one-time bootstrap, how to change the infrastructure, where the LamaPoll API key is set and how users are assigned.

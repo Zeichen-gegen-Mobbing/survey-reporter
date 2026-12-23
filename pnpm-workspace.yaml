@@ -1,6 +1,9 @@
 packages:
   - src/web
 
+# Install only versions released at least 7 days (10080 minutes) ago, incl. transitive dependencies.
+minimumReleaseAge: 10080
+
 # Bruno CLI pulls in protobufjs (gRPC support). Its install script is not needed for HTTP requests.
 allowBuilds:
   protobufjs: false
