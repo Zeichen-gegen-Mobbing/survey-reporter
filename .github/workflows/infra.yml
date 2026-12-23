@@ -313,7 +313,9 @@ jobs:
         id: infra
         run: |
           for name in resource_group_name function_app_name function_app_url static_web_app_name static_web_app_url; do
-            echo "${name}=$(tofu output -raw "${name}")" >> "${GITHUB_OUTPUT}"
+            value=$(tofu output -raw "${name}")
+            [ -n "${value}" ] || { echo "::error::${name} is empty"; exit 1; }
+            echo "${name}=${value}" >> "${GITHUB_OUTPUT}"
           done
 
   build:
