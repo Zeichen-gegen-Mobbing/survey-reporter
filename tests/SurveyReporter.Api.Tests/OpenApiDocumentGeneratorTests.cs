@@ -160,9 +160,9 @@ public class OpenApiDocumentGeneratorTests
         var document = ApiDocument.Generate();
         var schemas = document["components"]!["schemas"]!.AsObject();
 
+        // Empty while no endpoint returns a body; SchemasMatchTheJsonSerializerContract covers references.
         var references = References(document).ToList();
 
-        await Assert.That(references).IsNotEmpty();
         foreach (var reference in references)
         {
             await Assert.That(reference).StartsWith(prefix);

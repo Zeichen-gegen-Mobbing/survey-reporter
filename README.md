@@ -69,7 +69,7 @@ pnpm install
 pnpm dev
 ```
 
-This starts the API on <http://localhost:7071/api/hello> and the web app on <http://localhost:5173>. The web app proxies `/api` to the API. On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json`. That file is ignored by git: never commit secrets. The sample sets `LamaPoll__ApiKey` to the placeholder `[API_KEY]`, so <http://localhost:7071/api/health> answers 200; it answers 500 if the key is missing or empty. If your `local.settings.json` is older than that, add the setting or delete the file.
+This starts the API on <http://localhost:7071/api> and the web app on <http://localhost:5173>. The web app proxies `/api` to the API. On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json`. That file is ignored by git: never commit secrets. The sample sets `LamaPoll__ApiKey` to the placeholder `[API_KEY]`, so <http://localhost:7071/api/health> answers 200; it answers 500 if the key is missing or empty. If your `local.settings.json` is older than that, add the setting or delete the file.
 
 ### Build and test
 

@@ -23,39 +23,9 @@
           }
         }
       }
-    },
-    "/hello": {
-      "get": {
-        "operationId": "getHello",
-        "summary": "Hello World greeting from the core.",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GreetingResponse"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
-    "schemas": {
-      "GreetingResponse": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "message"
-        ]
-      }
-    }
+    "schemas": {}
   }
 }
