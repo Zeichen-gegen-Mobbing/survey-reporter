@@ -145,7 +145,10 @@ describe('createMsalAuth', () => {
       getAllAccounts: vi.fn(() => [account]),
       acquireTokenSilent: vi.fn(() =>
         Promise.reject(
-          new InteractionRequiredAuthError('interaction_required'),
+          new InteractionRequiredAuthError(
+            'interaction_required',
+            'interaction required',
+          ),
         ),
       ),
     });
