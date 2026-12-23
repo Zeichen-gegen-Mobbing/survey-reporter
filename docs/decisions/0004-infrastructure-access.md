@@ -58,6 +58,18 @@ Constraints:
 | Function storage | Entra ID access only. The Functions host uses `AzureWebJobsStorage__accountName`, and `AzureWebJobsStorage` is set to `""`, because the azurerm provider writes a key-based connection string with an empty key (provider issue 33211; every plan shows this setting as a change). | Proposal |
 | Logging | Host and .NET worker log at `Warning` by default. Application Insights is workspace-based, accepts only Entra ID ingestion and masks IPs; logs are kept 30 days with a 0.1 GB daily cap. | Proposal |
 
+### App deployment
+
+| Topic | Choice | Source |
+| --- | --- | --- |
+| Deploy identity | The deploy job reuses the apply identity in the `production` environment; there is no separate deploy identity and no bootstrap change. Its Contributor role is expected to cover publishing to the Function App and listing the Static Web App deployment token: [Contributor](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/privileged#contributor) allows all control-plane actions except authorization and a few others, none of them in `Microsoft.Web`. Not verified until the first deploy. | Maintainer |
+| Job layout | Three jobs: *infra-outputs* (apply identity, only `tofu init` and `tofu output`) passes names and URLs to *build* (no `id-token`, builds the app, uploads artifacts kept 1 day) and *deploy* (apply identity, only downloads and deploys the artifacts). No build code runs in a job that can request a token for the apply identity. | Maintainer |
+| Trigger | Every push to `main` (and manual runs): apply, then deploy after a successful apply. No change detection. | Maintainer |
+| Function App | Published with `az functionapp deployment source config-zip`; basic publishing auth stays disabled. Per [Disable basic authentication](https://learn.microsoft.com/azure/app-service/configure-basic-auth-disable), config-zip then falls back to Microsoft Entra ID (Azure CLI 2.48.1 or later). Not verified until the first deploy. | Proposal |
+| Static Web App token | The deployment token is fetched with `az staticwebapp secrets list` during each run and never stored as a GitHub secret. | Proposal |
+| Static Web App deploy image | The `Azure/static-web-apps-deploy` action runs the image `mcr.microsoft.com/appsvc/staticappsclient:stable`, a moving tag that the action's SHA pin doesn't pin. Accepted risk: the container runs in the deploy job, which has `id-token: write`. A changed image could request an OIDC token for the apply identity and, with its Contributor role, publish code to the Function App, which can read the LamaPoll API key: an indirect path to the API key. | Maintainer |
+| Required CI checks | The bootstrap adds the ruleset "Required CI checks" on the default branch: every ci.yml job is a required status check, reported by GitHub Actions (app 15368). Repository admins can bypass it only via a pull request, not by pushing to `main`. The deploy on `main` relies on these checks having passed in the pull request. Accepted risks: (a) an admin bypass merge of a pull request with failing checks deploys without them, including the NFR-32 scan; (b) strict is off, so the merged result on `main` isn't re-checked before the deploy. The hand-made "Default" ruleset stays unmanaged, because the GitHub provider 6.13 can't model two of its rules. | Maintainer |
+
 ## Accepted risks
 
 These risks remain and need to be accepted with this ADR.
@@ -88,6 +100,12 @@ The apply identity has no role on the Key Vault's secrets, but as Contributor on
 
 **Optional hardening:** an Azure Policy that denies Key Vaults with `enableRbacAuthorization = false` stops anyone with Contributor from switching the vault to access policies and granting themselves access that way.
 
+### App deployment risks
+
+- **Admin bypass merge:** repository admins can merge a pull request with failing required CI checks (bypass via pull request). Such a merge still deploys, without the checks, including the NFR-32 secret scan.
+- **No up-to-date requirement:** strict is off, so branches don't need to be up to date before merging. The merged result on `main` isn't checked again before the deploy.
+- **Static Web App deploy image:** see the row "Static Web App deploy image" (indirect path to the API key).
+
 ## Consequences
 
 - **Application code (#2, #20):**
@@ -97,4 +115,3 @@ The apply identity has no role on the Key Vault's secrets, but as Contributor on
   - Flex Consumption availability in `germanywestcentral`.
   - That `Application.ReadWrite.OwnedBy` is enough for the apply identity.
   - That Reader plus the custom list role is enough for the refreshing pull request plan; add exactly a missing list action if it fails.
-- **Possible follow-up:** branch protection or rulesets and required status checks for `main`. They are not managed by the bootstrap.

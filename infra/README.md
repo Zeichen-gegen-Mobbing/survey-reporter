@@ -4,8 +4,8 @@ Azure, Entra ID and GitHub settings as [OpenTofu](https://opentofu.org/) code. W
 
 | Folder | What | Applied by |
 | --- | --- | --- |
-| [`bootstrap/`](bootstrap/) | State storage, workload resource group, CI identities, GitHub environment, secrets and variables | An admin, by hand |
-| `infra/` (this folder) | Static Web App, Function App, Key Vault, monitoring, Entra ID app registrations | The [Infrastructure workflow](../.github/workflows/infra.yml) on `main` |
+| [`bootstrap/`](bootstrap/) | State storage, workload resource group, CI identities, GitHub environment, secrets, variables and the "Required CI checks" ruleset | An admin, by hand |
+| `infra/` (this folder) | Static Web App, Function App, Key Vault, monitoring, Entra ID app registrations | The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) on `main` |
 
 ## Bootstrap
 
@@ -77,18 +77,6 @@ The names are in the repository variables `TFSTATE_RESOURCE_GROUP` and `TFSTATE_
 
 **Lost bootstrap state:** restore an older version of `bootstrap.tfstate` in the `tfstate-bootstrap` container (versions and soft delete are kept for 30 days).
 
-## First apply of the main configuration
-
-Before the first apply, check that Flex Consumption is offered in the region: `az functionapp list-flexconsumption-locations --query "[?name=='germanywestcentral']" -o table`.
-
-Merge to `main` (or run the workflow with *Run workflow*). Then:
-
-1. Restart the Function App once, so it resolves the Key Vault reference: `az functionapp restart --name <function_app_name> --resource-group <resource_group_name>`.
-2. Set the API key.
-3. Assign users.
-
-`tofu output` lists the names, URLs, client IDs and the API scope for the app deployment (#15).
-
 ## Set the LamaPoll API key
 
 The key is never stored in code, state, GitHub or logs (NFR-31). Never put a secret into an app setting or any other attribute the provider doesn't mark as sensitive: such values are stored in the state and appear in the plan comment on the public pull request. Use Key Vault references.
@@ -125,4 +113,21 @@ If a pull request plan fails with an authorization error, add exactly the missin
 
 ## Pending
 
-- **Hello World deploy and cold start** (#20): after the first deploy, measure the first request after at least 30 minutes idle and document it here.
+### Cold Start
+
+Flex Consumption has no always-ready instances (NFR-51), so the first request after an idle period starts an instance. To measure it:
+
+1. Leave the app idle for at least 30 minutes (no requests, no deploy).
+2. Measure the first request, then a second one right after it as the warm baseline:
+
+   ```bash
+   for i in 1 2; do
+     curl --silent --output /dev/null --write-out "HTTP %{http_code}, %{time_total} s\n" "<function_app_url>/api/hello"
+   done
+   ```
+
+3. Repeat on three different days and note date, HTTP status and both times below. The frontend's first page load adds the same delay, because it calls the API directly.
+
+| Date | Cold (first request) | Warm (second request) |
+| --- | --- | --- |
+| *not measured yet* | | |

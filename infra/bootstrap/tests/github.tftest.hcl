@@ -1,4 +1,5 @@
-# Bootstrap: GitHub environment, secrets and variables for the Infrastructure workflow.
+# Bootstrap: GitHub environment, secrets and variables for the Infrastructure and deploy workflow,
+# and the required CI checks ruleset.
 # Azure and GitHub providers are mocked, so the tests need no access.
 # All IDs are synthetic placeholders, never real tenant or subscription IDs.
 
@@ -183,5 +184,46 @@ run "github_settings" {
   assert {
     condition     = !strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "apply_despite_drift") && !strcontains(file("${path.module}/../../.github/workflows/infra.yml"), "-refresh-only")
     error_message = "The apply job has no drift stop and no override input."
+  }
+}
+
+# The deploy on main relies on the CI checks having passed in the pull request,
+# so every ci.yml job is a required status check of the default branch.
+run "required_ci_checks" {
+  command = plan
+
+  assert {
+    # Only matrix.include with ${{ matrix.name }} in the job name is expanded (the e2e job);
+    # other matrix forms in ci.yml would need this expression extended.
+    condition = toset([for check in github_repository_ruleset.this.rules[0].required_status_checks[0].required_check : check.context]) == toset(flatten([
+      for id, job in yamldecode(file("${path.module}/../../.github/workflows/ci.yml")).jobs :
+      can(job.strategy.matrix.include) ? [for entry in job.strategy.matrix.include : replace(job.name, "$${{ matrix.name }}", entry.name)] : [job.name]
+    ]))
+    error_message = "The required status checks must be exactly the job names of .github/workflows/ci.yml, as GitHub reports them (matrix names expanded)."
+  }
+
+  assert {
+    condition     = alltrue([for check in github_repository_ruleset.this.rules[0].required_status_checks[0].required_check : check.integration_id == 15368])
+    error_message = "Only GitHub Actions (app ID 15368) may satisfy the required checks."
+  }
+
+  assert {
+    condition     = github_repository_ruleset.this.rules[0].required_status_checks[0].strict_required_status_checks_policy != true
+    error_message = "Branches don't need to be up to date before merging (maintainer's decision)."
+  }
+
+  assert {
+    condition     = github_repository_ruleset.this.target == "branch" && github_repository_ruleset.this.enforcement == "active" && github_repository_ruleset.this.repository == "survey-reporter"
+    error_message = "The ruleset must be an active branch ruleset of the repository."
+  }
+
+  assert {
+    condition     = github_repository_ruleset.this.conditions[0].ref_name[0].include == tolist(["~DEFAULT_BRANCH"]) && length(github_repository_ruleset.this.conditions[0].ref_name[0].exclude) == 0
+    error_message = "The ruleset must apply to the default branch only."
+  }
+
+  assert {
+    condition     = length(github_repository_ruleset.this.bypass_actors) == 1 && github_repository_ruleset.this.bypass_actors[0].actor_type == "RepositoryRole" && github_repository_ruleset.this.bypass_actors[0].actor_id == 5 && github_repository_ruleset.this.bypass_actors[0].bypass_mode == "pull_request"
+    error_message = "Only repository admins (RepositoryRole 5) may bypass the required checks, and only by merging a pull request, never by pushing to main."
   }
 }

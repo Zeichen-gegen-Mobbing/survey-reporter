@@ -1,7 +1,8 @@
-# GitHub settings the Infrastructure workflow (../../.github/workflows/infra.yml)
+# GitHub settings the Infrastructure and deploy workflow (../../.github/workflows/infra.yml)
 # needs. The names must match the workflow; tests/github.tftest.hcl checks this.
 # The values are IDs and names, not credentials: Azure access uses OIDC.
-# Branch protection and required status checks are not managed here.
+# The required status checks are managed here (ruleset below); the hand-made
+# "Default" ruleset is not.
 
 data "azurerm_client_config" "current" {}
 
@@ -58,4 +59,55 @@ resource "github_actions_variable" "repository" {
   repository    = var.github_repository
   variable_name = each.key
   value         = each.value
+}
+
+# Required status checks on the default branch: every job of ci.yml must pass in
+# the pull request, because the deploy on main doesn't run the CI checks again.
+# The names must match ci.yml as GitHub reports them; tests/github.tftest.hcl checks this.
+# A separate ruleset: the hand-made "Default" ruleset stays unmanaged, because
+# the provider (6.13) can't model two of its rules (secret scanning alert
+# resolution, extra approval for unattributed changes) and would drop them.
+resource "github_repository_ruleset" "this" {
+  name        = "Required CI checks"
+  repository  = var.github_repository
+  target      = "branch"
+  enforcement = "active"
+
+  conditions {
+    ref_name {
+      include = ["~DEFAULT_BRANCH"]
+      exclude = []
+    }
+  }
+
+  # Repository admins can bypass only by merging a pull request (e.g. to fix a broken CI),
+  # never by pushing to main directly.
+  bypass_actors {
+    actor_id    = 5 # Repository role "Admin"
+    actor_type  = "RepositoryRole"
+    bypass_mode = "pull_request"
+  }
+
+  rules {
+    required_status_checks {
+      # Branches don't need to be up to date before merging (maintainer's decision).
+      strict_required_status_checks_policy = false
+
+      dynamic "required_check" {
+        for_each = toset([
+          ".NET (format, build, unit tests, NFR-11)",
+          "Web (lint, format, unit tests, build, API client, NFR-32)",
+          "API tests (Bruno)",
+          "End-to-end (Chromium, Firefox, WebKit on Linux, NFR-41)",
+          "End-to-end (WebKit on macOS, NFR-41)",
+          "End-to-end (Edge on Windows, NFR-41)",
+        ])
+
+        content {
+          context        = required_check.value
+          integration_id = 15368 # GitHub Actions, so no other app can report these checks
+        }
+      }
+    }
+  }
 }
