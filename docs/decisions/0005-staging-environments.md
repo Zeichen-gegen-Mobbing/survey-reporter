@@ -116,11 +116,13 @@ Any staging deployment runs code that no one has reviewed: the workflow file its
 - **Roles only on staging:** Contributor and a conditional RBAC Administrator on the staging resource group (like 0004, limited to the roles the staging Function App needs), Storage Blob Data Contributor on `tfstate-stg`. No role on the production resource group, `tfstate`, `tfstate-bootstrap` or the production Key Vault.
 - **Risk: lasting access that bypasses approval (A and B).** One approved run is enough for staging code to give itself access that later needs no approval:
   - In option A, and in option B if CI creates the staging registrations: with `Application.ReadWrite.OwnedBy`, the code can create an app registration it owns and add a client secret or a federated credential to it.
-  - In both options, the staging RBAC Administrator role (a deny-list condition like production's) can assign Storage Blob Data Owner or Key Vault Secrets User on the staging resource group to that new principal, or to any other existing service principal in the tenant.
+  - In both options, without any Graph permission: Contributor on the staging resource group allows creating a user-assigned managed identity with a federated identity credential that trusts an issuer and subject the attacker controls. Contributor allows every control-plane action except authorization and a few others (see 0004), which includes `Microsoft.ManagedIdentity/userAssignedIdentities/*`.
+  - In both options, the staging RBAC Administrator role (a deny-list condition like production's) can assign Storage Blob Data Owner or Key Vault Secrets User on the staging resource group to such a new principal, in the same run, or to any other existing service principal in the tenant.
 
-  The new principal then reads the staging Key Vault and storage from outside GitHub, with no further approval. Mitigations:
-  - A staging RBAC condition as an allow-list: only the staging Function App's principal may receive the roles. That principal exists only after the first staging apply, and a pull request that recreates the Function App changes it, so the condition has to be maintained outside CI (not designed here).
-  - Staging app registrations created outside CI, so the staging identity has no Graph write permission.
+  The new principal then reads the staging Key Vault and storage from outside GitHub, with no further approval. Mitigations (options, not decided):
+  - A staging RBAC condition as an allow-list: only the staging Function App's principal may receive the roles. This closes both paths. That principal exists only after the first staging apply, and a pull request that recreates the Function App changes it, so the condition has to be maintained outside CI (not designed here).
+  - A custom role instead of Contributor that leaves out `Microsoft.ManagedIdentity/userAssignedIdentities/*`, so staging code can't create managed identities (and their federated credentials) at all. The exact action list is not designed here.
+  - Staging app registrations created outside CI, so the staging identity has no Graph write permission. This closes only the app registration path, not the managed identity path.
   - Staging holds no real data and no production key, so the remaining damage is limited to staging.
 - **Production condition:** the production apply identity's RBAC Administrator condition is a deny-list: any service principal except the CI identities (`GuidNotEquals`, `infra/bootstrap/access.tf`). Adding the staging CI identity to that list covers only that identity. It doesn't cover principals that staging code controls: the staging Function App's managed identity, user-assigned managed identities created in the staging resource group, and, in option A (or B if CI creates registrations), app registrations and service principals the staging identity creates. Options:
   - Extend the deny-list with the staging CI identity only. This is the smallest change; the other principals stay possible targets.
@@ -198,7 +200,7 @@ Proposal (not decided): **option B**, a standing `stg` environment, with
 - a GitHub environment `staging` with required reviewers, so a maintainer approves each deployment after reading the diff;
 - a separate staging identity with roles only on the staging resource group and `tfstate-stg`, and a production RBAC condition that no staging principal can match (allow-list, or at least the deny-list extended by the staging identity);
 - staging app registrations created outside CI, so the staging identity needs no Graph write permission;
-- a staging RBAC Administrator condition as an allow-list for the staging Function App's principal only;
+- a staging RBAC Administrator condition as an allow-list for the staging Function App's principal only. The proposal needs it: creating app registrations outside CI doesn't stop the managed identity path. Optionally, a custom role instead of Contributor without `Microsoft.ManagedIdentity/userAssignedIdentities/*`;
 - a production API that accepts only tokens issued to the production frontend (`azp` check, recommended for #2, not decided), and staging testers without a production role assignment;
 - no production LamaPoll key in staging (option (a) or (b) above, the maintainer's choice);
 - option C on the staging Static Web App later, if parallel frontend reviews are needed.
@@ -232,3 +234,4 @@ Reasons: fixed resources and app registrations, no tenant-wide Graph write right
 12. Staging RBAC condition: an allow-list for the staging Function App's principal (the identity of a resource the staging configuration itself creates), or the same deny-list pattern as production?
 13. Restrict consent for the staging frontend by turning on "Assignment required" on its enterprise application, by disabling user consent tenant-wide, or both? How is user consent configured in the tenant today?
 14. How should resources and role assignments outside the staging state be found and removed: a scheduled sweep by CI (which identity?) or a manual review?
+15. Should the staging identity get a custom role without `Microsoft.ManagedIdentity/userAssignedIdentities/*` instead of Contributor?
