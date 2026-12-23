@@ -81,7 +81,11 @@ The names are in the repository variables `TFSTATE_RESOURCE_GROUP` and `TFSTATE_
 
 Before the first apply, check that Flex Consumption is offered in the region: `az functionapp list-flexconsumption-locations --query "[?name=='germanywestcentral']" -o table`.
 
-Merge to `main` (or run the workflow with *Run workflow*). Then:
+Merge to `main` (or run the workflow with *Run workflow*).
+
+The first apply fails once with `Provider produced inconsistent final plan` for `site_config[0].cors` (`block count changed from 0 to 1`). This happens whenever the Static Web App and the Function App are created in the same run, because of an azurerm bug: the plan drops the CORS block while the Static Web App host name is unknown. The Static Web App exists by then, so re-run the failed jobs; the second apply sets CORS.
+
+Then:
 
 1. Restart the Function App once, so it resolves the Key Vault reference: `az functionapp restart --name <function_app_name> --resource-group <resource_group_name>`.
 2. Set the API key.
@@ -131,7 +135,9 @@ The *Deploy* job of the [Infrastructure workflow](../.github/workflows/infra.yml
 - **Frontend:** built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). The Static Web App deployment token is fetched with `az staticwebapp secrets list` during the run and never stored in GitHub.
 - **Smoke test:** `GET /api/hello` must answer and return `Access-Control-Allow-Origin` with the Static Web App URL.
 
-To deploy without a change, run the workflow with *Run workflow*.
+To deploy without a change, run the workflow with *Run workflow*. It applies and deploys everything.
+
+Apply and deploy decide from the files changed by the push. If GitHub replaces a pending run with a newer one (only one run waits at a time), the newer run doesn't see the older push's changes. Then run the workflow with *Run workflow*.
 
 ## Measure the cold start
 

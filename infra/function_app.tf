@@ -87,6 +87,11 @@ resource "azurerm_function_app_flex_consumption" "this" {
 
     application_insights_connection_string = azurerm_application_insights.this.connection_string
 
+    # Known provider bug (azurerm 5.16): while the Static Web App host name is
+    # unknown (it's created in the same run, e.g. an apply from scratch), the
+    # plan drops this block, and the apply fails once with "Provider produced
+    # inconsistent final plan ... site_config[0].cors: block count changed".
+    # Re-run the failed job (see README.md, "First apply").
     cors {
       allowed_origins     = ["https://${azurerm_static_web_app.this.default_host_name}"]
       support_credentials = false
