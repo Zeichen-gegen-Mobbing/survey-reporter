@@ -13,7 +13,7 @@ Needed rights:
 
 - **Azure:** Owner on the subscription.
 - **Entra ID:** Privileged Role Administrator (grants the Graph permission `Application.ReadWrite.OwnedBy` to the apply identity).
-- **GitHub:** repository admin, token in `GITHUB_TOKEN`.
+- **GitHub:** repository admin, logged in with `gh auth login` (the GitHub provider uses its token if `GITHUB_TOKEN` is not set).
 
 ### First run
 
