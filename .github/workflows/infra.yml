@@ -308,15 +308,8 @@ jobs:
             echo "${name}=$(tofu output -raw "${name}")" >> "${GITHUB_OUTPUT}"
           done
 
-      - name: Azure login (OIDC)
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      # API: Flex Consumption package deployment. Basic publishing auth is disabled,
-      # so the Azure CLI uses the Entra ID token of the login above.
+      # Build everything before the Azure login, so build tools and package scripts
+      # never run with a logged-in Azure CLI.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -327,15 +320,6 @@ jobs:
           dotnet publish src/SurveyReporter.Api/SurveyReporter.Api.csproj --configuration Release --output publish/api
           # -r includes hidden files such as .azurefunctions/, which the isolated worker needs.
           (cd publish/api && zip -qr ../api.zip .)
-
-      - name: Deploy the API
-        working-directory: .
-        env:
-          RESOURCE_GROUP: ${{ steps.infra.outputs.resource_group_name }}
-          FUNCTION_APP: ${{ steps.infra.outputs.function_app_name }}
-        run: |
-          az functionapp deployment source config-zip \
-            --resource-group "${RESOURCE_GROUP}" --name "${FUNCTION_APP}" --src publish/api.zip
 
       # Frontend: built here with the Function App URL, so the browser calls the API directly (CORS).
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -357,6 +341,24 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
           pnpm run check:secrets
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # API: Flex Consumption package deployment. Basic publishing auth is disabled,
+      # so the Azure CLI uses the Entra ID token of the login above.
+      - name: Deploy the API
+        working-directory: .
+        env:
+          RESOURCE_GROUP: ${{ steps.infra.outputs.resource_group_name }}
+          FUNCTION_APP: ${{ steps.infra.outputs.function_app_name }}
+        run: |
+          az functionapp deployment source config-zip \
+            --resource-group "${RESOURCE_GROUP}" --name "${FUNCTION_APP}" --src publish/api.zip
 
       # The deployment token is fetched with the apply identity for this run only,
       # never stored as a GitHub secret.
