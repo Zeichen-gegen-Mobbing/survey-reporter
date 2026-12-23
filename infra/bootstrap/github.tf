@@ -80,11 +80,12 @@ resource "github_repository_ruleset" "this" {
     }
   }
 
-  # Repository admins can bypass, like in "Default" (e.g. to fix a broken CI).
+  # Repository admins can bypass only by merging a pull request (e.g. to fix a broken CI),
+  # never by pushing to main directly.
   bypass_actors {
     actor_id    = 5 # Repository role "Admin"
     actor_type  = "RepositoryRole"
-    bypass_mode = "always"
+    bypass_mode = "pull_request"
   }
 
   rules {
