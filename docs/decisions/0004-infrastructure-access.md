@@ -65,6 +65,7 @@ Constraints:
 | Topic | Choice | Source |
 | --- | --- | --- |
 | Deploy identity | The deploy job reuses the apply identity in the `production` environment; there is no separate deploy identity and no bootstrap change. Its Contributor role covers publishing to the Function App and listing the Static Web App deployment token. | Maintainer |
+| Job layout | Three jobs: *infra-outputs* (apply identity, only `tofu init` and `tofu output`) passes names and URLs to *build* (no `id-token`, builds and scans the app, uploads artifacts kept 1 day) and *deploy* (apply identity, only downloads and deploys the artifacts). No build code runs in a job that can request a token for the apply identity. | Maintainer |
 | Trigger | On pushes to `main`: after a successful apply, or without an apply when only app code changed. | Maintainer |
 | Function App | Published with `az functionapp deployment source config-zip` and the identity's Entra ID token; basic publishing auth stays disabled. | Proposal |
 | Static Web App token | The deployment token is fetched with `az staticwebapp secrets list` during each run and never stored as a GitHub secret. | Proposal |

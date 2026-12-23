@@ -129,10 +129,11 @@ If a pull request plan fails with an authorization error, add exactly the missin
 
 ## Deploy the app
 
-The *Deploy* job of the [Infrastructure and deploy workflow](../.github/workflows/infra.yml) deploys the Hello World app on `main` (minimal, the full deployment follows in #15). It runs after a successful apply, or without an apply when only app code changed, in the `production` environment with the apply identity:
+The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) deploys the Hello World app on `main` (minimal, the full deployment follows in #15). It runs after a successful apply, or without an apply when only app code changed, in three jobs, so no build code runs where a token for the apply identity can be requested:
 
-- **API:** `dotnet publish`, then `az functionapp deployment source config-zip` with the identity's Entra ID token (basic publishing auth stays disabled).
-- **Frontend:** built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). Before the upload, `pnpm run check:secrets` scans the bundle (NFR-32). The Static Web App deployment token is fetched with `az staticwebapp secrets list` during the run and never stored in GitHub.
+1. **Read infrastructure outputs** (`production` environment, apply identity): only `tofu init` and `tofu output`; passes the names and URLs on.
+2. **Build app** (no Azure access): `dotnet publish` of the API, and the frontend built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). `pnpm run check:secrets` scans the bundle (NFR-32). Both are uploaded as artifacts (kept 1 day).
+3. **Deploy** (`production` environment, apply identity): downloads the artifacts, publishes the API with `az functionapp deployment source config-zip` and the identity's Entra ID token (basic publishing auth stays disabled), and uploads the frontend. The Static Web App deployment token is fetched with `az staticwebapp secrets list` during the run and never stored in GitHub.
 - **Smoke tests:** `GET /api/hello` must answer and return `Access-Control-Allow-Origin` with the Static Web App URL. The Static Web App must answer and serve this run's bundle, which contains `<function_app_url>/api`.
 
 To deploy without a change, run the workflow with *Run workflow*. It applies and deploys everything.

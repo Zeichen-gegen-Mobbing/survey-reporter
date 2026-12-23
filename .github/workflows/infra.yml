@@ -260,9 +260,11 @@ jobs:
       - name: tofu apply
         run: tofu apply -no-color tfplan
 
-  # Minimal Hello World deploy (#21) with the apply identity. The full deployment follows in #15.
-  deploy:
-    name: Deploy
+  # Minimal Hello World deploy (#21). The full deployment follows in #15.
+  # Three jobs, so no build code runs in a job that can get a token for the apply identity:
+  # infra-outputs (apply identity, only tofu) -> build (no id-token) -> deploy (apply identity, no build).
+  infra-outputs:
+    name: Read infrastructure outputs
     # No dependency on "check" (intentional): it only covers infra/, which is unchanged on
     # app-only pushes; with infra changes, the apply already depends on it.
     needs: [changes, apply]
@@ -274,7 +276,7 @@ jobs:
       (needs.apply.result == 'success' ||
         (needs.apply.result == 'skipped' && needs.changes.outputs.infra == 'false' && needs.changes.outputs.app == 'true'))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     environment: production
     permissions:
       contents: read
@@ -284,8 +286,13 @@ jobs:
       ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-      DOTNET_NOLOGO: "1"
+    # Names and URLs only, no secrets (see infra/outputs.tf).
+    outputs:
+      resource_group_name: ${{ steps.infra.outputs.resource_group_name }}
+      function_app_name: ${{ steps.infra.outputs.function_app_name }}
+      function_app_url: ${{ steps.infra.outputs.function_app_url }}
+      static_web_app_name: ${{ steps.infra.outputs.static_web_app_name }}
+      static_web_app_url: ${{ steps.infra.outputs.static_web_app_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -302,7 +309,6 @@ jobs:
           resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
           storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
 
-      # Names and URLs only, no secrets (see infra/outputs.tf).
       - name: Read names and URLs
         id: infra
         run: |
@@ -310,20 +316,37 @@ jobs:
             echo "${name}=$(tofu output -raw "${name}")" >> "${GITHUB_OUTPUT}"
           done
 
-      # Build everything before the Azure login, so build tools and package scripts
-      # never run with a logged-in Azure CLI.
+  build:
+    name: Build app
+    needs: infra-outputs
+    if: ${{ !cancelled() && needs.infra-outputs.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # No id-token: build tools and package scripts can't get an Azure token.
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: .
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
       - name: Publish the API
-        working-directory: .
         run: |
           dotnet publish src/SurveyReporter.Api/SurveyReporter.Api.csproj --configuration Release --output publish/api
           # -r includes hidden files such as .azurefunctions/, which the isolated worker needs.
           (cd publish/api && zip -qr ../api.zip .)
 
-      # Frontend: built here with the Function App URL, so the browser calls the API directly (CORS).
+      # Frontend: built with the Function App URL, so the browser calls the API directly (CORS).
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -334,7 +357,7 @@ jobs:
       - name: Build the frontend
         working-directory: src/web
         env:
-          VITE_API_BASE_URL: ${{ steps.infra.outputs.function_app_url }}/api
+          VITE_API_BASE_URL: ${{ needs.infra-outputs.outputs.function_app_url }}/api
           LamaPoll__ApiKey: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
           LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
           VITE_LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
@@ -343,6 +366,51 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
           pnpm run check:secrets
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api
+          path: publish/api.zip
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web
+          path: src/web/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Deploy
+    needs: [infra-outputs, build]
+    if: ${{ !cancelled() && needs.infra-outputs.result == 'success' && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # Only downloads the build artifacts and deploys them: no checkout, no build steps.
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: .
+    env:
+      RESOURCE_GROUP: ${{ needs.infra-outputs.outputs.resource_group_name }}
+      FUNCTION_APP: ${{ needs.infra-outputs.outputs.function_app_name }}
+      FUNCTION_APP_URL: ${{ needs.infra-outputs.outputs.function_app_url }}
+      STATIC_WEB_APP: ${{ needs.infra-outputs.outputs.static_web_app_name }}
+      STATIC_WEB_APP_URL: ${{ needs.infra-outputs.outputs.static_web_app_url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api
+          path: artifacts/api
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web
+          path: artifacts/web
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
@@ -354,21 +422,14 @@ jobs:
       # API: Flex Consumption package deployment. Basic publishing auth is disabled,
       # so the Azure CLI uses the Entra ID token of the login above.
       - name: Deploy the API
-        working-directory: .
-        env:
-          RESOURCE_GROUP: ${{ steps.infra.outputs.resource_group_name }}
-          FUNCTION_APP: ${{ steps.infra.outputs.function_app_name }}
         run: |
           az functionapp deployment source config-zip \
-            --resource-group "${RESOURCE_GROUP}" --name "${FUNCTION_APP}" --src publish/api.zip
+            --resource-group "${RESOURCE_GROUP}" --name "${FUNCTION_APP}" --src artifacts/api/api.zip
 
       # The deployment token is fetched with the apply identity for this run only,
       # never stored as a GitHub secret.
       - name: Fetch the Static Web App deployment token
         id: swa
-        env:
-          RESOURCE_GROUP: ${{ steps.infra.outputs.resource_group_name }}
-          STATIC_WEB_APP: ${{ steps.infra.outputs.static_web_app_name }}
         run: |
           token=$(az staticwebapp secrets list --resource-group "${RESOURCE_GROUP}" --name "${STATIC_WEB_APP}" --query properties.apiKey --output tsv)
           if [ -z "${token}" ]; then
@@ -383,15 +444,12 @@ jobs:
         with:
           action: upload
           azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
-          app_location: src/web/dist
+          app_location: artifacts/web
           skip_app_build: true
           skip_api_build: true
 
       # Smoke test: the API answers and allows the Static Web App origin (CORS).
       - name: Check the API and CORS
-        env:
-          FUNCTION_APP_URL: ${{ steps.infra.outputs.function_app_url }}
-          STATIC_WEB_APP_URL: ${{ steps.infra.outputs.static_web_app_url }}
         run: |
           for attempt in $(seq 1 10); do
             if headers=$(curl --silent --show-error --fail --max-time 60 --output /dev/null --dump-header - \
@@ -409,17 +467,13 @@ jobs:
 
       # Smoke test: the Static Web App serves this run's bundle, which calls the Function App.
       - name: Check the frontend
-        working-directory: .
-        env:
-          FUNCTION_APP_URL: ${{ steps.infra.outputs.function_app_url }}
-          STATIC_WEB_APP_URL: ${{ steps.infra.outputs.static_web_app_url }}
         run: |
-          bundle=$(grep -rlF "${FUNCTION_APP_URL}/api" src/web/dist/assets | head -n 1)
+          bundle=$(grep -rlF "${FUNCTION_APP_URL}/api" artifacts/web/assets | head -n 1)
           if [ -z "${bundle}" ]; then
-            echo "::error::No bundle in src/web/dist/assets contains ${FUNCTION_APP_URL}/api."
+            echo "::error::No bundle in artifacts/web/assets contains ${FUNCTION_APP_URL}/api."
             exit 1
           fi
-          bundle_path="${bundle#src/web/dist}"
+          bundle_path="${bundle#artifacts/web}"
           for attempt in $(seq 1 10); do
             if curl --silent --show-error --fail --max-time 60 --output /dev/null "${STATIC_WEB_APP_URL}/" &&
               curl --silent --show-error --fail --max-time 60 "${STATIC_WEB_APP_URL}${bundle_path}" | grep -qF "${FUNCTION_APP_URL}/api"; then
