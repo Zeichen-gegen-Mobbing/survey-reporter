@@ -30,3 +30,5 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+# Worktrees created by Claude Code (EnterWorktree, Agent isolation)
+.claude/worktrees/

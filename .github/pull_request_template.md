@@ -1,6 +1,6 @@
 ## What
 
-Closes #
+Closes #  <!-- or "Refs #" if the pull request solves only part of the issue -->
 
 Affected NFRs:
 
