@@ -18,7 +18,12 @@ const secretPatterns: { name: string; pattern: RegExp }[] = [
   { name: 'Key Vault reference', pattern: /@Microsoft\.KeyVault/i },
   { name: 'Key Vault URL', pattern: /\.vault\.azure\.net/i },
   { name: 'Storage account key', pattern: /AccountKey=/i },
-  { name: 'Client secret', pattern: /client[_-]?secret/i },
+  // An assigned value, not just the name: MSAL ships the OAuth parameter names
+  // client_secret and clientSecret of confidential clients.
+  {
+    name: 'Client secret',
+    pattern: /client[_-]?secret["'`]?\s*[:=]\s*["'`]?[^"'`\s,;&)}]{8,}/i,
+  },
   { name: 'Private key', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
 ];
 
