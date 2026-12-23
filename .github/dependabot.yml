@@ -1,0 +1,67 @@
+# Dependabot version updates, see README.md ("Dependency updates").
+# Weekly, held back 7 days after a release (cooldown). Minor and patch updates come as one
+# pull request per ecosystem, major updates as separate pull requests.
+# Security updates are not affected by the cooldown.
+
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      nuget-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  # pnpm uses the npm ecosystem.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  # .NET SDK in global.json
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      dotnet-sdk-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  # OpenTofu providers (registry.opentofu.org), incl. .terraform.lock.hcl
+  - package-ecosystem: opentofu
+    directories:
+      - /infra
+      - /infra/bootstrap
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      opentofu-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
