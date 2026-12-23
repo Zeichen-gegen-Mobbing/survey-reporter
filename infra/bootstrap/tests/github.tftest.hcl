@@ -1,4 +1,4 @@
-# Bootstrap: GitHub environment, secrets and variables for the Infrastructure workflow.
+# Bootstrap: GitHub environment, secrets and variables for the Infrastructure and deploy workflow.
 # Azure and GitHub providers are mocked, so the tests need no access.
 # All IDs are synthetic placeholders, never real tenant or subscription IDs.
 

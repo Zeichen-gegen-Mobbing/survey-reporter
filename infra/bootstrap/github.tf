@@ -1,4 +1,4 @@
-# GitHub settings the Infrastructure workflow (../../.github/workflows/infra.yml)
+# GitHub settings the Infrastructure and deploy workflow (../../.github/workflows/infra.yml)
 # needs. The names must match the workflow; tests/github.tftest.hcl checks this.
 # The values are IDs and names, not credentials: Azure access uses OIDC.
 # Branch protection and required status checks are not managed here.

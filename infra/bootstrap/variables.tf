@@ -38,7 +38,7 @@ variable "github_owner" {
 }
 
 variable "github_repository" {
-  description = "GitHub repository that runs the Infrastructure workflow."
+  description = "GitHub repository that runs the Infrastructure and deploy workflow."
   type        = string
   default     = "survey-reporter"
 }

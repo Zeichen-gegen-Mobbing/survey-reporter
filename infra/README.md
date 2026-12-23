@@ -5,7 +5,7 @@ Azure, Entra ID and GitHub settings as [OpenTofu](https://opentofu.org/) code. W
 | Folder | What | Applied by |
 | --- | --- | --- |
 | [`bootstrap/`](bootstrap/) | State storage, workload resource group, CI identities, GitHub environment, secrets and variables | An admin, by hand |
-| `infra/` (this folder) | Static Web App, Function App, Key Vault, monitoring, Entra ID app registrations | The [Infrastructure workflow](../.github/workflows/infra.yml) on `main` |
+| `infra/` (this folder) | Static Web App, Function App, Key Vault, monitoring, Entra ID app registrations | The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) on `main` |
 
 ## Bootstrap
 
@@ -129,7 +129,7 @@ If a pull request plan fails with an authorization error, add exactly the missin
 
 ## Deploy the app
 
-The *Deploy* job of the [Infrastructure workflow](../.github/workflows/infra.yml) deploys the Hello World app on `main` (minimal, the full deployment follows in #15). It runs after a successful apply, or without an apply when only app code changed, in the `production` environment with the apply identity:
+The *Deploy* job of the [Infrastructure and deploy workflow](../.github/workflows/infra.yml) deploys the Hello World app on `main` (minimal, the full deployment follows in #15). It runs after a successful apply, or without an apply when only app code changed, in the `production` environment with the apply identity:
 
 - **API:** `dotnet publish`, then `az functionapp deployment source config-zip` with the identity's Entra ID token (basic publishing auth stays disabled).
 - **Frontend:** built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). The Static Web App deployment token is fetched with `az staticwebapp secrets list` during the run and never stored in GitHub.

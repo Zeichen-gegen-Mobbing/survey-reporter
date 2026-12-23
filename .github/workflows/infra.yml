@@ -5,7 +5,7 @@
 # changed; then deploy the app, if the apply succeeded or only app code changed.
 # The full app deployment follows in issue #15.
 
-name: Infrastructure
+name: Infrastructure and deploy
 
 on:
   pull_request:
