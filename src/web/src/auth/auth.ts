@@ -18,3 +18,11 @@ export interface Auth {
   /** Access token for the API. Redirects to the sign-in page if needed. */
   getAccessToken(): Promise<string>;
 }
+
+/** The browser is being redirected to the sign-in page; the page will reload. Not an error to show. */
+export class RedirectingError extends Error {
+  constructor() {
+    super('Redirecting to the sign-in page.');
+    this.name = 'RedirectingError';
+  }
+}

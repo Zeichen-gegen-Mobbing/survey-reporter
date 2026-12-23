@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createApiClient, type ApiClient } from './api/client';
-import type { Auth } from './auth/auth';
+import { RedirectingError, type Auth } from './auth/auth';
 
 type ViewState =
   | { status: 'loading' }
@@ -24,8 +24,11 @@ async function checkAccess(
       return { status: 'allowed', name };
     }
     return { status: response.status === 403 ? 'denied' : 'error' };
-  } catch {
-    return { status: 'error' };
+  } catch (error) {
+    // A redirect to the sign-in page is under way: keep loading instead of flashing an error.
+    return error instanceof RedirectingError
+      ? { status: 'loading' }
+      : { status: 'error' };
   }
 }
 

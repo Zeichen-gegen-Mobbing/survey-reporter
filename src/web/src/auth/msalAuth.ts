@@ -5,7 +5,7 @@ import {
   type AccountInfo,
   type IPublicClientApplication,
 } from '@azure/msal-browser';
-import type { Auth, SessionState } from './auth';
+import { RedirectingError, type Auth, type SessionState } from './auth';
 import type { AuthConfig } from './config';
 
 /** MSAL with redirects (no popups, which browsers often block) and the default session storage. */
@@ -92,6 +92,7 @@ export function createMsalAuth(
       } catch (error) {
         if (error instanceof InteractionRequiredAuthError) {
           await client.acquireTokenRedirect({ scopes, account: current });
+          throw new RedirectingError();
         }
         throw error;
       }
