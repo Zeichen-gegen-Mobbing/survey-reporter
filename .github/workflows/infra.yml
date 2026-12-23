@@ -370,6 +370,16 @@ jobs:
           pnpm run build
           pnpm run check:secrets
 
+      # Fail before deploying if the bundle doesn't call the Function App.
+      - name: Check that the bundle calls the Function App
+        env:
+          FUNCTION_APP_URL: ${{ needs.infra-outputs.outputs.function_app_url }}
+        run: |
+          if ! grep -rqF "${FUNCTION_APP_URL}/api" src/web/dist/assets; then
+            echo "::error::No bundle in src/web/dist/assets contains ${FUNCTION_APP_URL}/api."
+            exit 1
+          fi
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: api
@@ -485,6 +495,7 @@ jobs:
         run: |
           bundle=$(grep -rlF "${FUNCTION_APP_URL}/api" artifacts/web/assets || true)
           bundle=${bundle%%$'\n'*}
+          # The build job checked that a bundle contains the URL; this only finds its path.
           if [ -z "${bundle}" ]; then
             echo "::error::No bundle in artifacts/web/assets contains ${FUNCTION_APP_URL}/api."
             exit 1
