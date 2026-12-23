@@ -81,7 +81,7 @@ CI creates a full environment for each pull request (Function App with plan and 
 - **State:** one state key per pull request (e.g. `pr-<n>.tfstate`) in a staging container.
 - **Cleanup:** a job on `pull_request: closed` runs `tofu destroy`. A failed or skipped destroy leaves resources behind, so a scheduled sweep that compares open pull requests with state keys is also needed.
 - **Duration:** every new pull request waits for a full apply (Function App, Key Vault references, app registrations).
-- **Cost:** idle environments scale to zero; storage, Key Vault and log ingestion are billed per use. Exact prices were not verified (the pricing pages showed no figures). The number of environments isn't bounded except by the Static Web App quota.
+- **Cost:** idle environments scale to zero; storage, Key Vault and log ingestion are billed per use. Exact prices were not verified (the pricing pages showed no figures). The number of environments isn't bounded except by the Static Web App quota. Each environment has its own Log Analytics workspace with its own daily cap of 0.1 GB (`infra/monitoring.tf`), so the worst-case ingestion cost grows with every open pull request.
 
 ### B: Standing `stg` environment, one pull request at a time
 
@@ -93,7 +93,7 @@ A second, permanent environment (`stg`) that is a copy of production. A pull req
 - **State:** one key in a separate `tfstate-stg` container.
 - **Cleanup:** nothing to destroy. After a pull request closes, `stg` may keep its code until the next deployment; optionally, merges to `main` redeploy `main` to `stg`.
 - **Drift:** experiments in `stg` (e.g. a pull request that is closed unmerged) stay applied until the next deployment. The next `stg` plan shows and reverts them.
-- **Cost:** about the same as production while idle (scale to zero, per-use storage and Key Vault). The free Functions grant is shared with production.
+- **Cost:** about the same as production while idle (scale to zero, per-use storage and Key Vault). The free Functions grant is shared with production. `stg` gets its own Log Analytics workspace with its own 0.1 GB daily cap (`infra/monitoring.tf`), so the worst-case ingestion cost doubles.
 
 ### C: Static Web App preview environments
 
@@ -151,10 +151,11 @@ The staging Function App runs unreviewed code with its own managed identity. Wha
 
 | NFR | A: per pull request | B: standing `stg` | C: SWA previews (with B) |
 | --- | --- | --- | --- |
+| NFR-21/22 survey data | Synthetic data only; same log settings as production | Same | Same as B |
 | NFR-23 EU | Same regions as production | Same | Previews served from `westeurope` |
-| NFR-31/32 key | Separate key or none; never production | Same | Same as B |
+| NFR-31/32/33 key | Separate (read-only) key or none; never production | Same | Same as B |
 | NFR-34 access | New registrations and assignments per pull request | Fixed staging registrations | Extra redirect URIs or fixed slots |
-| NFR-51 cost | Scales to zero; number of environments grows with open pull requests; max 10 Free SWAs per subscription | One more set of idle resources | No extra cost |
+| NFR-51 cost | Scales to zero; number of environments grows with open pull requests; max 10 Free SWAs per subscription; one log workspace and daily cap per open pull request | One more set of idle resources; worst-case log ingestion doubles | No extra cost |
 
 ## Effort and changes
 
