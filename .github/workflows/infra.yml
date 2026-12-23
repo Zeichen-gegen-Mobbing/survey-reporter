@@ -1,4 +1,4 @@
-# Infrastructure as Code (OpenTofu) and the minimal Hello World deploy.
+# Infrastructure as Code (OpenTofu) and the minimal app deploy.
 # Pull requests: fmt, validate, lint and test of infra/ and infra/bootstrap/, and a plan of infra/
 # posted to the pull request. The bootstrap is never planned or applied by CI.
 # main: on every push, apply in the "production" environment, which only the main branch may
@@ -209,7 +209,7 @@ jobs:
       - name: tofu apply
         run: tofu apply -no-color tfplan
 
-  # Minimal Hello World deploy (#21). The full deployment follows in #15.
+  # Minimal app deploy (#21): API and frontend with sign-in. The full deployment follows in #15.
   # Three jobs, so no build code runs in a job that can get a token for the apply identity:
   # infra-outputs (apply identity, only tofu) -> build (no id-token) -> deploy (apply identity, no build).
   infra-outputs:
