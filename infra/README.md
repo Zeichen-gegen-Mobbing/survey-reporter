@@ -19,6 +19,8 @@ Needed rights:
 
 The first run uses a local state, then moves it into the storage it created. The override file is ignored by git.
 
+In Git Bash on Windows, run `export MSYS_NO_PATHCONV=1` first. Otherwise Git Bash turns the `/subscriptions/…` scope into a Windows path, and `az role assignment create` fails with `MissingSubscription`.
+
 ```bash
 az login
 az account set --subscription "[SUBSCRIPTION_ID]"
