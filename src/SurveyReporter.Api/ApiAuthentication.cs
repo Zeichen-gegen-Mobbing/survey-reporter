@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 
 namespace SurveyReporter.Api;
@@ -18,8 +19,9 @@ namespace SurveyReporter.Api;
 /// <item><c>ClientId</c>: the frontend's client ID. Only tokens it requested (<c>azp</c>) are accepted.</item>
 /// </list>
 /// </summary>
-public static class ApiAuthentication
+public static partial class ApiAuthentication
 {
+    private static readonly string[] _requiredSettings = ["Authority", "Audience", "ClientId"];
     public const string SectionName = "Auth";
     public const string RequiredRole = "SocialVisionary";
     public const string RequiredScope = "access_as_user";
@@ -74,10 +76,13 @@ public static class ApiAuthentication
         ArgumentNullException.ThrowIfNull(context);
         var section = context.RequestServices.GetRequiredService<IConfiguration>().GetSection(SectionName);
         var clientId = section["ClientId"];
-        if (string.IsNullOrWhiteSpace(section["Authority"]) || string.IsNullOrWhiteSpace(section["Audience"])
-            || string.IsNullOrWhiteSpace(clientId))
+        var missing = _requiredSettings.Where(key => string.IsNullOrWhiteSpace(section[key])).ToList();
+        if (missing.Count > 0)
         {
             // Fail closed: without a complete configuration no request gets through.
+            // Log the names of the missing settings only, never values.
+            var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ApiAuthentication));
+            LogIncompleteConfiguration(logger, string.Join(", ", missing.Select(key => $"{SectionName}:{key}")));
             return StatusCodes.Status500InternalServerError;
         }
 
@@ -88,7 +93,7 @@ public static class ApiAuthentication
             return StatusCodes.Status401Unauthorized;
         }
 
-        if (!IsAllowed(result.Principal, clientId))
+        if (!IsAllowed(result.Principal, clientId!))
         {
             return StatusCodes.Status403Forbidden;
         }
@@ -101,4 +106,7 @@ public static class ApiAuthentication
         string.Equals(user.FindFirst("azp")?.Value, clientId, StringComparison.Ordinal)
         && user.FindAll("roles").Any(role => role.Value == RequiredRole)
         && user.FindAll("scp").SelectMany(scope => scope.Value.Split(' ')).Contains(RequiredScope, StringComparer.Ordinal);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Token validation is not configured, so every protected request is rejected. Missing settings: {MissingSettings}")]
+    private static partial void LogIncompleteConfiguration(ILogger logger, string missingSettings);
 }
