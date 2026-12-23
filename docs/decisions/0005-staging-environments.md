@@ -1,0 +1,193 @@
+# 0005: Staging environments for pull requests
+
+- **Status:** proposed
+- **Date:** 2026-12-23
+- **Issue:** #24
+
+## Context
+
+Infrastructure and app changes can only be tested after they reach `main`: the `production` environment is the only one, and only `main` may deploy to it ([0004](0004-infrastructure-access.md)). #24 asks for deployments from pull requests, either to an ephemeral environment per pull request that is destroyed afterwards, or to standing environments that pull requests use.
+
+The maintainer asked for this proposed decision record first. No infrastructure or workflow code changes until the maintainer chooses an option.
+
+Constraints:
+
+- **NFR-51:** Functions + static website within the existing Azure grant, no always-on hosting. [0001](0001-tech-stack.md): free tiers only, a few cents per month for storage and Key Vault are acceptable.
+- **NFR-23:** processing in the EU. The Function App runs in `germanywestcentral`; Static Web Apps is only offered in `westeurope` within the EU ([0004](0004-infrastructure-access.md)).
+- **NFR-21/22/31/32:** no stored or logged survey data; the LamaPoll API key only in a secret store and never in the client.
+- **NFR-34:** only Social Visionaries get access. #2 (in progress) adds MSAL sign-in and the `SocialVisionary` app role.
+- **Least privilege** (maintainer's rule) and 0004's rules: no subscription roles, immutable OIDC subjects, bootstrap run by hand.
+- **Public repository:** anyone can open a pull request. A deployment from a pull request runs **unreviewed code** with whatever identity and data the environment has.
+
+### Facts that shape the options
+
+Checked against official documentation on 2026-12-23. Nothing was run against Azure.
+
+**Azure Functions (Flex Consumption)**
+
+- **No deployment slots:** "Deployment slots aren't currently supported." A second API version therefore needs a second Function App. ([Flex Consumption plan](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan#considerations))
+- **One app per plan:** "You can only have one app per Flex Consumption plan." Each Function App comes with its own plan; the plan, storage account and Function App exist per environment. (same page)
+- **Free grant per subscription:** 250,000 executions and 100,000 GB-s per month "per subscription … across all function apps in that subscription". A staging app shares the grant with production. ([Functions pricing](https://azure.microsoft.com/pricing/details/functions/))
+- **Scale to zero:** on-demand billing charges only while functions run. Always-ready instances are billed continuously and have no free grant; the current code uses none. (Flex Consumption plan, Billing)
+
+**Static Web Apps (Free)**
+
+- **Apps:** at most 10 Free apps per subscription. ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas))
+- **Preview environments:** 3 per app on Free (10 on Standard). Total storage 500 MB for all environments, 250 MB per environment. ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas), [plans](https://learn.microsoft.com/azure/static-web-apps/plans))
+- **Kinds:** pull request environments (`<host>-<pr number>.<location>.azurestaticapps.net`, deleted when the pull request closes), branch environments and named environments (`deployment_environment` input of the deploy action, stable URL `<host>-<name>.<location>.azurestaticapps.net`, at most 16 characters `0-9a-zA-Z`). ([preview environments](https://learn.microsoft.com/azure/static-web-apps/preview-environments), [named environments](https://learn.microsoft.com/azure/static-web-apps/named-environments))
+- **Public:** "Anyone can access the staged versions of your application via their URL, even if your GitHub repo is private." ([review pull requests](https://learn.microsoft.com/azure/static-web-apps/review-publish-pull-requests#limitations))
+- **Not geo-distributed:** "Pre-production environments aren't geo-distributed." They are served from the app's location (here `westeurope`, EU). (same page)
+- **Cleanup:** `az staticwebapp environment delete --environment-name` deletes one environment. ([az staticwebapp environment](https://learn.microsoft.com/cli/azure/staticwebapp/environment))
+- **One deployment token per app:** `az staticwebapp secrets list` and `reset-api-key` take only the app, no environment. The docs show one token used for production and preview deployments. Conclusion (not stated in the docs as such): whoever can deploy a preview environment of an app can also deploy its production environment. ([az staticwebapp secrets](https://learn.microsoft.com/cli/azure/staticwebapp/secrets))
+
+**Entra ID**
+
+- **Redirect URIs:** at most 256 per app registration for single-tenant apps; wildcards are allowed only via the manifest for work or school accounts, and Microsoft "strongly" recommends absolute URIs. Microsoft recommends separate app registrations for development and production. ([redirect URI limits](https://learn.microsoft.com/entra/identity-platform/reply-url))
+- **Federated credentials:** at most 20 per app registration; wildcards are not supported in any property. ([workload identity federation considerations](https://learn.microsoft.com/entra/workload-id/workload-identity-federation-considerations))
+- **`Application.ReadWrite.OwnedBy`:** "Allows the app to create other applications, and fully manage those applications … It cannot update any apps that it is not an owner of." ([Graph permissions](https://learn.microsoft.com/graph/permissions-reference))
+
+**GitHub Actions**
+
+- **OIDC subject:** a job that references an environment gets the subject `…:environment:<name>`; the `…:pull_request` subject applies "only if the job doesn't reference an environment". ([OIDC reference](https://docs.github.com/actions/reference/security/oidc))
+- **Forks:** "secrets are not passed to the runner when a workflow is triggered from a forked repository" (except `GITHUB_TOKEN`, read-only). ([events](https://docs.github.com/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request))
+- **Dependabot:** pull request runs are treated like forks; "the only secrets available to the workflow are Dependabot secrets". ([Dependabot on Actions](https://docs.github.com/code-security/dependabot/troubleshooting-dependabot/troubleshooting-dependabot-on-github-actions))
+- **Environments:** on GitHub Free, Pro and Team, required reviewers are available for public repositories, with an option to prevent self-review. A deployment branch rule is matched against `GITHUB_REF`; for `pull_request` runs that is `refs/pull/<n>/merge`. ([deployments and environments](https://docs.github.com/actions/reference/workflows-and-actions/deployments-and-environments))
+
+**Key Vault**
+
+- Soft delete is always on for new vaults (7–90 days). With purge protection, a deleted vault can't be purged before the retention ends, and its name stays reserved until then. ([soft delete](https://learn.microsoft.com/azure/key-vault/general/soft-delete-overview))
+
+**This repository**
+
+- The bootstrap creates the state resource group `rg-<workload>-tfstate-<region>` without the environment in its name, and hard-codes the GitHub environment `production` (`infra/bootstrap/locals.tf`, `state.tf`). Running it again with `environment = "stg"` would collide with the production state resources; the bootstrap has to be extended, not re-run.
+- The main configuration already takes `environment` (2–4 characters) and derives every name from it. The storage account name uses all 24 characters with a 4-character environment (`st` + 7 + 4 + 3 + 4).
+- The Key Vault has `prevent_destroy`, so `tofu destroy` of an environment fails while the vault is part of it.
+- The `tofu-init-backend` action already takes `container` and `key` inputs.
+
+## Options
+
+All options keep production as it is: the production identities, the `production` environment, `tfstate` and the production resource group stay unchanged, except that the production apply identity must not be able to grant roles to a new staging identity (see Security).
+
+### A: Ephemeral environment per pull request
+
+CI creates a full environment for each pull request (Function App with plan and storage, Static Web App, monitoring, app registrations) and destroys it when the pull request closes.
+
+- **Isolation:** every pull request is tested on its own, in parallel. Infrastructure changes are applied from scratch, which also tests a first deployment.
+- **Resource group:** a new resource group per pull request needs a subscription role, which 0004 rules out. All pull request environments would share one staging resource group, separated only by names.
+- **Names:** `environment` allows 4 characters (e.g. `p123`); pull request numbers above 999 need a shorter scheme or longer limits, and the storage account name is already at 24 characters.
+- **Static Web Apps:** one Free app per open pull request counts toward the 10 apps per subscription, together with production.
+- **Key Vault:** a vault per pull request leaves soft-deleted vaults behind (names reserved for up to 90 days) and conflicts with `prevent_destroy`. A shared staging vault, created once, avoids this.
+- **Entra ID:** a new API and frontend app registration per pull request. The staging identity needs `Application.ReadWrite.OwnedBy`, a tenant-wide right to create app registrations, while running unreviewed code. With Entra ID Free, test users must be assigned to each new API enterprise application one by one (NFR-34), or the identity would need a permission to assign them (not researched).
+- **State:** one state key per pull request (e.g. `pr-<n>.tfstate`) in a staging container.
+- **Cleanup:** a job on `pull_request: closed` runs `tofu destroy`. A failed or skipped destroy leaves resources behind, so a scheduled sweep that compares open pull requests with state keys is also needed.
+- **Duration:** every new pull request waits for a full apply (Function App, Key Vault references, app registrations).
+- **Cost:** idle environments scale to zero; storage, Key Vault and log ingestion are billed per use. Exact prices were not verified (the pricing pages showed no figures). The number of environments isn't bounded except by the Static Web App quota.
+
+### B: Standing `stg` environment, one pull request at a time
+
+A second, permanent environment (`stg`) that is a copy of production. A pull request deploys its infrastructure and app to it; the next pull request deploys over it.
+
+- **Isolation:** only one pull request at a time. A GitHub concurrency group serializes deployments, but the last deployment wins, so reviewers must check which commit is deployed (the GitHub environment shows the latest deployment).
+- **Resources:** the same as production, created once: resource group, Function App with plan and storage, Static Web App (one more of the 10 Free apps), Key Vault, monitoring, app registrations.
+- **Entra ID:** fixed staging app registrations with one redirect URI. They can be created by the `stg` configuration itself (staging identity needs `Application.ReadWrite.OwnedBy`) or once outside CI, so the staging identity needs no Graph write permission (the main configuration would then have to skip `entra.tf` for `stg`).
+- **State:** one key in a separate `tfstate-stg` container.
+- **Cleanup:** nothing to destroy. After a pull request closes, `stg` may keep its code until the next deployment; optionally, merges to `main` redeploy `main` to `stg`.
+- **Drift:** experiments in `stg` (e.g. a pull request that is closed unmerged) stay applied until the next deployment. The next `stg` plan shows and reverts them.
+- **Cost:** about the same as production while idle (scale to zero, per-use storage and Key Vault). The free Functions grant is shared with production.
+
+### C: Static Web App preview environments
+
+Preview environments give each pull request its own frontend URL, but only for the frontend: the Function App has no slots, so the API must come from a separate Function App (option A) or from a shared staging Function App (option B).
+
+- **On the production Static Web App:** previews use the production deployment token, which can also deploy the production frontend. A job running unreviewed code would hold it. The production app registration would also need the preview redirect URIs. Not recommended.
+- **On a staging Static Web App (with option B):** up to 3 previews at a time on Free, all calling the one `stg` API. Useful for parallel frontend reviews; API changes still go one at a time.
+  - Pull request environments get a new hostname per pull request. Each needs its redirect URI on the staging frontend registration (at most 256) and a CORS entry on the staging Function App, which means an apply per pull request.
+  - Three named environments (e.g. `pr1`–`pr3`) have stable hostnames, so redirect URIs and CORS can be fixed once. CI then has to assign pull requests to free slots and clear them (`az staticwebapp environment delete`).
+  - What happens when a fourth preview is deployed on Free was not verified.
+
+## Cross-cutting topics
+
+### Security: identity and permissions
+
+Any staging deployment runs code that no one has reviewed: the workflow file itself, build scripts and the deployed app. Whoever can push a branch can make that code do anything the staging identity and the staging Function App's managed identity can do.
+
+- **Separate staging identity:** an app registration with one federated credential for `…:environment:staging` (immutable subject). The plan identity (`…:pull_request`) stays read-only and unchanged.
+- **Roles only on staging:** Contributor and a conditional RBAC Administrator on the staging resource group (like 0004, limited to the roles the staging Function App needs), Storage Blob Data Contributor on `tfstate-stg`. No role on the production resource group, `tfstate`, `tfstate-bootstrap` or the production Key Vault.
+- **Production condition:** the production apply identity's RBAC Administrator condition excludes the CI identities (`infra/bootstrap/access.tf`). The staging identity must be added to that list, so production can never grant it a role.
+- **GitHub environment `staging`:** holds the staging client ID as an environment secret. Options to gate it:
+  - **Required reviewers:** the maintainer approves each deployment after reading the diff. This turns "unreviewed code" into "code a reviewer looked at before it ran". With "prevent self-review", the author of a pull request can't approve its own deployment; whether that fits a single maintainer is open.
+  - **Deployment branch rule:** `pull_request` runs have `GITHUB_REF = refs/pull/<n>/merge`, so a rule for `refs/pull/*/merge` (or no rule) is needed. A branch rule alone doesn't stop anyone who can push a branch.
+- **Forks and Dependabot:** they get no Actions secrets, so they can't deploy; the existing `if` that skips them for the plan job applies to staging jobs too. Their changes reach staging only after they are merged (if merges redeploy `main` to `stg`).
+- **Same job layout as production:** infra outputs → build without `id-token` → deploy. The accepted risk of the moving Static Web App deploy image (0004) applies to staging too, limited to staging rights.
+- **Separate subscription:** would isolate staging more strongly (no shared resource group, quotas or free grant). Whether the Azure grant allows a second subscription was not checked.
+
+### Security: LamaPoll API key and data
+
+The staging Function App runs unreviewed code with its own managed identity. Whatever key it can read, that code can use and send anywhere.
+
+- **Never the production key in staging.** It would give unreviewed code access to real survey answers (NFR-21/22/31).
+- **Options:** (a) no key: features that call LamaPoll can't be tested end to end in staging; (b) a separate LamaPoll user or account that sees only synthetic test surveys (NFR-33: read-only), stored in the staging Key Vault by hand like the production key; (c) a LamaPoll stub served by the staging environment. Whether LamaPoll offers a separate user or test account with only test surveys was not verified.
+- **Logs:** staging uses the same logging settings as production (NFR-22), even though it only ever sees synthetic data.
+
+### Entra ID and sign-in (#2)
+
+- Separate staging app registrations ("Survey Reporter (stg)", "Survey Reporter API (stg)"), as Microsoft recommends, so staging redirect URIs never reach the production registrations. The main configuration already names them by `environment`.
+- **Testers:** with Entra ID Free, each tester is assigned to the staging API enterprise application one by one. Option A repeats this for every pull request.
+- **Who signs in:** staging URLs are public, but the staging API enforces the token and the `SocialVisionary` role like production (NFR-34). Which accounts are assigned (maintainers, a dedicated test account for end-to-end tests) is open. A test account for automated sign-in in CI would itself be a credential to store; that is not covered here.
+- #2 must keep the client ID, authority and API scope configurable per environment (build-time variables), not hard-coded.
+
+### State
+
+- A separate container `tfstate-stg`, created by the bootstrap; the staging identity gets access only to it. Container scope keeps staging out of the production state (which holds the production Static Web App deployment token, see 0004).
+- Option A: one key per pull request in that container, plus a sweep for orphaned keys. Option B: one key.
+
+### NFR summary
+
+| NFR | A: per pull request | B: standing `stg` | C: SWA previews (with B) |
+| --- | --- | --- | --- |
+| NFR-23 EU | Same regions as production | Same | Previews served from `westeurope` |
+| NFR-31/32 key | Separate key or none; never production | Same | Same as B |
+| NFR-34 access | New registrations and assignments per pull request | Fixed staging registrations | Extra redirect URIs or fixed slots |
+| NFR-51 cost | Scales to zero; number of environments grows with open pull requests; max 10 Free SWAs per subscription | One more set of idle resources | No extra cost |
+
+## Effort and changes
+
+| Area | A | B | C (on top of B) |
+| --- | --- | --- | --- |
+| Bootstrap | Staging resource group, `tfstate-stg`, staging identity with `Application.ReadWrite.OwnedBy`, roles, GitHub environment `staging`, shared staging Key Vault; fix the state resource group name collision | Same, without per-pull-request Graph rights if the staging registrations are created outside CI | None |
+| Main configuration | Per-pull-request naming, environment without `prevent_destroy` on the vault (shared vault outside), Key Vault lookup instead of creation | `environment = "stg"` works mostly as is; Key Vault stays in the configuration; optional switch for `entra.tf` | CORS and redirect URIs for preview hosts |
+| `infra.yml` | Per-pull-request apply, outputs, build, deploy, destroy on close, scheduled sweep; trigger widened from `infra/**` to app paths | Staging apply, outputs, build, deploy (copies of the production jobs, or a reusable workflow with the environment as input); one concurrency group `staging`; trigger widened to app paths | `deployment_environment` on the deploy step; slot assignment and cleanup for named environments |
+| Manual setup | Tester assignments per pull request | Tester assignments once, staging LamaPoll key (if any) once | None |
+
+## Proposal
+
+Proposal (not decided): **option B**, a standing `stg` environment, with
+
+- a GitHub environment `staging` with required reviewers, so a maintainer approves each deployment after reading the diff;
+- a separate staging identity with roles only on the staging resource group and `tfstate-stg`, excluded by the production RBAC condition;
+- staging app registrations created outside CI, so the staging identity needs no Graph write permission;
+- no production LamaPoll key in staging (option (a) or (b) above, the maintainer's choice);
+- option C on the staging Static Web App later, if parallel frontend reviews are needed.
+
+Reasons: fixed resources and app registrations, no tenant-wide Graph write right for code from pull requests, no cleanup of abandoned environments, and the smallest change to the bootstrap and `infra.yml`. The cost is that only one pull request can be deployed at a time.
+
+## Not verified
+
+- What happens when a fourth preview environment is deployed on Static Web Apps Free.
+- Exact prices (Functions on-demand, Key Vault operations, Log Analytics ingestion): the pricing pages showed no figures.
+- Whether the Azure grant allows a second subscription.
+- Whether LamaPoll offers a separate user or test account that sees only test surveys.
+- Whether `Application.ReadWrite.OwnedBy` is enough to assign users to an owned app's roles, or which permission would be needed.
+- Whether the GitHub provider (6.13) can manage required reviewers and "prevent self-review" for the `staging` environment.
+- That the preview hostname's `<location>` part is `westeurope` for this app.
+
+## Open questions for the maintainer
+
+1. Which option: A, B, B + C, or another?
+2. Who approves staging deployments (required reviewers), and should self-review be prevented, given that most pull requests are opened by agents for the maintainer?
+3. LamaPoll in staging: no key, a separate test user or account with synthetic surveys, or a stub?
+4. Staging app registrations: created by the `stg` configuration (staging identity with `Application.ReadWrite.OwnedBy`) or once outside CI?
+5. Which accounts are assigned to the staging API (maintainers only, a test account for automated tests)?
+6. Deploy every same-repository pull request automatically (after approval), or only on request (label or manual run)?
+7. Should merges to `main` also redeploy `main` to `stg`?
+8. Same subscription with a separate resource group, or a separate subscription if the grant allows it?
