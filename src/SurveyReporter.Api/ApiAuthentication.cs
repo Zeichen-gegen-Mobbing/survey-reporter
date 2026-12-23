@@ -27,7 +27,7 @@ public static partial class ApiAuthentication
     public const string RequiredScope = "access_as_user";
 
     /// <summary>Functions that run without a token. Everything else requires one (secure by default).</summary>
-    public static IReadOnlySet<string> AnonymousFunctions { get; } = new HashSet<string>(StringComparer.Ordinal) { "Health" };
+    public static IReadOnlySet<string> AnonymousFunctions { get; } = new HashSet<string>(StringComparer.Ordinal) { HealthFunction.Name };
 
     public static bool IsAnonymous(string functionName) => AnonymousFunctions.Contains(functionName);
 

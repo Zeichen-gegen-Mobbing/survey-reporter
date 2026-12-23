@@ -8,6 +8,9 @@ namespace SurveyReporter.Api;
 
 public sealed class HealthFunction(IConfiguration configuration)
 {
+    /// <summary>Function name, also used by <see cref="ApiAuthentication.AnonymousFunctions"/>.</summary>
+    public const string Name = "Health";
+
     /// <summary>App setting <c>LamaPoll__ApiKey</c>, a Key Vault reference in Azure (see infra/function_app.tf).</summary>
     internal const string ApiKeySetting = "LamaPoll:ApiKey";
 
@@ -19,7 +22,7 @@ public sealed class HealthFunction(IConfiguration configuration)
     // It only tells whether the LamaPoll API key is set. Never return or log the key or anything
     // derived from it (NFR-22, NFR-31, NFR-32).
     /// <summary>Health check: 200 if the API can read the LamaPoll API key, otherwise 500. No body.</summary>
-    [Function("Health")]
+    [Function(Name)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public IActionResult Run(
