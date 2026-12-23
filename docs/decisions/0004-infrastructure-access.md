@@ -67,7 +67,8 @@ Constraints:
 | Deploy identity | The deploy job reuses the apply identity in the `production` environment; there is no separate deploy identity and no bootstrap change. Its Contributor role covers publishing to the Function App and listing the Static Web App deployment token. | Maintainer |
 | Trigger | On pushes to `main`: after a successful apply, or without an apply when only app code changed. | Maintainer |
 | Function App | Published with `az functionapp deployment source config-zip` and the identity's Entra ID token; basic publishing auth stays disabled. | Proposal |
-| Static Web App | The deployment token is fetched with `az staticwebapp secrets list` during each run and never stored as a GitHub secret. The `Azure/static-web-apps-deploy` action runs the image `mcr.microsoft.com/appsvc/staticappsclient:stable`, a moving tag that the action's SHA pin doesn't pin. | Proposal |
+| Static Web App token | The deployment token is fetched with `az staticwebapp secrets list` during each run and never stored as a GitHub secret. | Proposal |
+| Static Web App deploy image | The `Azure/static-web-apps-deploy` action runs the image `mcr.microsoft.com/appsvc/staticappsclient:stable`, a moving tag that the action's SHA pin doesn't pin. Accepted. | Maintainer |
 
 ## Accepted risks
 
