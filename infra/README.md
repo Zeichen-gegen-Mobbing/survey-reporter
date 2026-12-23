@@ -17,7 +17,7 @@ Needed rights:
 
 ### Required CI checks
 
-The bootstrap manages the repository ruleset **Required CI checks**: every job of [ci.yml](../.github/workflows/ci.yml) must pass (reported by GitHub Actions) before a pull request can merge into `main`. Repository admins can bypass it only by merging a pull request, not by pushing to `main`. After this ruleset is added or a ci.yml job is renamed, run the bootstrap again ([Later runs](#later-runs)); a test fails if the names no longer match ci.yml.
+The bootstrap manages the repository ruleset **Required CI checks**: every job of [ci.yml](../.github/workflows/ci.yml) must pass (reported by GitHub Actions) before a pull request can merge into `main`. Repository admins can bypass it only by merging a pull request, not by pushing to `main`. Branches don't need to be up to date before merging, so the merged result on `main` isn't checked again before the deploy (accepted risk, maintainer's decision). After this ruleset is added or a ci.yml job is renamed, run the bootstrap again ([Later runs](#later-runs)); a test fails if the names no longer match ci.yml.
 
 The ruleset **Default** (pull requests, CodeQL, secret scanning) stays hand-made and unmanaged: the GitHub provider 6.13 can't model two of its rules (secret scanning alert resolution, extra approval for unattributed changes) and would drop them on an update.
 
