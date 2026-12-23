@@ -368,7 +368,7 @@ jobs:
           VITE_LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
           NFR32_CANARY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          # An empty URL would build "/api" (the client's local default), and the bundle check would pass.
+          # An empty URL would make VITE_API_BASE_URL just "/api", and the bundle check below would still pass.
           if [ -z "${FUNCTION_APP_URL}" ]; then
             echo "::error::function_app_url from the infra-outputs job is empty."
             exit 1
