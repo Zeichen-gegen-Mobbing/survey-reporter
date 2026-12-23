@@ -1,0 +1,35 @@
+info:
+  name: "Access: other client"
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/access"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+  scripts:
+    - type: before-request
+      code: |-
+        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): requested by another client than the frontend (azp).
+        const response = await bru.sendRequest({
+          method: "GET",
+          url: bru.interpolate("{{issuerUrl}}/test-token?persona=social-visionary&client_id=other-client"),
+        });
+        req.setHeader("Authorization", "Bearer " + response.data.access_token);
+    - type: tests
+      code: |-
+        test("returns no data", function () {
+          expect(res.getBody() ?? "").to.equal("");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0
+  forwardAuthorizationHeader: false

@@ -1,0 +1,30 @@
+info:
+  name: "Access: no token"
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/access"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+  scripts:
+    - type: before-request
+      code: |-
+        // No token.
+    - type: tests
+      code: |-
+        test("returns no data", function () {
+          expect(res.getBody() ?? "").to.equal("");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0
+  forwardAuthorizationHeader: false

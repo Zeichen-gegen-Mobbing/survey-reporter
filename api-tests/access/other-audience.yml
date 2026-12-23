@@ -1,0 +1,35 @@
+info:
+  name: "Access: other audience"
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/access"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+  scripts:
+    - type: before-request
+      code: |-
+        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): issued for another API.
+        const response = await bru.sendRequest({
+          method: "GET",
+          url: bru.interpolate("{{issuerUrl}}/test-token?persona=social-visionary&audience=other-api"),
+        });
+        req.setHeader("Authorization", "Bearer " + response.data.access_token);
+    - type: tests
+      code: |-
+        test("returns no data", function () {
+          expect(res.getBody() ?? "").to.equal("");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0
+  forwardAuthorizationHeader: false
