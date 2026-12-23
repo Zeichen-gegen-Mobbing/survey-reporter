@@ -223,7 +223,7 @@ Reasons: fixed resources and app registrations, no tenant-wide Graph write right
 
 ## Open questions for the maintainer
 
-1. Which option: A, B, B + C, or another?
+1. Which option: A, B, B + C, or another? With C: pull request environments (new hostname per pull request, an apply each) or three named environments with fixed hostnames?
 2. Who approves staging deployments (required reviewers), and should self-review be prevented, given that most pull requests are opened by agents for the maintainer?
 3. LamaPoll in staging: no key, a separate test user or account with synthetic surveys, or a stub?
 4. Staging app registrations: created by the `stg` configuration (staging identity with `Application.ReadWrite.OwnedBy`) or once outside CI?
