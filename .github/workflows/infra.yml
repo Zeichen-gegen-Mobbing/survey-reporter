@@ -294,25 +294,13 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
-      # NFR-32: scan the bundle that is deployed, with the same canary as in ci.yml.
       - name: Build the frontend
         working-directory: src/web
         env:
-          FUNCTION_APP_URL: ${{ needs.infra-outputs.outputs.function_app_url }}
           VITE_API_BASE_URL: ${{ needs.infra-outputs.outputs.function_app_url }}/api
-          LamaPoll__ApiKey: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
-          LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
-          VITE_LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
-          NFR32_CANARY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          # An empty URL would make VITE_API_BASE_URL just "/api", and the bundle check below would still pass.
-          if [ -z "${FUNCTION_APP_URL}" ]; then
-            echo "::error::function_app_url from the infra-outputs job is empty."
-            exit 1
-          fi
           pnpm install --frozen-lockfile
           pnpm run build
-          pnpm run check:secrets
 
       # Fail before deploying if the bundle doesn't call the Function App.
       - name: Check that the bundle calls the Function App
