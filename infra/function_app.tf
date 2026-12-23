@@ -91,7 +91,7 @@ resource "azurerm_function_app_flex_consumption" "this" {
     # unknown (it's created in the same run, e.g. an apply from scratch), the
     # plan drops this block, and the apply fails once with "Provider produced
     # inconsistent final plan ... site_config[0].cors: block count changed".
-    # Re-run the failed job (see README.md, "First apply").
+    # Re-run the failed job (see README.md, "First apply of the main configuration").
     cors {
       allowed_origins     = ["https://${azurerm_static_web_app.this.default_host_name}"]
       support_credentials = false
