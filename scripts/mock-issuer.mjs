@@ -1,7 +1,7 @@
 // Local OpenID Connect issuer for development and tests only, never deployed.
 // It stands in for Entra ID, so local runs, API tests (Bruno) and end-to-end tests (Playwright) need no
 // tenant access. The API validates its tokens with the same code as Entra ID tokens; only the configuration
-// differs (see src/SurveyReporter.Api/local.settings.sample.json and docs/decisions/0005-sign-in-testing.md).
+// differs (see src/SurveyReporter.Api/local.settings.sample.json and docs/decisions/0005-sign-in-and-testing.md).
 //
 // - Listens on 127.0.0.1 only. A new signing key is generated on every start and never written to disk.
 // - The browser reaches it through the Vite server (same origin, HTTPS), because MSAL requires an HTTPS
@@ -94,6 +94,8 @@ function tokenResponse(grant) {
     access_token: accessToken({ persona: grant.persona, client: grant.client, scope: 'access_as_user' }),
     id_token: idToken(grant),
     refresh_token: refreshToken,
+    // Entra ID adds client_info (user and tenant ID); MSAL builds its account from it.
+    client_info: base64url(JSON.stringify({ uid: subjectOf(grant.persona), utid: tenantId })),
   };
 }
 

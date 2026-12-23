@@ -13,8 +13,8 @@
     "test": "vitest run",
     "generate:api": "openapi-typescript ../SurveyReporter.Api/openapi.json -o src/api/schema.d.ts && prettier --write src/api/schema.d.ts",
     "check:secrets": "node scripts/check-build-secrets.ts dist",
-    "test:e2e": "vite build && playwright test --project=chromium --project=firefox --project=webkit",
-    "test:e2e:edge": "vite build && playwright test --project=msedge"
+    "test:e2e": "vite build --mode e2e && playwright test --project=chromium --project=firefox --project=webkit",
+    "test:e2e:edge": "vite build --mode e2e && playwright test --project=msedge"
   },
   "dependencies": {
     "@azure/msal-browser": "5.31.2",

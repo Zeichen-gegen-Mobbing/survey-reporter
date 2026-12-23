@@ -30,5 +30,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+# Public, synthetic settings for the local mock issuer (no secrets)
+!src/web/.env.development
+!src/web/.env.e2e
 # Worktrees created by Claude Code (EnterWorktree, Agent isolation)
 .claude/worktrees/
