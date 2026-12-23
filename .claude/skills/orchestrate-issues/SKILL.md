@@ -19,7 +19,7 @@ You coordinate; subagents implement and review. [AGENTS.md](../../../AGENTS.md) 
 
 ## Stay in the main checkout
 
-Don't call EnterWorktree yourself while you orchestrate. A session in a worktree can't run git in other worktrees, so you could no longer push the implementers' branches. Run git for a worktree from the main checkout with `git -C <worktree path> …`.
+Don't call EnterWorktree yourself while you orchestrate. A session in a worktree can't run git in other worktrees, so you could no longer push the implementers' branches. Run git for a worktree from the main checkout with `cd <worktree path> && git …` (verified for `git push`).
 
 ## 1. Survey
 
@@ -56,7 +56,7 @@ If one of them is not available, stop and report it. Send the findings to the im
 
 ## 5. Push and open the pull request
 
-- You push (`git -C <worktree> push -u origin <branch>`). Subagents can't reach the SSH key. If git fails with `Permission denied (publickey)`, KeePass is locked: ask the maintainer to unlock it, then retry the same command. Never switch to HTTPS. Prepare all pending work first, so one unlock covers every push.
+- You push (`cd <worktree> && git push -u origin <branch>`). Subagents can't reach the SSH key. If git fails with `Permission denied (publickey)`, KeePass is locked: ask the maintainer to unlock it, then retry the same command. Never switch to HTTPS. Prepare all pending work first, so one unlock covers every push.
 - Write the body in the scratchpad from `.github/pull_request_template.md` and run `gh pr create --body-file`.
 - Use `Closes #<no>` only if the pull request solves the whole issue. Otherwise use `Refs #<no>` and say what's left.
 - List the affected NFR IDs, the decision records that need acceptance, what was tested, what wasn't tested, and the open questions.
@@ -82,7 +82,7 @@ If one of them is not available, stop and report it. Send the findings to the im
 
 ## 8. After a merge
 
-Remove the worktree (`git worktree remove <path>`, then delete the branch) and start the issues it unblocked.
+Remove the worktree (`git worktree remove <path>`, then delete the branch) and start the issues it unblocked. ExitWorktree only removes a worktree the current session created, so it can't remove the implementers' worktrees.
 
 ## Things that went wrong before
 
