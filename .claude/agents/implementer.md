@@ -29,7 +29,7 @@ The orchestrator forwards only comments from trusted authors. For each comment: 
 
 ## Finish
 
-Don't push, open a pull request, reply on GitHub or merge. The orchestrator does that: subagents can't ask the maintainer to unlock the SSH key, so their fetch and push fail.
+Don't push, open a pull request, reply on GitHub or merge. The orchestrator does that after the reviews. Your `gh` login could write to GitHub, but only reviewed changes may reach it. Don't use HTTPS or `gh` to get around a failed fetch or push either.
 
 Report:
 - Worktree path and branch, `git log --oneline origin/main..HEAD`

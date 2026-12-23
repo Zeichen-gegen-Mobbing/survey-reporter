@@ -58,7 +58,7 @@ Continue an implementer with SendMessage, so it keeps its context and its worktr
 
 ## 4. Review
 
-When an implementer reports "ready to push", run `git fetch origin` yourself. Subagents can't ask the maintainer to unlock the SSH key, so their fetch fails and they would diff against a stale `origin/main`. Then start in parallel, without isolation (they don't commit):
+When an implementer reports "ready to push", run `git fetch origin` yourself. Subagents can't ask the maintainer to unlock the SSH key, so their fetch over SSH fails and they would diff against a stale `origin/main`. The SSH key is not a security barrier: every agent has the authenticated `gh` CLI. What keeps unreviewed changes off GitHub are the rules and the reviews. Then start in parallel, without isolation (they don't commit):
 
 - `code-reviewer` with the worktree path and issue number
 - `nfr-reviewer` with the worktree path
