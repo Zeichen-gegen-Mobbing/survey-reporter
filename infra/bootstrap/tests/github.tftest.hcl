@@ -215,7 +215,7 @@ run "required_ci_checks" {
   }
 
   assert {
-    condition     = github_repository_ruleset.this.conditions[0].ref_name[0].include == ["~DEFAULT_BRANCH"] && length(github_repository_ruleset.this.conditions[0].ref_name[0].exclude) == 0
+    condition     = github_repository_ruleset.this.conditions[0].ref_name[0].include == tolist(["~DEFAULT_BRANCH"]) && length(github_repository_ruleset.this.conditions[0].ref_name[0].exclude) == 0
     error_message = "The ruleset must apply to the default branch only."
   }
 
