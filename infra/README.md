@@ -32,7 +32,7 @@ printf 'terraform {\n  backend "local" {}\n}\n' > backend_override.tf
 tofu init
 tofu apply
 
-# 2. Give yourself access to both state containers (keep it for later runs)
+# 2. Give yourself access to the bootstrap state container (keep it for later runs)
 STATE_RG=$(tofu output -raw state_resource_group_name)
 STATE_SA=$(tofu output -raw state_storage_account_name)
 STATE_SA_ID=$(az storage account show --name "$STATE_SA" --resource-group "$STATE_RG" --query id -o tsv)
