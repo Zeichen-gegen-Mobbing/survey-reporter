@@ -214,7 +214,7 @@ Proposal (not decided): **option B**, a standing `stg` environment, with
 - a way to find and remove resources and role assignments outside the staging state, left to open question 14;
 - option C on the staging Static Web App later, if parallel frontend reviews are needed.
 
-Reasons: fixed resources and app registrations, no tenant-wide Graph write right for code from pull requests, no cleanup of abandoned environments, and a smaller change to the bootstrap and `infra.yml` than option A. The costs are that only one pull request can be deployed at a time, and that the hardening above (allow-list conditions, Key Vault protection, token reset) adds bootstrap and maintenance work.
+Reasons: fixed resources and app registrations, no tenant-wide Graph write right for code from pull requests, no destroy of abandoned environments (apart from the sweep in open question 14), and a smaller change to the bootstrap and `infra.yml` than option A. The costs are that only one pull request can be deployed at a time, and that the hardening above (allow-list conditions, Key Vault protection, token reset) adds bootstrap and maintenance work.
 
 ## Not verified
 
