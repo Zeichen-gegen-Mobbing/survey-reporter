@@ -83,7 +83,7 @@ Before the first apply, check that Flex Consumption is offered in the region: `a
 
 Merge to `main` (or run the workflow with *Run workflow*).
 
-The first apply fails once with `Provider produced inconsistent final plan` for `site_config[0].cors` (`block count changed from 0 to 1`). This happens whenever the Static Web App and the Function App are created in the same run, because of an azurerm bug: the plan drops the CORS block while the Static Web App host name is unknown. The Static Web App exists by then, so re-run the failed jobs; the second apply sets CORS.
+With azurerm 5.16.0, the first apply failed once with `Provider produced inconsistent final plan` for `site_config[0].cors` (`block count changed from 0 to 1`). The provider source suggests the cause: while the Static Web App host name is unknown (both apps created in the same run), the plan drops the CORS block. If it happens, the Static Web App exists by then, so re-run the failed jobs; the second apply sets CORS.
 
 Then:
 
