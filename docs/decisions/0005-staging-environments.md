@@ -67,7 +67,7 @@ Checked against official documentation on 2026-12-23. Nothing was run against Az
 
 ## Options
 
-All options keep production as it is: the production identities, the `production` environment, `tfstate` and the production resource group stay unchanged, except that the production apply identity must not be able to grant roles to a new staging identity (see Security).
+All options keep production as it is: the production identities, the `production` environment, `tfstate` and the production resource group stay unchanged, except that the production apply identity must not be able to grant roles to any staging principal (see Security).
 
 ### A: Ephemeral environment per pull request
 
