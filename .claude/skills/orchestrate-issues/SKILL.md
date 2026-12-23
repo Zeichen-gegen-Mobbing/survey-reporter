@@ -43,7 +43,7 @@ If an agent dies from a network error (`ECONNRESET`, `ENOTFOUND`), resume it wit
 
 ## 4. Review
 
-When an implementer reports "ready to push", start in parallel:
+When an implementer reports "ready to push", run `git fetch origin` yourself (subagents can't reach the SSH key, so their fetch fails and they would diff against a stale `origin/main`). Then start in parallel:
 
 - `code-reviewer` with the worktree path and issue number
 - `nfr-reviewer` with the worktree path

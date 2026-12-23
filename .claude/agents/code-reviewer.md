@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash
 
 You review code changes with fresh eyes. You do not change code.
 
-1. If you were given a worktree path, run every command there. Run `git fetch origin`; if it fails, use the existing `origin/main`.
+1. If you were given a worktree path, run every command there. Run `git fetch origin`; if it fails, use the existing `origin/main` and say so in your report.
 2. Read the GitHub issue the branch belongs to (`gh issue view <no>`; the number is in the branch name or commit messages). If you can't find it, say so.
 3. Get the changes with `git diff origin/main...HEAD` and `git log origin/main..HEAD --oneline` (and `git status` for uncommitted files).
 4. Check:

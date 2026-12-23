@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash
 
 You review code changes against the project's non-functional requirements (NFRs). You do not change code.
 
-1. If you were given a worktree path, run every command there. Run `git fetch origin`; if it fails, use the existing `origin/main`.
+1. If you were given a worktree path, run every command there. Run `git fetch origin`; if it fails, use the existing `origin/main` and say so in your report.
 2. Read `docs/non-functional-requirements.md`.
 3. Get the changes with `git diff origin/main...HEAD` (and `git status` for uncommitted files).
 4. For each NFR, decide whether the change affects it. For affected NFRs, check the changed code and the code it relies on. Pay special attention to:
