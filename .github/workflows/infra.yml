@@ -389,7 +389,9 @@ jobs:
     needs: [infra-outputs, build]
     if: ${{ !cancelled() && needs.infra-outputs.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Worst case of the smoke tests: API 10 x (20 s + 15 s) and frontend 10 x (2 x 20 s + 15 s),
+    # about 15 minutes, plus the deploy steps.
+    timeout-minutes: 30
     environment: production
     # Only downloads the build artifacts and deploys them: no checkout, no build steps.
     permissions:
@@ -465,7 +467,7 @@ jobs:
       - name: Check the API and CORS
         run: |
           for attempt in $(seq 1 10); do
-            if headers=$(curl --silent --show-error --fail --max-time 60 --output /dev/null --dump-header - \
+            if headers=$(curl --silent --show-error --fail --max-time 20 --output /dev/null --dump-header - \
               --header "Origin: ${STATIC_WEB_APP_URL}" "${FUNCTION_APP_URL}/api/hello"); then
               if grep -qixF "access-control-allow-origin: ${STATIC_WEB_APP_URL}" <<< "${headers//$'\r'/}"; then
                 echo "The API answers and allows ${STATIC_WEB_APP_URL}."
@@ -489,8 +491,8 @@ jobs:
           fi
           bundle_path="${bundle#artifacts/web}"
           for attempt in $(seq 1 10); do
-            if curl --silent --show-error --fail --max-time 60 --output /dev/null "${STATIC_WEB_APP_URL}/" &&
-              curl --silent --show-error --fail --max-time 60 --output "${RUNNER_TEMP}/deployed-bundle.js" "${STATIC_WEB_APP_URL}${bundle_path}" &&
+            if curl --silent --show-error --fail --max-time 20 --output /dev/null "${STATIC_WEB_APP_URL}/" &&
+              curl --silent --show-error --fail --max-time 20 --output "${RUNNER_TEMP}/deployed-bundle.js" "${STATIC_WEB_APP_URL}${bundle_path}" &&
               grep -qF "${FUNCTION_APP_URL}/api" "${RUNNER_TEMP}/deployed-bundle.js"; then
               echo "The frontend serves ${bundle_path}, which calls ${FUNCTION_APP_URL}/api."
               exit 0
