@@ -18,7 +18,7 @@ public static class ApiDocument
     };
 
     public static JsonObject Generate() =>
-        OpenApiDocumentGenerator.Generate(typeof(HealthFunction).Assembly.GetTypes(), Title, Version);
+        OpenApiDocumentGenerator.Generate(typeof(HealthFunction).Assembly.GetTypes(), Title, Version, ApiAuthentication.IsAnonymous);
 
     public static string ToJson(JsonNode document)
     {
