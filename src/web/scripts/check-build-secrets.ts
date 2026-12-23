@@ -91,8 +91,9 @@ function main(dir: string, canary: string | undefined, isCI: boolean): void {
   }
 
   const findings = scanDirectory(dir, canary ? [canary] : []);
-  for (const { file, name, match } of findings) {
-    console.error(`${file}: ${name} ("${match}")`);
+  // Only the file and the kind of finding: the matched text could be a real secret (NFR-31/32).
+  for (const { file, name } of findings) {
+    console.error(`${file}: ${name}`);
   }
   if (findings.length > 0) {
     console.error(
