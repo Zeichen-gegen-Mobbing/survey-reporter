@@ -67,7 +67,7 @@ Checked against official documentation on 2026-12-23. Nothing was run against Az
 
 ## Options
 
-All options keep production as it is: the production identities, the `production` environment, `tfstate` and the production resource group stay unchanged, except that the production apply identity must not be able to grant roles to any staging principal (see Security).
+All options keep production as it is: the production identities, the `production` environment, `tfstate` and the production resource group stay unchanged, except the production apply identity's RBAC condition. The goal is that it can't grant roles to any staging principal; only the allow-list variant fully achieves this (see Security, "Production condition").
 
 ### A: Ephemeral environment per pull request
 
@@ -202,7 +202,7 @@ Not affected: NFR-01, NFR-41, NFR-42, NFR-61.
 Proposal (not decided): **option B**, a standing `stg` environment, with
 
 - a GitHub environment `staging` with required reviewers, so a maintainer approves each deployment after reading the diff;
-- a separate staging identity with roles only on the staging resource group and `tfstate-stg`, and a production RBAC condition that no staging principal can match (allow-list, or at least the deny-list extended by the staging identity);
+- a separate staging identity with roles only on the staging resource group and `tfstate-stg`, and a production RBAC condition as an allow-list for the production Function App's principal, so no staging principal can match it (the alternative, extending the deny-list, is open question 11);
 - staging app registrations created outside CI, so the staging identity needs no Graph write permission;
 - a staging RBAC Administrator condition as an allow-list for the staging Function App's principal only. The proposal needs it: creating app registrations outside CI doesn't stop the managed identity path. Optionally, a custom role instead of Contributor without `Microsoft.ManagedIdentity/userAssignedIdentities/*`;
 - against the Key Vault access policy path, which the allow-list doesn't cover: an Azure Policy denying `enableRbacAuthorization = false` on the staging vault, or a custom role without `Microsoft.KeyVault/vaults/write`;
