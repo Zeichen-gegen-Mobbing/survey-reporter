@@ -34,7 +34,7 @@ public class HostingIndependenceTests
     [Test]
     public async Task CoreAssemblyReferencesNoHostingAssemblies()
     {
-        var hostingReferences = typeof(HelloWorld).Assembly
+        var hostingReferences = typeof(LamaPollApiKey).Assembly
             .GetReferencedAssemblies()
             .Select(reference => reference.Name ?? string.Empty)
             .Where(IsHosting)

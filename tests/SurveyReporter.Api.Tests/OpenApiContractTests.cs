@@ -22,13 +22,19 @@ public class OpenApiContractTests
     }
 
     [Test]
-    public async Task CommittedDocumentDescribesHello()
+    public async Task CommittedDocumentDescribesHealth()
     {
-        var operation = CommittedDocument()["paths"]?["/hello"]?["get"];
+        var operation = CommittedDocument()["paths"]?["/health"]?["get"];
 
         await Assert.That(operation).IsNotNull();
-        await Assert.That(operation!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>())
-            .IsEqualTo("#/components/schemas/GreetingResponse");
+        await Assert.That(operation!["responses"]!["200"]).IsNotNull();
+    }
+
+    [Test]
+    public async Task HelloIsRemoved()
+    {
+        await Assert.That(CommittedDocument()["paths"]?["/hello"]).IsNull();
+        await Assert.That(ApiDocument.Generate()["paths"]?["/hello"]).IsNull();
     }
 
     private static JsonNode CommittedDocument() =>
