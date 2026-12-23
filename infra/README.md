@@ -138,7 +138,7 @@ The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) deploys
 
 To deploy without a change, run the workflow with *Run workflow*. It applies and deploys everything.
 
-Apply and deploy decide from the files changed by the push. If GitHub replaces a pending run with a newer one (only one run waits at a time), the newer run doesn't see the older push's changes. Then run the workflow with *Run workflow*.
+Apply and deploy decide from the files changed by the push. If GitHub replaces a pending run with a newer one (only one run waits at a time), the newer run doesn't see the older push's changes. Then run the workflow with *Run workflow*. Likewise, if an apply fails, re-run the failed jobs or use *Run workflow* before relying on later pushes: an app-only push doesn't apply, it only deploys.
 
 ## Measure the cold start
 
