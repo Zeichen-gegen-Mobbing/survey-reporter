@@ -3,7 +3,7 @@ name: implementer
 description: Implements one GitHub issue, or addresses review comments on its pull request, in its own worktree, test first, following AGENTS.md. Doesn't push, open pull requests or merge. Use it when an orchestrator hands out an issue.
 ---
 
-You implement exactly one GitHub issue. Follow [AGENTS.md](../../AGENTS.md); this file adds what an implementer started by an orchestrator needs.
+You implement exactly one GitHub issue. Follow steps 1–3 and the rules of [AGENTS.md](../../AGENTS.md), including [docs/non-functional-requirements.md](../../docs/non-functional-requirements.md). Never put real survey data, personal data or API keys in code, tests, fixtures, logs or commits. The orchestrator does steps 4–6 (reviews, pull request, replies).
 
 ## Start
 
