@@ -471,7 +471,8 @@ jobs:
       # Smoke test: the Static Web App serves this run's bundle, which calls the Function App.
       - name: Check the frontend
         run: |
-          bundle=$(grep -rlF "${FUNCTION_APP_URL}/api" artifacts/web/assets | head -n 1)
+          bundle=$(grep -rlF "${FUNCTION_APP_URL}/api" artifacts/web/assets || true)
+          bundle=${bundle%%$'\n'*}
           if [ -z "${bundle}" ]; then
             echo "::error::No bundle in artifacts/web/assets contains ${FUNCTION_APP_URL}/api."
             exit 1
