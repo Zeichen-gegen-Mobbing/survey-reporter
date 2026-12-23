@@ -185,7 +185,7 @@ function createMockIssuer({ host = '127.0.0.1', port = 7072 } = {}) {
         return send(response, 400, { error: 'invalid_request', error_description: 'redirect_uri must be https://localhost' }, json);
       }
       const persona = url.searchParams.get('persona') ?? 'social-visionary';
-      if (!(persona in personas)) {
+      if (!Object.hasOwn(personas, persona)) {
         return send(response, 400, { error: 'invalid_request', error_description: 'unknown persona' }, json);
       }
       const params = new URLSearchParams({ state: url.searchParams.get('state') ?? '' });
@@ -244,7 +244,7 @@ function createMockIssuer({ host = '127.0.0.1', port = 7072 } = {}) {
     // API tests (Bruno): a token without the browser flow. Parameters choose the test case.
     if (request.method === 'GET' && path === '/test-token') {
       const persona = url.searchParams.get('persona') ?? 'social-visionary';
-      if (!personas[persona]) {
+      if (!Object.hasOwn(personas, persona) || !personas[persona]) {
         return send(response, 400, { error: 'unknown or unassigned persona' }, json);
       }
       return send(response, 200, {
