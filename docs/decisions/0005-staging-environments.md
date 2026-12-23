@@ -186,6 +186,8 @@ The staging Function App runs unreviewed code with its own managed identity. Wha
 | NFR-34 access | New registrations and assignments per pull request. Enforcement in staging depends on the pull request's code. Risk of production or other tokens in a staging frontend; mitigations: `azp` check, testers without production roles, optional admin-only scope, restricted user consent | Fixed staging registrations. Same dependency on the pull request's code, same token risk and mitigations | Extra redirect URIs or fixed slots. Same dependency, same token risk and mitigations, for every preview |
 | NFR-51 cost | Scales to zero; number of environments grows with open pull requests; max 10 Free SWAs per subscription; one log workspace and daily cap per open pull request; all share the Functions free grant with production | One more set of idle resources; worst-case log ingestion doubles; shares the Functions free grant with production | No extra cost |
 
+Not affected: NFR-01, NFR-41, NFR-42, NFR-61.
+
 ## Effort and changes
 
 | Area | A | B | C (on top of B) |
