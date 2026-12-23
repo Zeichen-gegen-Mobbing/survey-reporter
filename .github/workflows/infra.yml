@@ -399,8 +399,8 @@ jobs:
     needs: [infra-outputs, build]
     if: ${{ !cancelled() && needs.infra-outputs.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
-    # Worst case of the smoke tests: API 10 x (20 s + 15 s) and frontend 10 x (2 x 20 s + 15 s),
-    # about 15 minutes, plus the deploy steps.
+    # Worst case of the smoke tests: API 10 x 20 s + 9 x 15 s, frontend 10 x (2 x 20 s) + 9 x 15 s,
+    # about 14.5 minutes, plus the deploy steps.
     timeout-minutes: 30
     environment: production
     # Only downloads the build artifacts and deploys them: no checkout, no build steps.
@@ -486,7 +486,7 @@ jobs:
               fi
               echo "The API answers, but CORS doesn't allow ${STATIC_WEB_APP_URL} yet."
             fi
-            sleep 15
+            if [ "${attempt}" -lt 10 ]; then sleep 15; fi
           done
           echo "::error::The API did not answer with CORS for ${STATIC_WEB_APP_URL}."
           exit 1
@@ -509,7 +509,7 @@ jobs:
               echo "The frontend serves ${bundle_path}, which calls ${FUNCTION_APP_URL}/api."
               exit 0
             fi
-            sleep 15
+            if [ "${attempt}" -lt 10 ]; then sleep 15; fi
           done
           echo "::error::The frontend doesn't serve ${bundle_path} with ${FUNCTION_APP_URL}/api."
           exit 1
