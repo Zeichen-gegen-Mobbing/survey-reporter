@@ -109,9 +109,9 @@ describe('check-build-secrets command', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  function run(env: Record<string, string>) {
+  function run(env: Record<string, string>, content = '<p>Hallo</p>') {
     dir = mkdtempSync(join(tmpdir(), 'build-'));
-    writeFileSync(join(dir, 'index.html'), '<p>Hallo</p>');
+    writeFileSync(join(dir, 'index.html'), content);
     const baseEnv = { ...process.env };
     delete baseEnv.CI;
     delete baseEnv.NFR32_CANARY;
@@ -138,6 +138,16 @@ describe('check-build-secrets command', () => {
 
   it('fails in CI with an empty canary', () => {
     expect(run({ CI: 'true', NFR32_CANARY: '' }).status).toBe(1);
+  });
+
+  it('names the file and the finding, but never prints the matched value (NFR-31/32)', () => {
+    const value = 'SYNTHETIC-SECRET-VALUE-123';
+
+    const result = run({}, `x={clientSecret:"${value}"}`);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('index.html: Client secret');
+    expect(result.stderr + result.stdout).not.toContain(value);
   });
 
   it('passes in CI with a canary that is not in the build output', () => {
