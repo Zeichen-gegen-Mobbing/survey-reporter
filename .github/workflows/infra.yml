@@ -480,7 +480,8 @@ jobs:
           bundle_path="${bundle#artifacts/web}"
           for attempt in $(seq 1 10); do
             if curl --silent --show-error --fail --max-time 60 --output /dev/null "${STATIC_WEB_APP_URL}/" &&
-              curl --silent --show-error --fail --max-time 60 "${STATIC_WEB_APP_URL}${bundle_path}" | grep -qF "${FUNCTION_APP_URL}/api"; then
+              curl --silent --show-error --fail --max-time 60 --output "${RUNNER_TEMP}/deployed-bundle.js" "${STATIC_WEB_APP_URL}${bundle_path}" &&
+              grep -qF "${FUNCTION_APP_URL}/api" "${RUNNER_TEMP}/deployed-bundle.js"; then
               echo "The frontend serves ${bundle_path}, which calls ${FUNCTION_APP_URL}/api."
               exit 0
             fi
