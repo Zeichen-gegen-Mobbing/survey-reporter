@@ -18,6 +18,8 @@ describe('findSecretReferences', () => {
     'https://[VAULT].vault.azure.net/',
     'DefaultEndpointsProtocol=https;AccountKey=[KEY]',
     'client_secret=[SECRET]',
+    'clientSecret:"[CLIENT_SECRET]"',
+    'client-secret: [CLIENT_SECRET]',
     '-----BEGIN PRIVATE KEY-----',
   ])('finds a secret reference in %s', (content) => {
     expect(findSecretReferences(content)).not.toEqual([]);
@@ -29,6 +31,15 @@ describe('findSecretReferences', () => {
     expect(findSecretReferences(`const k="${canary}"`, [canary])).toEqual([
       { name: 'Canary value', match: canary },
     ]);
+  });
+
+  // MSAL ships the OAuth parameter names of confidential clients; they are names, not secrets.
+  it.each([
+    'at=`client_secret`,ot=`client_assertion`',
+    'ef={clientSecret:``,clientAssertion:void 0}',
+    'this.config.clientCredentials.clientSecret&&au(t)',
+  ])("accepts MSAL's client secret parameter names in %s", (content) => {
+    expect(findSecretReferences(content)).toEqual([]);
   });
 
   it('rejects canaries that are too short to be unique', () => {
@@ -54,7 +65,7 @@ describe('scanDirectory', () => {
     dir = mkdtempSync(join(tmpdir(), 'build-'));
     mkdirSync(join(dir, 'assets'));
     writeFileSync(join(dir, 'index.html'), '<p>Hallo</p>');
-    writeFileSync(join(dir, 'assets', 'app.js'), 'x="client_secret"');
+    writeFileSync(join(dir, 'assets', 'app.js'), 'x="AccountKey=[KEY]"');
 
     const findings = scanDirectory(dir);
 
