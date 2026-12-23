@@ -3,14 +3,19 @@
 // tenant access. The API validates its tokens with the same code as Entra ID tokens; only the configuration
 // differs (see src/SurveyReporter.Api/local.settings.sample.json and docs/decisions/0005-sign-in-and-testing.md).
 //
-// - Listens on 127.0.0.1 only. A new signing key is generated on every start and never written to disk.
+// - Listens on 127.0.0.1 only. Its signing key is a throwaway key, generated on the first start and kept in the
+//   system temp folder (outside the repository), so a running API keeps trusting it after a restart of the mock.
+//   Delete the folder to get a new key.
 // - The browser reaches it through the Vite server (same origin, HTTPS), because MSAL requires an HTTPS
 //   authority. The API reads the metadata and keys directly over HTTP on the loopback address.
 // - Everyone is signed in without a password. The persona (query parameter "persona" on /authorize or
 //   /test-token) chooses the test case: "social-visionary" (default), "no-role" or "unassigned".
 // - All names and IDs are synthetic.
-import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from 'node:crypto';
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const issuer = 'https://localhost/mock-issuer';
 const audience = 'local-survey-reporter-api';
@@ -26,8 +31,22 @@ const personas = {
   unassigned: null,
 };
 
-const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const keyId = randomUUID();
+function loadOrCreateKey() {
+  const dir = join(tmpdir(), 'survey-reporter-mock-issuer');
+  const file = join(dir, 'signing-key.pem');
+  try {
+    return createPrivateKey(readFileSync(file));
+  } catch {
+    const { privateKey: key } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, key.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
+    return key;
+  }
+}
+
+const privateKey = loadOrCreateKey();
+const publicKey = createPublicKey(privateKey);
+const keyId = createHash('sha256').update(publicKey.export({ type: 'spki', format: 'der' })).digest('base64url').slice(0, 16);
 const jwks = { keys: [{ ...publicKey.export({ format: 'jwk' }), kid: keyId, use: 'sig', alg: 'RS256' }] };
 
 const codes = new Map();
