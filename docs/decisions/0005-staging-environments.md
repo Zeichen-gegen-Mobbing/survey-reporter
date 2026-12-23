@@ -142,7 +142,7 @@ The staging Function App runs unreviewed code with its own managed identity. Wha
 - **Who signs in:** staging URLs are public. The staging API enforces the token and the `SocialVisionary` role like production (NFR-34), but only as long as the deployed pull request keeps that check: in staging, the pull request's own code decides whether it is enforced. Staging must therefore never hold real data or the production key. Which accounts are assigned (maintainers, a dedicated test account for end-to-end tests) is open. A test account for automated sign-in in CI would itself be a credential to store; that is not covered here.
 - #2 must keep the client ID, authority and API scope configurable per environment (build-time variables), not hard-coded. Per-environment configuration stays in the hosting code (Functions project, frontend build), not in the core (NFR-11).
 - **Risk: production tokens in a staging frontend.** The staging frontend runs unreviewed pull request code. It can ask Entra ID for a token for the *production* API scope under the staging client ID, because `access_as_user` is a scope of type `User` (`infra/entra.tf`). If a maintainer who holds the production `SocialVisionary` role signs in to staging, the page receives a production access token and can call the production API with real survey data. Whether a consent prompt appears depends on the tenant's user consent settings (not checked). Mitigations:
-  - The production API accepts only tokens whose `azp` (or `appid`) is the production frontend's client ID (being implemented in #2).
+  - The production API accepts only tokens whose `azp` (or `appid`) is the production frontend's client ID (recommended for #2, not decided).
   - Optionally, make the production scope admin-consent-only (type `Admin`), so no user can consent to it for another client.
   - Staging testers use accounts that have no production role assignment.
 
@@ -179,7 +179,7 @@ Proposal (not decided): **option B**, a standing `stg` environment, with
 - a GitHub environment `staging` with required reviewers, so a maintainer approves each deployment after reading the diff;
 - a separate staging identity with roles only on the staging resource group and `tfstate-stg`, excluded by the production RBAC condition;
 - staging app registrations created outside CI, so the staging identity needs no Graph write permission;
-- a production API that accepts only tokens issued to the production frontend (`azp` check, #2), and staging testers without a production role assignment;
+- a production API that accepts only tokens issued to the production frontend (`azp` check, recommended for #2, not decided), and staging testers without a production role assignment;
 - no production LamaPoll key in staging (option (a) or (b) above, the maintainer's choice);
 - option C on the staging Static Web App later, if parallel frontend reviews are needed.
 
@@ -206,4 +206,5 @@ Reasons: fixed resources and app registrations, no tenant-wide Graph write right
 6. Deploy every same-repository pull request automatically (after approval), or only on request (label or manual run)?
 7. Should merges to `main` also redeploy `main` to `stg`?
 8. Same subscription with a separate resource group, or a separate subscription if the grant allows it?
-9. Should the production API scope `access_as_user` become admin-consent-only, in addition to the `azp` check from #2?
+9. Should the production API accept only tokens issued to the production frontend (`azp`/`appid` check in #2)?
+10. Should the production API scope `access_as_user` become admin-consent-only, in addition to or instead of that check?
