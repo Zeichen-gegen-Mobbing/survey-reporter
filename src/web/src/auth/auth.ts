@@ -1,0 +1,20 @@
+export interface Account {
+  name: string;
+}
+
+export type SessionState =
+  | { status: 'signedIn'; account: Account }
+  | { status: 'signedOut' }
+  /** The user may not use the app (e.g. not assigned to the API). */
+  | { status: 'denied' }
+  | { status: 'error' };
+
+/** Sign-in with the work account. The app uses it without knowing MSAL. */
+export interface Auth {
+  /** Completes a returning sign-in redirect and reports the session. */
+  start(): Promise<SessionState>;
+  signIn(): Promise<void>;
+  signOut(): Promise<void>;
+  /** Access token for the API. Redirects to the sign-in page if needed. */
+  getAccessToken(): Promise<string>;
+}

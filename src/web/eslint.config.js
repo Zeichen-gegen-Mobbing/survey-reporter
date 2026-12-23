@@ -15,6 +15,10 @@ const allowedEnv = [
   'SSR',
   'BASE_URL',
   'VITE_API_BASE_URL',
+  'VITE_AUTH_AUTHORITY',
+  'VITE_AUTH_CLIENT_ID',
+  'VITE_AUTH_API_SCOPE',
+  'VITE_AUTH_KNOWN_AUTHORITIES',
 ];
 const importMetaEnv =
   "MemberExpression[object.type='MetaProperty'][object.meta.name='import'][property.name='env']";
