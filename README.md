@@ -124,3 +124,6 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on ev
 - `web`: lint, format check, API client check, unit tests, build with an NFR-32 canary and the NFR-32 scan.
 - `api`: Bruno API tests against the Functions host.
 - `e2e`: end-to-end tests in Chromium, Firefox and WebKit on Linux, WebKit on macOS and Edge on Windows (NFR-41).
+## Infrastructure
+
+Azure and Entra ID resources are defined as code with OpenTofu in [infra/](infra/) and deployed from GitHub Actions. [infra/README.md](infra/README.md) describes the one-time bootstrap, how to change the infrastructure, where the LamaPoll API key is set and how users are assigned.
