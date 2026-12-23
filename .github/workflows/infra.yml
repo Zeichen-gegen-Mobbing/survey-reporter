@@ -457,7 +457,7 @@ jobs:
           for attempt in $(seq 1 10); do
             if headers=$(curl --silent --show-error --fail --max-time 60 --output /dev/null --dump-header - \
               --header "Origin: ${STATIC_WEB_APP_URL}" "${FUNCTION_APP_URL}/api/hello"); then
-              if printf '%s' "${headers}" | tr -d '\r' | grep -qixF "access-control-allow-origin: ${STATIC_WEB_APP_URL}"; then
+              if grep -qixF "access-control-allow-origin: ${STATIC_WEB_APP_URL}" <<< "${headers//$'\r'/}"; then
                 echo "The API answers and allows ${STATIC_WEB_APP_URL}."
                 exit 0
               fi
