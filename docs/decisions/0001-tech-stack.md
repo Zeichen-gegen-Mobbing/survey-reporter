@@ -3,6 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-12-21
 - **Issue:** #19
+- **Updated:** 2026-12-22 in #20: Node.js 26 LTS instead of 24 (maintainer decision)
 
 ## Context
 
@@ -51,7 +52,7 @@ Checked against Microsoft docs in December 2026:
 | Unit tests | **TUnit** (.NET), **Vitest** + React Testing Library (frontend) |
 | End-to-end tests | **Playwright** in Chromium, Firefox and WebKit (NFR-41) |
 | .NET tooling | .NET SDK pinned via `global.json`, central package management, `dotnet format` with `.editorconfig`, analyzers with warnings as errors |
-| Frontend tooling | **pnpm** (version pinned via `packageManager`), Node.js 24 LTS, ESLint, Prettier |
+| Frontend tooling | **pnpm** (version pinned via `packageManager`), Node.js 26 LTS (pinned in `.node-version`), ESLint, Prettier |
 
 ### PDF generation
 
@@ -98,7 +99,7 @@ Constraints for that decision:
 
 ### Package manager (frontend)
 
-- **pnpm.** Chosen. Fast, strict dependency resolution, pinned via `packageManager` and Corepack.
+- **pnpm.** Chosen. Fast, strict dependency resolution, version pinned via `packageManager`. Node.js 25 and later no longer ship Corepack, so pnpm is installed with npm and switches to the pinned version itself.
 - **npm.** Ships with Node, but resolution is less strict.
 
 ## Consequences

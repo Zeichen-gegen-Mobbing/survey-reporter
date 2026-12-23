@@ -1,0 +1,279 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Schema;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Azure.Functions.Worker;
+using SurveyReporter.OpenApi;
+
+namespace SurveyReporter.Api.Tests;
+
+public class OpenApiDocumentGeneratorTests
+{
+    private const string ItemPath = "/items/{id}/{label}";
+
+    [Test]
+    public async Task DescribesOpenApiVersionInfoAndServer()
+    {
+        var document = Generate(typeof(SampleFunctions));
+
+        await Assert.That(document["openapi"]!.GetValue<string>()).IsEqualTo("3.1.0");
+        await Assert.That(document["info"]!["title"]!.GetValue<string>()).IsEqualTo("Test API");
+        await Assert.That(document["info"]!["version"]!.GetValue<string>()).IsEqualTo("1.2.3");
+        await Assert.That(document["servers"]![0]!["url"]!.GetValue<string>()).IsEqualTo("/api");
+    }
+
+    [Test]
+    public async Task DescribesRouteWithoutConstraintsAndOptionalMarkers()
+    {
+        var paths = Paths(Generate(typeof(SampleFunctions)));
+
+        await Assert.That(paths).IsEquivalentTo([ItemPath]);
+    }
+
+    [Test]
+    public async Task DescribesOperation()
+    {
+        var operation = Generate(typeof(SampleFunctions))["paths"]![ItemPath]!["get"]!;
+
+        await Assert.That(operation["operationId"]!.GetValue<string>()).IsEqualTo("getItem");
+        await Assert.That(operation["summary"]!.GetValue<string>()).IsEqualTo("Gets an item.");
+        var parameters = operation["parameters"]!.AsArray()
+            .Select(parameter => $"{parameter!["in"]}:{parameter["name"]}:{parameter["required"]}")
+            .ToList();
+        await Assert.That(parameters).IsEquivalentTo(["path:id:true", "path:label:true"]);
+        await Assert.That(operation["parameters"]![0]!["schema"]!.ToJsonString())
+            .IsEqualTo("""{"type":"integer","format":"int32"}""");
+    }
+
+    [Test]
+    public async Task TypesPathParametersByRouteConstraint()
+    {
+        var operation = Generate(typeof(TypedRouteFunction))["paths"]!["/typed/{a}/{b}/{c}/{d}/{e}"]!["get"]!;
+
+        var schemas = operation["parameters"]!.AsArray()
+            .ToDictionary(parameter => parameter!["name"]!.GetValue<string>(), parameter => parameter!["schema"]!);
+
+        await Assert.That(schemas["a"].ToJsonString()).IsEqualTo("""{"type":"integer","format":"int32"}""");
+        await Assert.That(schemas["b"].ToJsonString()).IsEqualTo("""{"type":"integer","format":"int64"}""");
+        await Assert.That(schemas["c"].ToJsonString()).IsEqualTo("""{"type":"boolean"}""");
+        await Assert.That(schemas["d"].ToJsonString()).IsEqualTo("""{"type":"string","format":"uuid"}""");
+        await Assert.That(schemas["e"].ToJsonString()).IsEqualTo("""{"type":"string"}""");
+    }
+
+    [Test]
+    public async Task DescribesResponsesWithSchemaReferences()
+    {
+        var responses = Generate(typeof(SampleFunctions))["paths"]![ItemPath]!["get"]!["responses"]!;
+
+        await Assert.That(responses["200"]!["description"]!.GetValue<string>()).IsEqualTo("OK");
+        await Assert.That(responses["200"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>())
+            .IsEqualTo("#/components/schemas/SampleItem");
+        await Assert.That(responses["404"]!["description"]!.GetValue<string>()).IsEqualTo("Not Found");
+        await Assert.That(responses["404"]!["content"]).IsNull();
+    }
+
+    [Test]
+    public async Task SchemasMatchTheJsonSerializerContract()
+    {
+        var schema = Generate(typeof(SampleFunctions))["components"]!["schemas"]!["SampleItem"]!;
+
+        var expected = JsonSerializerOptions.Web.GetJsonSchemaAsNode(
+            typeof(SampleFunctions.SampleItem),
+            new JsonSchemaExporterOptions { TreatNullObliviousAsNonNullable = true });
+
+        await Assert.That(JsonNode.DeepEquals(schema, expected)).IsTrue().Because(schema.ToJsonString());
+        await Assert.That(schema["required"]!.AsArray().Select(name => name!.GetValue<string>()).ToList())
+            .IsEquivalentTo(["id", "name", "note"]);
+    }
+
+    [Test]
+    public async Task IgnoresNonHttpFunctions()
+    {
+        var paths = Paths(Generate(typeof(SampleFunctions), typeof(NonHttpFunctions)));
+
+        await Assert.That(paths).IsEquivalentTo([ItemPath]);
+    }
+
+    [Test]
+    public async Task FailsWhenHttpMethodsAreMissing()
+    {
+        await Assert.That(() => Generate(typeof(AnyMethodFunction)))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining("AnyMethod");
+    }
+
+    [Test]
+    public async Task FailsWhenRouteIsMissing()
+    {
+        await Assert.That(() => Generate(typeof(NoRouteFunction)))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining("NoRoute");
+    }
+
+    [Test]
+    public async Task FailsWhenResponsesAreMissing()
+    {
+        await Assert.That(() => Generate(typeof(NoResponseFunction)))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining("NoResponse");
+    }
+
+    [Test]
+    public async Task RendersInlineDocElementsInSummaries()
+    {
+        var operation = Generate(typeof(InlineDocFunction))["paths"]!["/inline-doc"]!["get"]!;
+
+        await Assert.That(operation["summary"]!.GetValue<string>()).IsEqualTo("Returns a SampleItem for id, or null.");
+    }
+
+    [Test]
+    public async Task FailsWhenSummaryIsMissing()
+    {
+        await Assert.That(() => Generate(typeof(NoSummaryFunction)))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining("NoSummary");
+    }
+
+    [Test]
+    public async Task FailsWhenXmlDocumentationFileIsMissing()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.xml");
+
+        await Assert.That(() => XmlDocumentation.Load(path))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining($"XML documentation file not found at {path}");
+    }
+
+    [Test]
+    public async Task FailsOnDuplicateSchemaNames()
+    {
+        await Assert.That(() => Generate(typeof(SampleFunctions), typeof(DuplicateNameFunction)))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining("SampleItem");
+    }
+
+    [Test]
+    public async Task AllSchemaReferencesInTheApiDocumentResolve()
+    {
+        const string prefix = "#/components/schemas/";
+        var document = ApiDocument.Generate();
+        var schemas = document["components"]!["schemas"]!.AsObject();
+
+        var references = References(document).ToList();
+
+        await Assert.That(references).IsNotEmpty();
+        foreach (var reference in references)
+        {
+            await Assert.That(reference).StartsWith(prefix);
+            await Assert.That(schemas.ContainsKey(reference[prefix.Length..])).IsTrue().Because(reference);
+        }
+    }
+
+    private static JsonObject Generate(params Type[] types) =>
+        OpenApiDocumentGenerator.Generate(types, "Test API", "1.2.3");
+
+    private static List<string> Paths(JsonObject document) =>
+        document["paths"]!.AsObject().Select(path => path.Key).ToList();
+
+    private static IEnumerable<string> References(JsonNode? node) => node switch
+    {
+        JsonObject obj => obj.SelectMany(property =>
+            property.Key == "$ref" ? [property.Value!.GetValue<string>()] : References(property.Value)),
+        JsonArray array => array.SelectMany(References),
+        _ => [],
+    };
+
+    // Sample functions for the generator. They only carry attributes and doc comments and are never called.
+    internal static class SampleFunctions
+    {
+        /// <summary>
+        /// Gets an item.
+        /// </summary>
+        [Function("GetItem")]
+        [ProducesResponseType<SampleItem>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public static IActionResult GetItem(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "items/{id:int}/{label?}")] HttpRequest request) =>
+            new OkResult();
+
+        public sealed record SampleItem(int Id, string Name, string? Note);
+    }
+
+    internal static class NonHttpFunctions
+    {
+        [Function("NotHttp")]
+        public static void NotHttp(string input)
+        {
+        }
+    }
+
+    internal static class TypedRouteFunction
+    {
+        /// <summary>Typed route parameters.</summary>
+        [Function("Typed")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "typed/{a:int:min(1)}/{b:long}/{c:bool}/{d:guid}/{e:alpha?}")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class AnyMethodFunction
+    {
+        [Function("AnyMethod")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, Route = "any")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class NoRouteFunction
+    {
+        [Function("NoRoute")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class NoResponseFunction
+    {
+        [Function("NoResponse")]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "no-response")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class InlineDocFunction
+    {
+        /// <summary>
+        /// Returns a <see cref="SampleFunctions.SampleItem"/> for <c>id</c>, or <see langword="null"/>.
+        /// </summary>
+        [Function("InlineDoc")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "inline-doc")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class NoSummaryFunction
+    {
+        [Function("NoSummary")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "no-summary")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class DuplicateNameFunction
+    {
+        /// <summary>Returns a type with the same name as SampleFunctions.SampleItem.</summary>
+        [Function("Duplicate")]
+        [ProducesResponseType<SampleItem>(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "duplicate")] HttpRequest request) =>
+            new OkResult();
+
+        public sealed record SampleItem(string Other);
+    }
+}

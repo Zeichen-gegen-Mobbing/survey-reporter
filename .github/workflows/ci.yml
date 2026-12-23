@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Each pull request has one group (refs/pull/<n>/merge), so a new push cancels the older run.
+# Every run on main gets its own group (run_id), so no main run is cancelled or held pending.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  FUNCTIONS_CORE_TOOLS_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  dotnet:
+    name: .NET (format, build, unit tests, NFR-11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore SurveyReporter.slnx
+      - name: Format check
+        run: dotnet format SurveyReporter.slnx --verify-no-changes --no-restore
+      - name: Build (analyzers, warnings as errors)
+        run: dotnet build SurveyReporter.slnx --no-restore --configuration Release
+      - name: Unit tests (incl. NFR-11 and OpenAPI contract)
+        run: dotnet test --solution SurveyReporter.slnx --no-build --configuration Release
+
+  web:
+    name: Web (lint, format, unit tests, build, API client, NFR-32)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm run lint
+      - name: Format check
+        run: pnpm run format:check
+      - name: Generated API client is up to date (ADR 0002)
+        run: |
+          pnpm run generate:api
+          git diff --exit-code -- src/api/schema.d.ts
+      - name: Unit tests
+        run: pnpm test
+      # NFR-32: build with a random canary in every variable that could hold the API key.
+      # If the key ever reaches the frontend (e.g. inlined by Vite from VITE_*), the scan finds the canary.
+      - name: Build (with NFR-32 canary)
+        run: pnpm run build
+        env:
+          LamaPoll__ApiKey: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+          LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+          VITE_LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: NFR-32 no secret references or canary in build output
+        run: pnpm run check:secrets
+        env:
+          NFR32_CANARY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+
+  api:
+    name: API tests (Bruno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Pinned release zip with SHA-256 check (instead of the npm package, whose install script
+      # downloads the binary without a checksum).
+      - uses: ./.github/actions/setup-func
+      - name: Check Azure Functions Core Tools
+        run: func --version
+      - name: Start the API
+        run: |
+          pnpm run dev:api > api.log 2>&1 &
+          for attempt in $(seq 1 90); do
+            curl --silent --fail http://localhost:7071/api/hello > /dev/null && exit 0
+            sleep 2
+          done
+          echo "The API did not start." >&2
+          exit 1
+      - name: Bruno tests
+        run: pnpm run test:api
+      - name: Show API log
+        if: failure()
+        run: cat api.log
+
+  e2e:
+    # NFR-41: current browsers on Windows and macOS. Linux runs all Playwright engines,
+    # macOS runs WebKit (Safari engine) and Windows runs Microsoft Edge.
+    name: End-to-end (${{ matrix.name }}, NFR-41)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Chromium, Firefox, WebKit on Linux
+            os: ubuntu-latest
+            browsers: chromium firefox webkit
+            projects: --project=chromium --project=firefox --project=webkit
+          - name: WebKit on macOS
+            os: macos-latest
+            browsers: webkit
+            projects: --project=webkit
+          - name: Edge on Windows
+            os: windows-latest
+            browsers: '' # Edge is preinstalled on the Windows runners.
+            projects: --project=msedge
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Pinned release zip with SHA-256 check (instead of the npm package, whose install script
+      # downloads the binary without a checksum).
+      - uses: ./.github/actions/setup-func
+      - name: Check Azure Functions Core Tools
+        run: func --version
+      - name: Install Playwright browsers
+        if: matrix.browsers != ''
+        run: pnpm exec playwright install --with-deps ${{ matrix.browsers }}
+      - name: Build
+        run: pnpm exec vite build
+      - name: End-to-end tests
+        run: pnpm exec playwright test ${{ matrix.projects }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.os }}
+          path: src/web/playwright-report
+          retention-days: 7

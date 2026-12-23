@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Business logic only. No Azure or other hosting packages may be referenced here (NFR-11).
+    tests/SurveyReporter.Core.Tests/HostingIndependenceTests.cs enforces this.
+  -->
+
+</Project>

@@ -1,0 +1,6 @@
+packages:
+  - src/web
+
+# Bruno CLI pulls in protobufjs (gRPC support). Its install script is not needed for HTTP requests.
+allowBuilds:
+  protobufjs: false
