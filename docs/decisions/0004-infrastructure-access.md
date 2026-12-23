@@ -102,6 +102,14 @@ The apply identity has no role on the Key Vault's secrets, but as Contributor on
 
 **Optional hardening:** an Azure Policy that denies Key Vaults with `enableRbacAuthorization = false` stops anyone with Contributor from switching the vault to access policies and granting themselves access that way.
 
+### App deployment risks (proposed addition)
+
+These belong to the proposed "App deployment" addition above and are accepted by the maintainer once the addition is accepted.
+
+- **Admin bypass merge:** repository admins can merge a pull request with failing required CI checks (bypass via pull request). Such a merge still deploys, without the checks, including the NFR-32 secret scan.
+- **No up-to-date requirement:** strict is off, so branches don't need to be up to date before merging. The merged result on `main` isn't checked again before the deploy.
+- **Static Web App deploy image:** see the row "Static Web App deploy image" (indirect path to the API key).
+
 ## Consequences
 
 - **Application code (#2, #20):**
