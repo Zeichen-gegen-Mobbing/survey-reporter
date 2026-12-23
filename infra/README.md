@@ -126,7 +126,7 @@ Flex Consumption has no always-ready instances (NFR-51), so the first request af
    done
    ```
 
-3. Repeat on three different days and note date, HTTP status and both times below. The frontend's first page load adds the same delay, because it calls the API directly.
+3. Take several measurements per day, on three different days, and note date and time, HTTP status and both times below. The frontend's first page load adds the same delay, because it calls the API directly.
 
 Before each measurement, the Azure Monitor metrics of the Function App showed no data point with `InstanceCount` > 0 and no `OnDemandFunctionExecutionCount` for at least 30 minutes, `az webapp list-instances` returned no instances, and no newer run on `main` had deployed. The times are measured with curl from a local machine, so they include its network latency.
 
