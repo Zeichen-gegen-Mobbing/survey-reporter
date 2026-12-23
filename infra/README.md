@@ -23,7 +23,6 @@ The first run uses a local state, then moves it into the storage it created. The
 az login
 az account set --subscription "[SUBSCRIPTION_ID]"
 export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
-export GITHUB_TOKEN="$(gh auth token)"
 cd infra/bootstrap
 
 # 1. Apply with a local state
@@ -35,11 +34,9 @@ tofu apply
 STATE_RG=$(tofu output -raw state_resource_group_name)
 STATE_SA=$(tofu output -raw state_storage_account_name)
 STATE_SA_ID=$(az storage account show --name "$STATE_SA" --resource-group "$STATE_RG" --query id -o tsv)
-for container in tfstate-bootstrap tfstate; do
-  az role assignment create --assignee "$(az ad signed-in-user show --query id -o tsv)" \
-    --role "Storage Blob Data Contributor" \
-    --scope "${STATE_SA_ID}/blobServices/default/containers/${container}"
-done
+az role assignment create --assignee "$(az ad signed-in-user show --query id -o tsv)" \
+  --role "Storage Blob Data Contributor" \
+  --scope "${STATE_SA_ID}/blobServices/default/containers/tfstate-bootstrap"
 
 # 3. Move the state (answer "yes")
 rm backend_override.tf
