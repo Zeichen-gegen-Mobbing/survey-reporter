@@ -233,6 +233,8 @@ jobs:
       function_app_url: ${{ steps.infra.outputs.function_app_url }}
       static_web_app_name: ${{ steps.infra.outputs.static_web_app_name }}
       static_web_app_url: ${{ steps.infra.outputs.static_web_app_url }}
+      web_client_id: ${{ steps.infra.outputs.web_client_id }}
+      api_scope: ${{ steps.infra.outputs.api_scope }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -252,7 +254,7 @@ jobs:
       - name: Read names and URLs
         id: infra
         run: |
-          for name in resource_group_name function_app_name function_app_url static_web_app_name static_web_app_url; do
+          for name in resource_group_name function_app_name function_app_url static_web_app_name static_web_app_url web_client_id api_scope; do
             value=$(tofu output -raw "${name}")
             [ -n "${value}" ] || { echo "::error::${name} is empty"; exit 1; }
             echo "${name}=${value}" >> "${GITHUB_OUTPUT}"
@@ -298,7 +300,16 @@ jobs:
         working-directory: src/web
         env:
           VITE_API_BASE_URL: ${{ needs.infra-outputs.outputs.function_app_url }}/api
+          # Public sign-in settings (decision 0005). The tenant ID comes from the secret, because GitHub
+          # drops a job output that contains a secret value.
+          VITE_AUTH_AUTHORITY: https://login.microsoftonline.com/${{ secrets.AZURE_TENANT_ID }}
+          VITE_AUTH_CLIENT_ID: ${{ needs.infra-outputs.outputs.web_client_id }}
+          VITE_AUTH_API_SCOPE: ${{ needs.infra-outputs.outputs.api_scope }}
         run: |
+          for name in VITE_AUTH_AUTHORITY VITE_AUTH_CLIENT_ID VITE_AUTH_API_SCOPE; do
+            [ -n "${!name:-}" ] || { echo "::error::${name} is empty"; exit 1; }
+          done
+          [ "${VITE_AUTH_AUTHORITY}" != "https://login.microsoftonline.com/" ] || { echo "::error::AZURE_TENANT_ID is empty"; exit 1; }
           pnpm install --frozen-lockfile
           pnpm run build
 
