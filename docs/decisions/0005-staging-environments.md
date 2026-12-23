@@ -51,7 +51,7 @@ Checked against official documentation on 2026-12-23. Nothing was run against Az
 
 - **OIDC subject:** a job that references an environment gets the subject `…:environment:<name>`; the `…:pull_request` subject applies "only if the job doesn't reference an environment". ([OIDC reference](https://docs.github.com/actions/reference/security/oidc))
 - **Forks:** "secrets are not passed to the runner when a workflow is triggered from a forked repository" (except `GITHUB_TOKEN`, read-only). ([events](https://docs.github.com/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request))
-- **Dependabot:** pull request runs are treated like forks; "the only secrets available to the workflow are Dependabot secrets". ([Dependabot on Actions](https://docs.github.com/code-security/dependabot/troubleshooting-dependabot/troubleshooting-dependabot-on-github-actions))
+- **Dependabot:** the `GITHUB_TOKEN` is read-only by default but can be raised with the `permissions` key; "the only secrets available to the workflow are Dependabot secrets". ([Dependabot on Actions](https://docs.github.com/code-security/dependabot/troubleshooting-dependabot/troubleshooting-dependabot-on-github-actions))
 - **Environments:** on GitHub Free, Pro and Team, required reviewers are available for public repositories, with an option to prevent self-review. A deployment branch rule is matched against `GITHUB_REF`; for `pull_request` runs that is `refs/pull/<n>/merge`. ([deployments and environments](https://docs.github.com/actions/reference/workflows-and-actions/deployments-and-environments))
 
 **Key Vault**
