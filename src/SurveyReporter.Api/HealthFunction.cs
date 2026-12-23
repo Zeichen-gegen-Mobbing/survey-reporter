@@ -20,7 +20,7 @@ public sealed class HealthFunction(IConfiguration configuration)
 
     // Anonymous on purpose: the deploy smoke test and local readiness checks call it without a token.
     // It only tells whether the LamaPoll API key is set. Never return or log the key or anything
-    // derived from it (NFR-22, NFR-31, NFR-32).
+    // derived from it (NFR-31, NFR-32).
     /// <summary>Health check: 200 if the API can read the LamaPoll API key, otherwise 500. No body.</summary>
     [Function(Name)]
     [ProducesResponseType(StatusCodes.Status200OK)]
