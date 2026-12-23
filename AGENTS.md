@@ -6,10 +6,10 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 
 1. **Issue:** every change needs a GitHub issue. Work on the issue you were given. If you have none, ask (e.g. with the AskUserQuestion tool, or via your agent team) instead of picking one yourself.
 2. **Worktree:** work in your own git worktree under `.claude/worktrees/`, so parallel agents don't interfere. Never create worktrees with `git worktree add` or in other locations.
-   - **Main session:** create it with the **EnterWorktree** tool (`name: <issue>-<slug>`). It is based on `origin/main`.
+   - **Main session:** create it with the **EnterWorktree** tool (`name: <issue>-<slug>`). An orchestrator doesn't; it stays in the main checkout (see the skill below).
    - **Subagent:** the orchestrator starts you with `isolation: "worktree"`, which puts you in `.claude/worktrees/agent-<id>`. Subagents can't use EnterWorktree or ExitWorktree; the tools refuse.
    - Then rename the branch: `git branch -m <type>/<issue>-<slug>`.
-   - Remove the worktree after the pull request is merged or closed: `git worktree remove <path>` from the main checkout, then delete the branch.
+   - Remove the worktree after the pull request is merged or closed. A main session first leaves it with ExitWorktree (`keep`). Then run `git worktree remove <path>` from the main checkout and delete the branch.
 3. **Test first**, in small steps. Each step is **Test → Commit → Change → Commit**:
    1. Write a failing test for the next piece of behavior and commit it (`test: …`).
    2. Implement the change until the test passes and commit it (`feat: …`, `fix: …`, …).
