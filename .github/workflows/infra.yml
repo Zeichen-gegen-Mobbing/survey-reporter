@@ -405,6 +405,16 @@ jobs:
       STATIC_WEB_APP: ${{ needs.infra-outputs.outputs.static_web_app_name }}
       STATIC_WEB_APP_URL: ${{ needs.infra-outputs.outputs.static_web_app_url }}
     steps:
+      # GitHub drops a job output that looks like a secret, so an output could arrive empty.
+      - name: Check the infrastructure outputs
+        run: |
+          for name in RESOURCE_GROUP FUNCTION_APP FUNCTION_APP_URL STATIC_WEB_APP STATIC_WEB_APP_URL; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::${name} from the infra-outputs job is empty."
+              exit 1
+            fi
+          done
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: api
