@@ -263,6 +263,8 @@ jobs:
   # Minimal Hello World deploy (#21) with the apply identity. The full deployment follows in #15.
   deploy:
     name: Deploy
+    # No dependency on "check" (intentional): it only covers infra/, which is unchanged on
+    # app-only pushes; with infra changes, the apply already depends on it.
     needs: [changes, apply]
     # After a successful apply, or without an apply when only app code changed.
     # Never after a failed or skipped apply of changed infrastructure.
