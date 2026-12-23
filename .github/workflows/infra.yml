@@ -1,8 +1,8 @@
 # Infrastructure as Code (OpenTofu) and the minimal Hello World deploy, see infra/README.md.
 # Pull requests: fmt, validate, lint and test of infra/ and infra/bootstrap/, and a plan of infra/
 # posted to the pull request. The bootstrap is never planned or applied by CI.
-# main: apply in the "production" environment, which only the main branch may use, if infra/
-# changed; then deploy the app, if the apply succeeded or only app code changed.
+# main: on every push, apply in the "production" environment, which only the main branch may
+# use; after a successful apply, build and deploy the app.
 # The full app deployment follows in issue #15.
 
 name: Infrastructure and deploy
@@ -15,20 +15,6 @@ on:
       - ".github/actions/tofu-init-backend/**"
   push:
     branches: [main]
-    # Infrastructure (keep in sync with the "changes" job) and app code (deploy).
-    paths:
-      - "infra/**"
-      - ".github/workflows/infra.yml"
-      - ".github/actions/tofu-init-backend/**"
-      - "src/**"
-      - "global.json"
-      - "Directory.Build.props"
-      - "Directory.Build.rsp"
-      - "Directory.Packages.props"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".node-version"
   workflow_dispatch:
 
 permissions:
@@ -183,49 +169,10 @@ jobs:
             gh pr comment "${PR_NUMBER}" --repo "${REPO}" --body-file comment.md
           fi
 
-  changes:
-    name: Detect changes
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      infra: ${{ steps.diff.outputs.infra }}
-      app: ${{ steps.diff.outputs.app }}
-    defaults:
-      run:
-        working-directory: .
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      # Run without the push's "before" commit (manual run, new branch, force push): treat everything as changed.
-      - name: Compare with the previous commit on main
-        id: diff
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "${EVENT_NAME}" != "push" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            echo "infra=true" >> "${GITHUB_OUTPUT}"
-            echo "app=true" >> "${GITHUB_OUTPUT}"
-            exit 0
-          fi
-          changed=$(git diff --name-only "${BEFORE}" "${GITHUB_SHA}")
-          printf '%s\n' "${changed}"
-          matches() {
-            # No pipe: with pipefail, an early exit of grep -q could fail the producer (SIGPIPE).
-            if grep -qE "$1" <<< "${changed}"; then echo true; else echo false; fi
-          }
-          # Same paths as the push trigger. A change to this workflow counts as both.
-          echo "infra=$(matches '^(infra/|\.github/workflows/infra\.yml$|\.github/actions/tofu-init-backend/)')" >> "${GITHUB_OUTPUT}"
-          echo "app=$(matches '^(src/|global\.json$|Directory\.Build\.(props|rsp)$|Directory\.Packages\.props$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|\.github/workflows/infra\.yml$)')" >> "${GITHUB_OUTPUT}"
-
   apply:
     name: Apply
-    needs: [check, changes]
-    if: needs.changes.outputs.infra == 'true'
+    needs: check
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     # The OIDC subject is "repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:production"
     # (immutable format). The environment must be restricted
@@ -267,16 +214,7 @@ jobs:
   # infra-outputs (apply identity, only tofu) -> build (no id-token) -> deploy (apply identity, no build).
   infra-outputs:
     name: Read infrastructure outputs
-    # No dependency on "check" (intentional): it only covers infra/, which is unchanged on
-    # app-only pushes; with infra changes, the apply already depends on it.
-    needs: [changes, apply]
-    # After a successful apply, or without an apply when only app code changed.
-    # Never after a failed or skipped apply of changed infrastructure.
-    if: >-
-      !cancelled() &&
-      needs.changes.result == 'success' &&
-      (needs.apply.result == 'success' ||
-        (needs.apply.result == 'skipped' && needs.changes.outputs.infra == 'false' && needs.changes.outputs.app == 'true'))
+    needs: apply
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
@@ -323,7 +261,6 @@ jobs:
   build:
     name: Build app
     needs: infra-outputs
-    if: ${{ !cancelled() && needs.infra-outputs.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # No id-token: build tools and package scripts can't get an Azure token.
@@ -404,7 +341,6 @@ jobs:
   deploy:
     name: Deploy
     needs: [infra-outputs, build]
-    if: ${{ !cancelled() && needs.infra-outputs.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     # Worst case of the smoke tests: API 10 x 20 s + 9 x 15 s, frontend 10 x (2 x 20 s) + 9 x 15 s,
     # about 14.5 minutes, plus the deploy steps.
