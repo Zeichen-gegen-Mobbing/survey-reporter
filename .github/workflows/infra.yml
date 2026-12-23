@@ -1,7 +1,9 @@
-# Infrastructure as Code (OpenTofu), see infra/README.md.
+# Infrastructure as Code (OpenTofu) and the minimal Hello World deploy, see infra/README.md.
 # Pull requests: fmt, validate, lint and test of infra/ and infra/bootstrap/, and a plan of infra/
 # posted to the pull request. The bootstrap is never planned or applied by CI.
-# main: apply in the "production" environment, which only the main branch may use.
+# main: apply in the "production" environment, which only the main branch may use, if infra/
+# changed; then deploy the app, if the apply succeeded or only app code changed.
+# The full app deployment follows in issue #15.
 
 name: Infrastructure
 
@@ -13,10 +15,20 @@ on:
       - ".github/actions/tofu-init-backend/**"
   push:
     branches: [main]
+    # Infrastructure (keep in sync with the "changes" job) and app code (deploy).
     paths:
       - "infra/**"
       - ".github/workflows/infra.yml"
       - ".github/actions/tofu-init-backend/**"
+      - "src/**"
+      - "global.json"
+      - "Directory.Build.props"
+      - "Directory.Build.rsp"
+      - "Directory.Packages.props"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".node-version"
   workflow_dispatch:
 
 permissions:
@@ -171,10 +183,47 @@ jobs:
             gh pr comment "${PR_NUMBER}" --repo "${REPO}" --body-file comment.md
           fi
 
+  changes:
+    name: Detect changes
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    outputs:
+      infra: ${{ steps.diff.outputs.infra }}
+      app: ${{ steps.diff.outputs.app }}
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # Run without the push's "before" commit (manual run, new branch, force push): treat everything as changed.
+      - name: Compare with the previous commit on main
+        id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "${EVENT_NAME}" != "push" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            echo "infra=true" >> "${GITHUB_OUTPUT}"
+            echo "app=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          changed=$(git diff --name-only "${BEFORE}" "${GITHUB_SHA}")
+          printf '%s\n' "${changed}"
+          matches() {
+            if printf '%s\n' "${changed}" | grep -qE "$1"; then echo true; else echo false; fi
+          }
+          # Same paths as the push trigger. A change to this workflow counts as both.
+          echo "infra=$(matches '^(infra/|\.github/workflows/infra\.yml$|\.github/actions/tofu-init-backend/)')" >> "${GITHUB_OUTPUT}"
+          echo "app=$(matches '^(src/|global\.json$|Directory\.Build\.(props|rsp)$|Directory\.Packages\.props$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|\.github/workflows/infra\.yml$)')" >> "${GITHUB_OUTPUT}"
+
   apply:
     name: Apply
-    needs: check
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [check, changes]
+    if: needs.changes.outputs.infra == 'true'
     runs-on: ubuntu-latest
     # The OIDC subject is "repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:production"
     # (immutable format). The environment must be restricted
@@ -210,3 +259,141 @@ jobs:
 
       - name: tofu apply
         run: tofu apply -no-color tfplan
+
+  # Minimal Hello World deploy (#21) with the apply identity. The full deployment follows in #15.
+  deploy:
+    name: Deploy
+    needs: [changes, apply]
+    # After a successful apply, or without an apply when only app code changed.
+    # Never after a failed or skipped apply of changed infrastructure.
+    if: >-
+      !cancelled() &&
+      needs.changes.result == 'success' &&
+      (needs.apply.result == 'success' ||
+        (needs.apply.result == 'skipped' && needs.changes.outputs.infra == 'false' && needs.changes.outputs.app == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version_file: infra/.opentofu-version
+          tofu_wrapper: false
+
+      - name: tofu init
+        uses: ./.github/actions/tofu-init-backend
+        with:
+          resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+
+      # Names and URLs only, no secrets (see infra/outputs.tf).
+      - name: Read names and URLs
+        id: infra
+        run: |
+          for name in resource_group_name function_app_name function_app_url static_web_app_name static_web_app_url; do
+            echo "${name}=$(tofu output -raw "${name}")" >> "${GITHUB_OUTPUT}"
+          done
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # API: Flex Consumption package deployment. Basic publishing auth is disabled,
+      # so the Azure CLI uses the Entra ID token of the login above.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Publish the API
+        working-directory: .
+        run: |
+          dotnet publish src/SurveyReporter.Api/SurveyReporter.Api.csproj --configuration Release --output publish/api
+          # -r includes hidden files such as .azurefunctions/, which the isolated worker needs.
+          (cd publish/api && zip -qr ../api.zip .)
+
+      - name: Deploy the API
+        working-directory: .
+        env:
+          RESOURCE_GROUP: ${{ steps.infra.outputs.resource_group_name }}
+          FUNCTION_APP: ${{ steps.infra.outputs.function_app_name }}
+        run: |
+          az functionapp deployment source config-zip \
+            --resource-group "${RESOURCE_GROUP}" --name "${FUNCTION_APP}" --src publish/api.zip
+
+      # Frontend: built here with the Function App URL, so the browser calls the API directly (CORS).
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Build the frontend
+        working-directory: src/web
+        env:
+          VITE_API_BASE_URL: ${{ steps.infra.outputs.function_app_url }}/api
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      # The deployment token is fetched with the apply identity for this run only,
+      # never stored as a GitHub secret.
+      - name: Fetch the Static Web App deployment token
+        id: swa
+        env:
+          RESOURCE_GROUP: ${{ steps.infra.outputs.resource_group_name }}
+          STATIC_WEB_APP: ${{ steps.infra.outputs.static_web_app_name }}
+        run: |
+          token=$(az staticwebapp secrets list --resource-group "${RESOURCE_GROUP}" --name "${STATIC_WEB_APP}" --query properties.apiKey --output tsv)
+          if [ -z "${token}" ]; then
+            echo "::error::The deployment token of ${STATIC_WEB_APP} is empty."
+            exit 1
+          fi
+          echo "::add-mask::${token}"
+          echo "token=${token}" >> "${GITHUB_OUTPUT}"
+
+      - name: Deploy the frontend
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1 (branch head)
+        with:
+          action: upload
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          app_location: src/web/dist
+          skip_app_build: true
+          skip_api_build: true
+
+      # Smoke test: the API answers and allows the Static Web App origin (CORS).
+      - name: Check the API and CORS
+        env:
+          FUNCTION_APP_URL: ${{ steps.infra.outputs.function_app_url }}
+          STATIC_WEB_APP_URL: ${{ steps.infra.outputs.static_web_app_url }}
+        run: |
+          for attempt in $(seq 1 10); do
+            if headers=$(curl --silent --show-error --fail --max-time 60 --output /dev/null --dump-header - \
+              --header "Origin: ${STATIC_WEB_APP_URL}" "${FUNCTION_APP_URL}/api/hello"); then
+              if printf '%s' "${headers}" | tr -d '\r' | grep -qixF "access-control-allow-origin: ${STATIC_WEB_APP_URL}"; then
+                echo "The API answers and allows ${STATIC_WEB_APP_URL}."
+                exit 0
+              fi
+              echo "::error::The API answers, but CORS doesn't allow ${STATIC_WEB_APP_URL}."
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "::error::The API did not answer."
+          exit 1
