@@ -58,9 +58,7 @@ Constraints:
 | Function storage | Entra ID access only. The Functions host uses `AzureWebJobsStorage__accountName`, and `AzureWebJobsStorage` is set to `""`, because the azurerm provider writes a key-based connection string with an empty key (provider issue 33211; every plan shows this setting as a change). | Proposal |
 | Logging | Host and .NET worker log at `Warning` by default. Application Insights is workspace-based, accepts only Entra ID ingestion and masks IPs; logs are kept 30 days with a 0.1 GB daily cap. | Proposal |
 
-### App deployment (proposed addition)
-
-- **Status of this addition:** proposed (follow-up of #21). The rest of this ADR stays accepted.
+### App deployment
 
 | Topic | Choice | Source |
 | --- | --- | --- |
