@@ -60,7 +60,7 @@ Checked against official documentation on 2026-12-23. Nothing was run against Az
 **This repository**
 
 - The bootstrap creates the state resource group `rg-<workload>-tfstate-<region>` without the environment in its name, and hard-codes the GitHub environment `production` (`infra/bootstrap/locals.tf`, `state.tf`). Running it again with `environment = "stg"` would collide with the production state resources; the bootstrap has to be extended, not re-run.
-- The main configuration already takes `environment` (2–4 characters) and derives every name from it. The storage account name uses all 24 characters with a 4-character environment (`st` + 7 + 4 + 3 + 4).
+- The main configuration already takes `environment` (2–4 characters) and derives every name from it. The Key Vault name uses all 24 characters with a 7-character workload and a 4-character environment (`kv-` + 7 + `-` + 4 + `-` + 3 + `-` + 4, `infra/key_vault.tf`).
 - The Key Vault has `prevent_destroy`, so `tofu destroy` of an environment fails while the vault is part of it.
 - The `tofu-init-backend` action already takes `container` and `key` inputs.
 
@@ -74,7 +74,7 @@ CI creates a full environment for each pull request (Function App with plan and 
 
 - **Isolation:** every pull request is tested on its own, in parallel. Infrastructure changes are applied from scratch, which also tests a first deployment.
 - **Resource group:** a new resource group per pull request needs a subscription role, which 0004 rules out. All pull request environments would share one staging resource group, separated only by names.
-- **Names:** `environment` allows 4 characters (e.g. `p123`); pull request numbers above 999 need a shorter scheme or longer limits, and the storage account name is already at 24 characters.
+- **Names:** `environment` allows 4 characters (e.g. `p123`); pull request numbers above 999 need a shorter scheme or longer limits, and the Key Vault name is already at 24 characters (a shared staging vault avoids this, see below).
 - **Static Web Apps:** one Free app per open pull request counts toward the 10 apps per subscription, together with production.
 - **Key Vault:** a vault per pull request leaves soft-deleted vaults behind (names reserved for up to 90 days) and conflicts with `prevent_destroy`. A shared staging vault, created once, avoids this.
 - **Entra ID:** a new API and frontend app registration per pull request. The staging identity needs `Application.ReadWrite.OwnedBy`, a tenant-wide right to create app registrations, while running unreviewed code. With Entra ID Free, test users must be assigned to each new API enterprise application one by one (NFR-34), or the identity would need a permission to assign them (not researched).
