@@ -20,6 +20,8 @@ describe('findSecretReferences', () => {
     'client_secret=[SECRET]',
     'clientSecret:"[CLIENT_SECRET]"',
     'client-secret: [CLIENT_SECRET]',
+    // Escaped JSON, e.g. a JSON string inlined into the bundle.
+    '{\\"clientSecret\\":\\"abcdefghij1234\\"}',
     '-----BEGIN PRIVATE KEY-----',
   ])('finds a secret reference in %s', (content) => {
     expect(findSecretReferences(content)).not.toEqual([]);
