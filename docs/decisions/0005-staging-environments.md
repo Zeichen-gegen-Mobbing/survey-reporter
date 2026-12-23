@@ -21,7 +21,7 @@ Constraints:
 
 ### Facts that shape the options
 
-Checked against official documentation on 2026-12-23. Nothing was run against Azure.
+Checked against official documentation on 2026-12-23 and 2026-12-24. Nothing was run against Azure.
 
 **Azure Functions (Flex Consumption)**
 
