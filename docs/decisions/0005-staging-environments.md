@@ -99,7 +99,7 @@ A second, permanent environment (`stg`) that is a copy of production. A pull req
 
 Preview environments give each pull request its own frontend URL, but only for the frontend: the Function App has no slots, so the API must come from a separate Function App (option A) or from a shared staging Function App (option B).
 
-- **On the production Static Web App:** previews use the production deployment token, which can also deploy the production frontend. A job running unreviewed code would hold it. The production app registration would also need the preview redirect URIs. Not recommended.
+- **On the production Static Web App:** previews use the production deployment token, which can also deploy the production frontend. Unreviewed pull request code can already read this token today: the plan identity has `listSecrets` and reads the main state, which contains it (accepted risk in [0004](0004-infrastructure-access.md#unreviewed-pull-request-code-runs-as-the-plan-identity)). Option C on production would go further and add a pull request job that actually deploys with it. The production app registration would also need the preview redirect URIs. Not recommended. 0004's option to create the Static Web App with `azapi_resource` would remove the token from the state and the plan identity's `listSecrets`, but a preview deployment job would still need the token.
 - **On a staging Static Web App (with option B):** up to 3 previews at a time on Free, all calling the one `stg` API. Useful for parallel frontend reviews; API changes still go one at a time.
   - Pull request environments get a new hostname per pull request. Each needs its redirect URI on the staging frontend registration (at most 256) and a CORS entry on the staging Function App, which means an apply per pull request.
   - Three named environments (e.g. `pr1`–`pr3`) have stable hostnames, so redirect URIs and CORS can be fixed once. CI then has to assign pull requests to free slots and clear them (`az staticwebapp environment delete`).
@@ -111,7 +111,7 @@ Preview environments give each pull request its own frontend URL, but only for t
 
 Any staging deployment runs code that no one has reviewed: the workflow file itself, build scripts and the deployed app. Whoever can push a branch can make that code do anything the staging identity and the staging Function App's managed identity can do.
 
-- **Separate staging identity:** an app registration with one federated credential for `…:environment:staging` (immutable subject). The plan identity (`…:pull_request`) stays read-only and unchanged.
+- **Separate staging identity:** an app registration with one federated credential for `…:environment:staging` (immutable subject). The plan identity (`…:pull_request`) stays unchanged. It isn't strictly read-only: it can already read the production Static Web App deployment token and app settings (accepted risk in 0004). Staging adds no rights to it.
 - **Roles only on staging:** Contributor and a conditional RBAC Administrator on the staging resource group (like 0004, limited to the roles the staging Function App needs), Storage Blob Data Contributor on `tfstate-stg`. No role on the production resource group, `tfstate`, `tfstate-bootstrap` or the production Key Vault.
 - **Production condition:** the production apply identity's RBAC Administrator condition excludes the CI identities (`infra/bootstrap/access.tf`). The staging identity must be added to that list, so production can never grant it a role.
 - **GitHub environment `staging`:** holds the staging client ID as an environment secret. Options to gate it:
@@ -138,7 +138,7 @@ The staging Function App runs unreviewed code with its own managed identity. Wha
 
 ### State
 
-- A separate container `tfstate-stg`, created by the bootstrap; the staging identity gets access only to it. Container scope keeps staging out of the production state (which holds the production Static Web App deployment token, see 0004).
+- A separate container `tfstate-stg`, created by the bootstrap; the staging identity gets access only to it. Container scope keeps the staging identity out of the production state, which holds the production Static Web App deployment token (see 0004). This doesn't change the existing accepted risk that pull request code can read that state and token through the plan identity.
 - Option A: one key per pull request in that container, plus a sweep for orphaned keys. Option B: one key.
 
 ### NFR summary
