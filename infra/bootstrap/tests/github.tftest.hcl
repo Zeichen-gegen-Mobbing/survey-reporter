@@ -220,7 +220,7 @@ run "required_ci_checks" {
   }
 
   assert {
-    condition     = length(github_repository_ruleset.this.bypass_actors) == 1 && github_repository_ruleset.this.bypass_actors[0].actor_type == "RepositoryRole" && github_repository_ruleset.this.bypass_actors[0].actor_id == 5 && github_repository_ruleset.this.bypass_actors[0].bypass_mode == "always"
-    error_message = "Only repository admins (RepositoryRole 5) may bypass the required checks, like in the Default ruleset."
+    condition     = length(github_repository_ruleset.this.bypass_actors) == 1 && github_repository_ruleset.this.bypass_actors[0].actor_type == "RepositoryRole" && github_repository_ruleset.this.bypass_actors[0].actor_id == 5 && github_repository_ruleset.this.bypass_actors[0].bypass_mode == "pull_request"
+    error_message = "Only repository admins (RepositoryRole 5) may bypass the required checks, and only by merging a pull request, never by pushing to main."
   }
 }
