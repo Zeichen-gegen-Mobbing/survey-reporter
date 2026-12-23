@@ -1,6 +1,6 @@
 # 0002: API contract
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Issue:** #20
 
@@ -63,7 +63,7 @@ A console tool (`tools/SurveyReporter.OpenApi`) reads the function metadata by r
 - **Meets the criteria** as well: no packages, no attributes, and a contract test in CI can compare it with the functions.
 - The same information is written twice, once in C# and once in OpenAPI syntax, and the contract test has to compare routes, methods and schemas again. It only finds drift that it explicitly compares.
 
-## Proposal
+## Decision
 
 **Generate the description with the small custom generator.** The generator and the hand-written file both meet the criteria. The maintainer asked to prefer build-time generation if possible, and with the generator the description is derived from the code instead of written a second time.
 
@@ -84,4 +84,4 @@ To change the API:
 
 - API changes touch three files: the C# code, `openapi.json` and the generated `schema.d.ts`. CI fails if one is outdated.
 - If Azure Functions or ASP.NET Core gain build-time OpenAPI support for Functions later, the custom generator can be replaced without changing the frontend.
-- The maintainer still has to accept this proposal.
+- If the generator becomes too complicated to keep up with the real API (for example request bodies, query parameters or authentication), we switch to a hand-written description with a strict contract test instead of extending it.
