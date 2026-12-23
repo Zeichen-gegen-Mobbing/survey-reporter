@@ -6,6 +6,7 @@ import {
   type IPublicClientApplication,
 } from '@azure/msal-browser';
 import { describe, expect, it, vi } from 'vitest';
+import { RedirectingError } from './auth';
 import { createMsalAuth } from './msalAuth';
 
 const apiScope = 'api://[API_CLIENT_ID]/access_as_user';
@@ -155,7 +156,9 @@ describe('createMsalAuth', () => {
     const auth = createMsalAuth(client, apiScope);
     await auth.start();
 
-    await expect(auth.getAccessToken()).rejects.toThrow();
+    await expect(auth.getAccessToken()).rejects.toBeInstanceOf(
+      RedirectingError,
+    );
     expect(client.acquireTokenRedirect).toHaveBeenCalledWith({
       scopes: [apiScope],
       account,

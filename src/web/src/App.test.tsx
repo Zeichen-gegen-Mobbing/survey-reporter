@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { createApiClient } from './api/client';
-import type { Auth, SessionState } from './auth/auth';
+import { RedirectingError, type Auth, type SessionState } from './auth/auth';
 
 function fakeAuth(state: SessionState): Auth {
   return {
@@ -116,6 +116,25 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar.',
     );
+  });
+
+  it('keeps loading while redirecting to the sign-in page for a token', async () => {
+    const auth = {
+      ...fakeAuth(signedIn),
+      getAccessToken: vi.fn(() => Promise.reject(new RedirectingError())),
+    };
+    const client = createApiClient(
+      'http://localhost/api',
+      () => Promise.resolve(new Response(null, { status: 204 })),
+      () => auth.getAccessToken(),
+    );
+
+    render(<App auth={auth} client={client} />);
+
+    await vi.waitFor(() => expect(auth.getAccessToken).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText('Wird geladen …')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows an error if sign-in failed', async () => {
