@@ -346,7 +346,7 @@ jobs:
       - name: Publish the API
         run: |
           dotnet publish src/SurveyReporter.Api/SurveyReporter.Api.csproj --configuration Release --output publish/api
-          # -r includes hidden files such as .azurefunctions/, which the isolated worker needs.
+          # Zipping "." (not "*") includes hidden folders such as .azurefunctions/, which the isolated worker needs.
           (cd publish/api && zip -qr ../api.zip .)
 
       # Frontend: built with the Function App URL, so the browser calls the API directly (CORS).
