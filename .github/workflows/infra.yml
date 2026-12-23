@@ -476,6 +476,8 @@ jobs:
           skip_api_build: true
 
       # Smoke test: the API answers and allows the Static Web App origin (CORS).
+      # /api/hello is anonymous until #2 (NFR-34). Once sign-in comes, this check must
+      # send a token or accept 401.
       - name: Check the API and CORS
         run: |
           for attempt in $(seq 1 10); do
