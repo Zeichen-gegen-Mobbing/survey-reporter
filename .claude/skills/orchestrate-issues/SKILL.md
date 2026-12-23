@@ -25,7 +25,7 @@ Verified in this repository:
 
 | Who | EnterWorktree `name` | EnterWorktree `path` | Agent `isolation: "worktree"` |
 | --- | --- | --- | --- |
-| Main session | creates `.claude/worktrees/<name>`, branch `worktree-<name>` | possible, for an existing worktree | – |
+| Main session | creates `.claude/worktrees/<name>`, branch `worktree-<name>` | allowed per the tool description (not tested) | – |
 | Subagent | refused | refused, also from an isolated subagent | `.claude/worktrees/agent-<id>`, branch `worktree-agent-<id>` |
 
 - Stay in the main checkout. Don't call EnterWorktree yourself while you orchestrate: a session in a worktree is refused git commands against other worktrees, so you could no longer push.
