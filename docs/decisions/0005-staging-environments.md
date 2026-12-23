@@ -114,7 +114,9 @@ Any staging deployment runs code that no one has reviewed: the workflow file its
 
 - **Separate staging identity:** an app registration with one federated credential for `…:environment:staging` (immutable subject). The plan identity (`…:pull_request`) stays unchanged. It isn't strictly read-only: it can already read the production Static Web App deployment token and app settings (accepted risk in 0004). Staging adds no rights to it.
 - **Roles only on staging:** Contributor and a conditional RBAC Administrator on the staging resource group (like 0004, limited to the roles the staging Function App needs), Storage Blob Data Contributor on `tfstate-stg`. No role on the production resource group, `tfstate`, `tfstate-bootstrap` or the production Key Vault.
-- **Production condition:** the production apply identity's RBAC Administrator condition excludes the CI identities (`infra/bootstrap/access.tf`). The staging identity must be added to that list, so production can never grant it a role.
+- **Production condition:** the production apply identity's RBAC Administrator condition is a deny-list: any service principal except the CI identities (`GuidNotEquals`, `infra/bootstrap/access.tf`). Adding the staging CI identity to that list covers only that identity. It doesn't cover principals that staging code controls: the staging Function App's managed identity, user-assigned managed identities created in the staging resource group, and, in option A (or B if CI creates registrations), app registrations and service principals the staging identity creates. Options:
+  - Extend the deny-list with the staging CI identity only. This is the smallest change; the other principals stay possible targets.
+  - Change the condition to an allow-list: only the production Function App's principal ID may receive the three roles. This covers every staging principal. The production Function App's identity is created by the main configuration, not the bootstrap, so the condition would have to be updated after it exists (not designed here).
 - **GitHub environment `staging`:** holds the staging client ID as an environment secret. Options to gate it:
   - **Required reviewers:** the maintainer approves each deployment after reading the diff. This turns "unreviewed code" into "code a reviewer looked at before it ran". An approval approves the waiting run and the commit it runs, not the pull request, so the reviewer must check that the run's head SHA is the commit they reviewed. With "prevent self-review", the author of a pull request can't approve its own deployment; whether that fits a single maintainer is open.
   - **Deployment branch rule:** `pull_request` runs have `GITHUB_REF = refs/pull/<n>/merge`, so a rule for `refs/pull/*/merge` (or no rule) is needed. A branch rule alone doesn't stop anyone who can push a branch.
@@ -178,7 +180,7 @@ The staging Function App runs unreviewed code with its own managed identity. Wha
 Proposal (not decided): **option B**, a standing `stg` environment, with
 
 - a GitHub environment `staging` with required reviewers, so a maintainer approves each deployment after reading the diff;
-- a separate staging identity with roles only on the staging resource group and `tfstate-stg`, excluded by the production RBAC condition;
+- a separate staging identity with roles only on the staging resource group and `tfstate-stg`, and a production RBAC condition that no staging principal can match (allow-list, or at least the deny-list extended by the staging identity);
 - staging app registrations created outside CI, so the staging identity needs no Graph write permission;
 - a production API that accepts only tokens issued to the production frontend (`azp` check, recommended for #2, not decided), and staging testers without a production role assignment;
 - no production LamaPoll key in staging (option (a) or (b) above, the maintainer's choice);
@@ -209,3 +211,4 @@ Reasons: fixed resources and app registrations, no tenant-wide Graph write right
 8. Same subscription with a separate resource group, or a separate subscription if the grant allows it?
 9. Should the production API accept only tokens issued to the production frontend (`azp`/`appid` check in #2)?
 10. Should the production API scope `access_as_user` become admin-consent-only, in addition to or instead of that check?
+11. Production RBAC condition: extend the deny-list with the staging identity, or switch to an allow-list for the production Function App's principal?
