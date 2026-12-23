@@ -190,7 +190,7 @@ The staging Function App runs unreviewed code with its own managed identity. Wha
 
 | Area | A | B | C (on top of B) |
 | --- | --- | --- | --- |
-| Bootstrap | Staging resource group, `tfstate-stg`, staging identity with `Application.ReadWrite.OwnedBy`, roles, GitHub environment `staging`, shared staging Key Vault; fix the state resource group name collision | Same, without per-pull-request Graph rights if the staging registrations are created outside CI | None |
+| Bootstrap | Staging resource group, `tfstate-stg`, staging identity with `Application.ReadWrite.OwnedBy`, roles, GitHub environment `staging`, shared staging Key Vault; fix the state resource group name collision | Same, without Graph write rights if the staging registrations are created outside CI | None |
 | Main configuration | Per-pull-request naming, environment without `prevent_destroy` on the vault (shared vault outside), Key Vault lookup instead of creation | `environment = "stg"` works mostly as is; Key Vault stays in the configuration; optional switch for `entra.tf` | CORS and redirect URIs for preview hosts |
 | `infra.yml` | Per-pull-request apply, outputs, build (with the NFR-32 build-output check), deploy, destroy on close, scheduled sweep; trigger widened from `infra/**` to app paths | Staging apply, outputs, build (with the NFR-32 build-output check), deploy (copies of the production jobs, or a reusable workflow with the environment as input); one concurrency group `staging`; trigger widened to app paths | `deployment_environment` on the deploy step; slot assignment and cleanup for named environments |
 | Manual setup | Tester assignments per pull request | Tester assignments once, staging LamaPoll key (if any) once | None |
