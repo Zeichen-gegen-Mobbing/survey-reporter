@@ -134,7 +134,7 @@ Any staging deployment runs code that no one has reviewed: the workflow file its
 
   The existing `if` that skips forks and Dependabot for the plan job applies to staging jobs too. Their changes reach staging only after they are merged (if merges redeploy `main` to `stg`).
 - **Rule:** never use `pull_request_target` or `workflow_run` for staging. These triggers run with the base repository's rights and secrets; GitHub warns against them with untrusted pull request code ([secure use](https://docs.github.com/actions/reference/security/secure-use)).
-- **Same job layout as production:** infra outputs → build without `id-token` → deploy. The accepted risk of the moving Static Web App deploy image (0004) applies to staging too, limited to staging rights.
+- **Same job layout as production:** infra outputs → build without `id-token` → deploy. For `pull_request` runs, the workflow file itself comes from the pull request. The job split therefore protects only against compromised build dependencies in a benign pull request, not against a malicious one, which can simply change the jobs. Per-run approval (required reviewers) is the real control. The accepted risk of the moving Static Web App deploy image (0004) applies to staging too, limited to staging rights.
 - **Separate subscription:** would isolate staging more strongly (no shared resource group, quotas or free grant). Whether the Azure grant allows a second subscription was not checked.
 
 ### Security: LamaPoll API key and data
