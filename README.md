@@ -69,7 +69,7 @@ pnpm install
 pnpm dev
 ```
 
-This starts the API on <http://localhost:7071/api> and the web app on <http://localhost:5173>. The web app proxies `/api` to the API. On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json`. That file is ignored by git: never commit secrets. The sample sets `LamaPoll__ApiKey` to the placeholder `[API_KEY]`, so <http://localhost:7071/api/health> answers 200; it answers 500 if the key is missing or empty. If your `local.settings.json` is older than that, add the setting or delete the file.
+This starts the API on <http://localhost:7071/api>, the web app on <http://localhost:5173> and a local mock token issuer on <http://127.0.0.1:7072/mock-issuer> (`scripts/mock-issuer.mjs`). The mock stands in for Entra ID, so you need no tenant access: everyone is signed in as a synthetic test user ([decision 0005](docs/decisions/0005-sign-in-testing.md)). The web app proxies `/api` to the API. On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json`. That file is ignored by git: never commit secrets. The sample sets `LamaPoll__ApiKey` to the placeholder `[API_KEY]`, so <http://localhost:7071/api/health> answers 200; it answers 500 if the key is missing or empty. The `Auth__*` settings point the API to the mock issuer. If your `local.settings.json` is older than the sample, copy the missing settings or delete the file.
 
 ### Build and test
 
@@ -81,13 +81,13 @@ dotnet build SurveyReporter.slnx                         # build, analyzer warni
 dotnet test --solution SurveyReporter.slnx               # unit tests, incl. NFR-11 and OpenAPI checks
 ```
 
-API tests with [Bruno](https://www.usebruno.com/) (in the repository root, with the API running, e.g. from `pnpm dev` or `pnpm dev:api`):
+API tests with [Bruno](https://www.usebruno.com/) (in the repository root, with the API and the mock issuer running, e.g. from `pnpm dev`, or `pnpm dev:issuer` and `pnpm dev:api`):
 
 ```sh
 pnpm test:api        # runs the api-tests/ collection with the local environment
 ```
 
-You can also open `api-tests/` in the Bruno app. The `local` environment points to <http://localhost:7071> and holds no secrets. Never add real keys to it. If a request ever needs a key, use a [Bruno secret variable](https://docs.usebruno.com/secrets-management/overview) (not saved in the collection) and pass it to the CLI with `--env-var`.
+You can also open `api-tests/` in the Bruno app. The `local` environment points to <http://localhost:7071> and the mock issuer and holds no secrets. The requests get synthetic tokens from the mock issuer. Never add real keys to it. If a request ever needs a key, use a [Bruno secret variable](https://docs.usebruno.com/secrets-management/overview) (not saved in the collection) and pass it to the CLI with `--env-var`.
 
 Web (in `src/web/`):
 

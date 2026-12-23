@@ -95,8 +95,10 @@ jobs:
       - uses: ./.github/actions/setup-func
       - name: Check Azure Functions Core Tools
         run: func --version
-      - name: Start the API
+      # Local mock token issuer instead of Entra ID (scripts/mock-issuer.mjs, decision 0005).
+      - name: Start the mock issuer and the API
         run: |
+          pnpm run dev:issuer > issuer.log 2>&1 &
           pnpm run dev:api > api.log 2>&1 &
           for attempt in $(seq 1 90); do
             curl --silent --fail http://localhost:7071/api/health > /dev/null && exit 0
@@ -106,9 +108,9 @@ jobs:
           exit 1
       - name: Bruno tests
         run: pnpm run test:api
-      - name: Show API log
+      - name: Show API and issuer logs
         if: failure()
-        run: cat api.log
+        run: cat api.log issuer.log
 
   e2e:
     # NFR-41: current browsers on Windows and macOS. Linux runs all Playwright engines,
