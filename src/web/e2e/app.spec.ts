@@ -6,5 +6,5 @@ test('shows the start page', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Umfrageauswertung' }),
   ).toBeVisible();
-  await expect(page.getByText('Hallo Welt!')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
 });
