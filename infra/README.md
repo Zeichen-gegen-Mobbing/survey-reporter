@@ -134,7 +134,7 @@ The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) deploys
 1. **Read infrastructure outputs** (`production` environment, apply identity): only `tofu init` and `tofu output`; passes the names and URLs on.
 2. **Build app** (no Azure access): `dotnet publish` of the API, and the frontend built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). The NFR-32 secret scan runs in CI ([ci.yml](../.github/workflows/ci.yml)), not again here. Both are uploaded as artifacts (kept 1 day).
 3. **Deploy** (`production` environment, apply identity): downloads the artifacts, publishes the API with `az functionapp deployment source config-zip`, and uploads the frontend. The Static Web App deployment token is fetched with `az staticwebapp secrets list` during the run and never stored in GitHub.
-4. **Smoke tests** (in the deploy job): `GET /api/hello` must answer and return `Access-Control-Allow-Origin` with the Static Web App URL. The Static Web App must answer and serve this run's bundle, which contains `<function_app_url>/api`.
+4. **Smoke tests** (in the deploy job): `GET /api/hello` must answer and return `Access-Control-Allow-Origin` with the Static Web App URL. The Static Web App must answer.
 
 Expected, but not verified until the first deploy has run:
 

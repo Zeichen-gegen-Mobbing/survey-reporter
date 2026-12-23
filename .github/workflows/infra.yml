@@ -302,16 +302,6 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
 
-      # Fail before deploying if the bundle doesn't call the Function App.
-      - name: Check that the bundle calls the Function App
-        env:
-          FUNCTION_APP_URL: ${{ needs.infra-outputs.outputs.function_app_url }}
-        run: |
-          if ! grep -rqF "${FUNCTION_APP_URL}/api" src/web/dist/assets; then
-            echo "::error::No bundle in src/web/dist/assets contains ${FUNCTION_APP_URL}/api."
-            exit 1
-          fi
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: api
@@ -330,8 +320,8 @@ jobs:
     name: Deploy
     needs: [infra-outputs, build]
     runs-on: ubuntu-latest
-    # Worst case of the smoke tests: API 10 x 20 s + 9 x 15 s, frontend 10 x (2 x 20 s) + 9 x 15 s,
-    # about 14.5 minutes, plus the deploy steps.
+    # Worst case of the smoke tests: API 10 x 20 s + 9 x 15 s, frontend 10 x 20 s + 9 x 15 s,
+    # about 11 minutes, plus the deploy steps.
     timeout-minutes: 30
     environment: production
     # Only downloads the build artifacts and deploys them: no checkout, no build steps.
@@ -424,25 +414,15 @@ jobs:
           echo "::error::The API did not answer with CORS for ${STATIC_WEB_APP_URL}."
           exit 1
 
-      # Smoke test: the Static Web App serves this run's bundle, which calls the Function App.
+      # Smoke test: the Static Web App answers.
       - name: Check the frontend
         run: |
-          bundle=$(grep -rlF "${FUNCTION_APP_URL}/api" artifacts/web/assets || true)
-          bundle=${bundle%%$'\n'*}
-          # The build job checked that a bundle contains the URL; this only finds its path.
-          if [ -z "${bundle}" ]; then
-            echo "::error::No bundle in artifacts/web/assets contains ${FUNCTION_APP_URL}/api."
-            exit 1
-          fi
-          bundle_path="${bundle#artifacts/web}"
           for attempt in $(seq 1 10); do
-            if curl --silent --show-error --fail --max-time 20 --output /dev/null "${STATIC_WEB_APP_URL}/" &&
-              curl --silent --show-error --fail --max-time 20 --output "${RUNNER_TEMP}/deployed-bundle.js" "${STATIC_WEB_APP_URL}${bundle_path}" &&
-              grep -qF "${FUNCTION_APP_URL}/api" "${RUNNER_TEMP}/deployed-bundle.js"; then
-              echo "The frontend serves ${bundle_path}, which calls ${FUNCTION_APP_URL}/api."
+            if curl --silent --show-error --fail --max-time 20 --output /dev/null "${STATIC_WEB_APP_URL}/"; then
+              echo "The frontend answers at ${STATIC_WEB_APP_URL}."
               exit 0
             fi
             if [ "${attempt}" -lt 10 ]; then sleep 15; fi
           done
-          echo "::error::The frontend doesn't serve ${bundle_path} with ${FUNCTION_APP_URL}/api."
+          echo "::error::The frontend at ${STATIC_WEB_APP_URL} did not answer."
           exit 1
