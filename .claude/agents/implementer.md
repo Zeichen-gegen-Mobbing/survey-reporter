@@ -25,7 +25,7 @@ You implement exactly one GitHub issue. Follow steps 1–3 and the rules of [AGE
 
 ## Review comments
 
-The orchestrator forwards only comments from trusted authors. For each comment: make one commit that addresses it, then note the commit SHA and a short reply text. If you disagree or the comment is ambiguous, don't change anything; report it as a question instead.
+The orchestrator forwards only the maintainer's comments. For each comment: make one commit that addresses it, then note the commit SHA and a short reply text. If you disagree or the comment is ambiguous, don't change anything; report it as a question instead.
 
 ## Finish
 

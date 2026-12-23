@@ -23,15 +23,15 @@ You coordinate; subagents implement and review. [AGENTS.md](../../../AGENTS.md) 
 
 Tested in this repository:
 
-| Caller | EnterWorktree `name` | EnterWorktree `path` |
-| --- | --- | --- |
-| Main session | creates `.claude/worktrees/<name>` on branch `worktree-<name>` | allowed per the tool description (not tested) |
-| Subagent | refused | refused, also from an isolated subagent |
+| Caller | EnterWorktree `name` | EnterWorktree `path` | ExitWorktree |
+| --- | --- | --- | --- |
+| Main session | creates `.claude/worktrees/<name>` on branch `worktree-<name>` | allowed per the tool description (not tested) | `keep` works |
+| Subagent | refused | refused, also from an isolated subagent | refused |
 
-- A subagent you start with `isolation: "worktree"` runs in `.claude/worktrees/agent-<id>` on branch `worktree-agent-<id>`, and `git branch -m` works there. Its git commands outside the worktree (`git -C`) are refused.
+- A subagent you start with `isolation: "worktree"` runs in `.claude/worktrees/agent-<id>` on branch `worktree-agent-<id>`, and `git branch -m` works there. Its git commands outside the worktree (`git -C`) are refused. (tested)
 - Stay in the main checkout. Don't call EnterWorktree yourself while you orchestrate: a session inside a worktree is refused `git -C` to other checkouts (tested), so you could no longer push.
 - Run git for a worktree with `cd <worktree path> && git …` (tested for commits; pushes worked this way in #20 and #21). `cd` changes your working directory for the next commands too, so use absolute paths.
-- An isolated worktree with no changes is removed automatically when the agent ends. A branch that the agent renamed stays behind; delete it. The same goes for the `worktree-agent-<id>` branch after `git switch`.
+- An isolated worktree without file changes or commits is removed automatically when the agent ends, even if the agent renamed the branch. The renamed branch stays behind; delete it. (tested) The same goes for the `worktree-agent-<id>` branch after `git switch`.
 - Older worktrees made with `git worktree add ../…` (e.g. for #20 and #21) are outside `.claude/worktrees/`. When you next work on one, replace it as described in step 7.
 
 ## 1. Survey
