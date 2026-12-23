@@ -214,7 +214,8 @@ jobs:
           changed=$(git diff --name-only "${BEFORE}" "${GITHUB_SHA}")
           printf '%s\n' "${changed}"
           matches() {
-            if printf '%s\n' "${changed}" | grep -qE "$1"; then echo true; else echo false; fi
+            # No pipe: with pipefail, an early exit of grep -q could fail the producer (SIGPIPE).
+            if grep -qE "$1" <<< "${changed}"; then echo true; else echo false; fi
           }
           # Same paths as the push trigger. A change to this workflow counts as both.
           echo "infra=$(matches '^(infra/|\.github/workflows/infra\.yml$|\.github/actions/tofu-init-backend/)')" >> "${GITHUB_OUTPUT}"
