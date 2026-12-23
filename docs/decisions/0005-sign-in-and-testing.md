@@ -1,0 +1,86 @@
+# 0005: Sign-in, token validation and how to test them without Entra ID
+
+- **Status:** proposed
+- **Date:** 2026-12-24
+- **Issue:** #2
+- **Updates:** [0001](0001-tech-stack.md) (authentication row) if accepted
+
+## Context
+
+[Decision 0001](0001-tech-stack.md) chose MSAL React in the frontend and token validation in the API with Microsoft.Identity.Web plus an app role check, with "assignment required" on the API's enterprise application. [`infra/entra.tf`](../../infra/entra.tf) defines the API app registration (scope `access_as_user`, app role `SocialVisionary`) and the frontend SPA registration.
+
+Constraints for #2:
+
+- **NFR-34:** only Social Visionaries may use the API. Tests must show that unauthenticated or unauthorized requests are rejected.
+- **No Entra ID in CI and for most contributors:** CI has no test tenant and no test users, and contributors should run the app without tenant access. Real tokens, tenant IDs or user data must never be in the repository.
+- **NFR-41:** sign-in must work in Chromium, Firefox and WebKit, tested end to end.
+- **NFR-31/32:** no secret reaches the client; the frontend gets only public settings.
+- Maintainer's decisions in #2: `/api/hello` is removed; an anonymous `/api/health` answers 200 if the API can read the LamaPoll API key and 500 if not, and never returns the key; the deploy smoke test uses it. The test strategy was left to the implementer to propose (this record).
+
+## Proposal
+
+Everything below is proposed by the implementer; none of it is decided yet.
+
+### API
+
+| Topic | Proposal |
+| --- | --- |
+| Validation | `Microsoft.AspNetCore.Authentication.JwtBearer` (not Microsoft.Identity.Web): authority `https://login.microsoftonline.com/<tenant>/v2.0`, audience = API client ID, issuer from the metadata, lifetime, RS256 signature, `MapInboundClaims = false`. |
+| Authorization | A Functions worker middleware runs before every HTTP function. It requires the `SocialVisionary` role, the `access_as_user` scope and `azp` = the frontend's client ID. 401 without a valid token, 403 without role, scope or the right client, 500 (fail closed) if the configuration is incomplete. |
+| Secure by default | Only functions listed in `ApiAuthentication.AnonymousFunctions` (now only `Health`) run without a token; a new function is protected without extra code. A unit test fixes that list. |
+| Configuration | App settings `Auth__Authority`, `Auth__Audience`, `Auth__ClientId` (public values) set by OpenTofu. `Auth__MetadataAddress` exists only for the local mock issuer; an OpenTofu test makes sure Azure never sets it. |
+| Access check | `GET /api/access` answers 204 for an allowed user, without data. The frontend calls it after sign-in. |
+
+Why JwtBearer instead of Microsoft.Identity.Web:
+
+- Microsoft.Identity.Web's issuer validation is built for Entra ID's issuer formats and instance discovery, so it can't validate tokens of a local test issuer. With JwtBearer, local runs, CI and production run the same validation code; only the configuration differs.
+- Its Azure Functions helpers target the in-process model. With JwtBearer in the isolated worker, `HttpContext.AuthenticateAsync` works as shown by the API tests against the Functions host (Bruno).
+- Single tenant needs only one exact issuer, which JwtBearer validates from the metadata.
+
+Trade-off: Microsoft.Identity.Web would add Entra-specific checks out of the box (e.g. multi-tenant issuer validation, token decryption, Graph helpers), which this app doesn't need now.
+
+`azp` check: the scope `access_as_user` is of type `User`, so any client a user consents to could request a token for the API, and that token would carry the user's role. The API therefore accepts only tokens requested by the frontend (`azp`). **Option (not done):** set the scope to admin consent only (`type = "Admin"`); the frontend is pre-authorized and wouldn't be affected. This changes `infra/entra.tf` and is left to the maintainer.
+
+### Frontend
+
+| Topic | Proposal |
+| --- | --- |
+| Library | `@azure/msal-browser` behind a small `Auth` interface (`src/web/src/auth/`), instead of MSAL React. Components depend on the interface, so unit tests use a fake, and the MSAL adapter is tested with a fake MSAL client. MSAL React would add React context and hooks but not change what is tested. |
+| Flow | Redirect, not popup: popups are often blocked, especially in Safari. Tokens stay in MSAL's default session storage (cleared when the tab closes). |
+| Users without access | Not assigned (Entra ID refuses the token, AADSTS50105) or no role (API 403): German message "Ihr Konto ist nicht für die Umfrageauswertung freigeschaltet. Bitte wenden Sie sich an die Administration von Zeichen gegen Mobbing." and a sign-out button. Other failures show a German error. Whether Entra ID redirects AADSTS50105 back to the app or shows it on its own page is not verified; the app handles both. |
+| Build-time settings | `VITE_AUTH_AUTHORITY`, `VITE_AUTH_CLIENT_ID`, `VITE_AUTH_API_SCOPE` (all public, in the ESLint allowlist). The deploy builds them from the OpenTofu outputs `web_client_id` and `api_scope` and the existing `AZURE_TENANT_ID` secret (a job output containing the tenant ID would be dropped by GitHub as it matches a secret). Without them, the app says that sign-in isn't set up. |
+
+### Testing without Entra ID: a local mock issuer
+
+`scripts/mock-issuer.mjs` is a small OpenID Connect issuer for local runs and tests only (Node.js, no dependencies, never deployed):
+
+- Listens on `127.0.0.1:7072`, generates a new RSA key on every start, keeps it in memory only.
+- Serves metadata, keys, an authorize endpoint (signs in without a password, PKCE checked), a token endpoint (authorization code and refresh token) and a logout endpoint. Redirects only to `https://localhost`.
+- Synthetic personas: `social-visionary` (role), `no-role`, `unassigned` (refuses the token like AADSTS50105). Tests choose them with a `persona` query parameter.
+- `/test-token` returns a token directly for API tests, with optional `client_id`, `audience` and `scope` to test rejections.
+
+How each level uses it:
+
+| Level | How |
+| --- | --- |
+| .NET unit tests | No issuer: the tests create an RSA key and tokens in memory and inject the test issuer's configuration into the JwtBearer options. They cover missing, malformed, expired, foreign, unsigned tokens, wrong audience, issuer, role, scope and client, and incomplete configuration. |
+| API tests (Bruno) | Get tokens from `/test-token` in a pre-request script and call the real Functions host, whose `local.settings.json` points `Auth__*` to the mock. CI starts the mock next to the API. |
+| Frontend unit tests (Vitest) | Fake `Auth` and fake MSAL client; no network. |
+| End-to-end (Playwright) | The real MSAL library signs in through the mock in Chromium, Firefox, WebKit and Edge. MSAL accepts only HTTPS authorities, so the Vite dev and preview servers serve HTTPS with a generated certificate (`@vitejs/plugin-basic-ssl`) and proxy `/mock-issuer` to the mock (same origin). Playwright ignores the certificate error. The e2e build (`vite build --mode e2e`) reads `.env.e2e`. |
+| Local development | `pnpm dev` starts the mock with the API and the web app; `.env.development` points MSAL to it. The browser shows a certificate warning once for `https://localhost:5173`. |
+
+The mock's issuer is `https://localhost/mock-issuer` (no port) so that the API and both servers agree on it; MSAL trusts it through `VITE_AUTH_KNOWN_AUTHORITIES=localhost:<port>,localhost`, which only the local `.env` files set.
+
+### Considered options for testing
+
+- **Test signing key trusted by the API in dev/test configuration** (e.g. a symmetric key in settings). Simple, but adds a second validation path to production code that a wrong app setting could enable. Rejected in favour of the mock issuer, which uses the production path.
+- **Mock MSAL in the browser** (e.g. an e2e-only `Auth` implementation, or intercepting `login.microsoftonline.com` with Playwright). Doesn't test the real MSAL redirect flow, or needs test code in the bundle. Rejected.
+- **Real Entra ID test tenant with test users in CI.** Highest fidelity, but needs a tenant, user credentials as CI secrets and MFA exceptions. Not available; could be added later as a separate, manually triggered smoke test.
+- **Mock issuer (chosen proposal).** Same code paths as production for the API and MSAL, no secrets, works offline. Costs: one more local process, HTTPS on the local servers with a generated certificate, a mock to maintain.
+
+## Consequences
+
+- **Not tested automatically:** the real Entra ID flow (tenant authority, consent, AADSTS50105 page, token contents of Entra ID such as `azp` and `roles` in v2 tokens). Test it by hand after the deploy with an assigned and an unassigned account.
+- MSAL runs in Entra ID mode against the mock (the mock returns `client_info` like Entra ID); differences to Entra ID can still exist.
+- Contributors with an existing `src/SurveyReporter.Api/local.settings.json` must add the new `Auth__*` and `LamaPoll__ApiKey` settings or delete the file.
+- `pnpm dev` now serves `https://localhost:5173`.
