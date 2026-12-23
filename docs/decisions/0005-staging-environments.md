@@ -15,7 +15,7 @@ Constraints:
 - **NFR-51:** Functions + static website within the existing Azure grant, no always-on hosting. [0001](0001-tech-stack.md): free tiers only, a few cents per month for storage and Key Vault are acceptable.
 - **NFR-23:** processing in the EU. The Function App runs in `germanywestcentral`; Static Web Apps is only offered in `westeurope` within the EU ([0004](0004-infrastructure-access.md)).
 - **NFR-21/22/31/32:** no stored or logged survey data; the LamaPoll API key only in a secret store and never in the client.
-- **NFR-34:** only Social Visionaries get access. #2 (in progress) adds MSAL sign-in and the `SocialVisionary` app role.
+- **NFR-34:** only Social Visionaries get access. The `SocialVisionary` app role already exists (`infra/entra.tf`); #2 (in progress) adds MSAL sign-in and the role check in the API.
 - **Least privilege** (maintainer's rule) and 0004's rules: no subscription roles, immutable OIDC subjects, bootstrap run by hand.
 - **Public repository:** anyone can open a pull request. A deployment from a pull request runs **unreviewed code** with whatever identity and data the environment has.
 
