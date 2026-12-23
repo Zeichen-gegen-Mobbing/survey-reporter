@@ -19,10 +19,14 @@ const secretPatterns: { name: string; pattern: RegExp }[] = [
   { name: 'Key Vault URL', pattern: /\.vault\.azure\.net/i },
   { name: 'Storage account key', pattern: /AccountKey=/i },
   // An assigned value, not just the name: MSAL ships the OAuth parameter names
-  // client_secret and clientSecret of confidential clients.
+  // client_secret and clientSecret of confidential clients. Quotes may be escaped
+  // (JSON inside a string). Blind spots: a value assigned to a minified variable
+  // without the name nearby, and URL- or otherwise encoded names. The canary check
+  // and keeping secrets out of the frontend remain the main protection.
   {
     name: 'Client secret',
-    pattern: /client[_-]?secret["'`]?\s*[:=]\s*["'`]?[^"'`\s,;&)}]{8,}/i,
+    pattern:
+      /client[_-]?secret\\*["'`]?\s*[:=]\s*\\*["'`]?[^"'`\\\s,;&)}]{8,}/i,
   },
   { name: 'Private key', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
 ];
