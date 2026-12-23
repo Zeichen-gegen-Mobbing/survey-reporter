@@ -187,8 +187,9 @@ public class ApiAuthenticationTests
             .AddSingleton<IConfiguration>(configuration)
             .AddApiAuthentication(configuration);
 
-        // Instead of downloading the issuer's metadata, use the test issuer and key.
-        services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+        // Instead of downloading the issuer's metadata, use the test issuer and key. Configure (not PostConfigure),
+        // so that JwtBearer's own post-configuration uses this configuration instead of creating a downloader.
+        services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             options.Configuration = new OpenIdConnectConfiguration { Issuer = Issuer, SigningKeys = { _signingKey } });
 
         var context = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
