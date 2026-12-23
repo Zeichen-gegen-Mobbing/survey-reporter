@@ -398,12 +398,11 @@ jobs:
                 echo "The API answers and allows ${STATIC_WEB_APP_URL}."
                 exit 0
               fi
-              echo "::error::The API answers, but CORS doesn't allow ${STATIC_WEB_APP_URL}."
-              exit 1
+              echo "The API answers, but CORS doesn't allow ${STATIC_WEB_APP_URL} yet."
             fi
             sleep 15
           done
-          echo "::error::The API did not answer."
+          echo "::error::The API did not answer with CORS for ${STATIC_WEB_APP_URL}."
           exit 1
 
       # Smoke test: the Static Web App serves this run's bundle, which calls the Function App.
