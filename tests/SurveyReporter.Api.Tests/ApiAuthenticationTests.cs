@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
@@ -154,6 +155,21 @@ public class ApiAuthenticationTests
     }
 
     [Test]
+    public async Task LogsWhichSettingsAreMissingButNoValues()
+    {
+        var logs = new CapturingLoggerProvider();
+        var settings = Settings().Where(setting => setting.Key is not "Auth:Audience" and not "Auth:ClientId");
+        var context = Request(Token(), settings, logs);
+
+        await ApiAuthentication.AuthorizeAsync(context);
+
+        var warning = logs.Entries.SingleOrDefault(entry => entry.Level == LogLevel.Warning);
+        await Assert.That(warning).IsNotNull();
+        await Assert.That(warning!.Message).Contains("Auth:Audience").And.Contains("Auth:ClientId");
+        await Assert.That(warning.Message).DoesNotContain("Auth:Authority").And.DoesNotContain(Issuer);
+    }
+
+    [Test]
     public async Task OnlyTheHealthCheckIsAnonymous()
     {
         await Assert.That(ApiAuthentication.AnonymousFunctions).IsEquivalentTo(["Health"]);
@@ -179,11 +195,20 @@ public class ApiAuthenticationTests
         ["Auth:ClientId"] = FrontendClientId,
     };
 
-    private static DefaultHttpContext Request(string? token, IEnumerable<KeyValuePair<string, string?>>? settings = null)
+    private static DefaultHttpContext Request(
+        string? token,
+        IEnumerable<KeyValuePair<string, string?>>? settings = null,
+        ILoggerProvider? logs = null)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? Settings()).Build();
         var services = new ServiceCollection()
-            .AddLogging()
+            .AddLogging(logging =>
+            {
+                if (logs is not null)
+                {
+                    logging.AddProvider(logs);
+                }
+            })
             .AddSingleton<IConfiguration>(configuration)
             .AddApiAuthentication(configuration);
 
@@ -244,5 +269,26 @@ public class ApiAuthenticationTests
             Expires = expiry,
             SigningCredentials = key is null ? null : new SigningCredentials(key, SecurityAlgorithms.RsaSha256),
         };
+    }
+
+    private sealed record LogEntry(LogLevel Level, string Message);
+
+    private sealed class CapturingLoggerProvider : ILoggerProvider, ILogger
+    {
+        public List<LogEntry> Entries { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add(new LogEntry(logLevel, formatter(state, exception)));
+
+        public void Dispose()
+        {
+        }
     }
 }
