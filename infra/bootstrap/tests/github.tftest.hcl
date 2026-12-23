@@ -1,4 +1,5 @@
-# Bootstrap: GitHub environment, secrets and variables for the Infrastructure and deploy workflow.
+# Bootstrap: GitHub environment, secrets and variables for the Infrastructure and deploy workflow,
+# and the required CI checks ruleset.
 # Azure and GitHub providers are mocked, so the tests need no access.
 # All IDs are synthetic placeholders, never real tenant or subscription IDs.
 
@@ -192,6 +193,8 @@ run "required_ci_checks" {
   command = plan
 
   assert {
+    # Only matrix.include with ${{ matrix.name }} in the job name is expanded (the e2e job);
+    # other matrix forms in ci.yml would need this expression extended.
     condition = toset([for check in github_repository_ruleset.this.rules[0].required_status_checks[0].required_check : check.context]) == toset(flatten([
       for id, job in yamldecode(file("${path.module}/../../.github/workflows/ci.yml")).jobs :
       can(job.strategy.matrix.include) ? [for entry in job.strategy.matrix.include : replace(job.name, "$${{ matrix.name }}", entry.name)] : [job.name]
