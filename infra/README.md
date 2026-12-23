@@ -123,6 +123,31 @@ The tests mock Azure and GitHub. The pull request runs the same checks and posts
 
 If a pull request plan fails with an authorization error, add exactly the missing list action named in the error to the custom role in [`bootstrap/access.tf`](bootstrap/access.tf) and run the bootstrap.
 
-## Pending
+## Deploy the app
 
-- **Hello World deploy and cold start** (#20): after the first deploy, measure the first request after at least 30 minutes idle and document it here.
+The *Deploy* job of the [Infrastructure workflow](../.github/workflows/infra.yml) deploys the Hello World app on `main` (minimal, the full deployment follows in #15). It runs after a successful apply, or without an apply when only app code changed, in the `production` environment with the apply identity:
+
+- **API:** `dotnet publish`, then `az functionapp deployment source config-zip` with the identity's Entra ID token (basic publishing auth stays disabled).
+- **Frontend:** built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). The Static Web App deployment token is fetched with `az staticwebapp secrets list` during the run and never stored in GitHub.
+- **Smoke test:** `GET /api/hello` must answer and return `Access-Control-Allow-Origin` with the Static Web App URL.
+
+To deploy without a change, run the workflow with *Run workflow*.
+
+## Measure the cold start
+
+Flex Consumption has no always-ready instances (NFR-51), so the first request after an idle period starts an instance. To measure it:
+
+1. Leave the app idle for at least 30 minutes (no requests, no deploy).
+2. Measure the first request, then a second one right after it as the warm baseline:
+
+   ```bash
+   for i in 1 2; do
+     curl --silent --output /dev/null --write-out "HTTP %{http_code}, %{time_total} s\n" "<function_app_url>/api/hello"
+   done
+   ```
+
+3. Repeat on three different days and note date, HTTP status and both times below. The frontend's first page load adds the same delay, because it calls the API directly.
+
+| Date | Cold (first request) | Warm (second request) |
+| --- | --- | --- |
+| *not measured yet* | | |
