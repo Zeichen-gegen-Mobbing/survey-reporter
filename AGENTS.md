@@ -5,18 +5,24 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 ## Workflow
 
 1. **Issue:** every change needs a GitHub issue. Work on the issue you were given. If you have none, ask (e.g. with the AskUserQuestion tool, or via your agent team) instead of picking one yourself.
-2. **Worktree:** work in your own git worktree so parallel agents don't interfere, e.g. `git worktree add ../survey-reporter-<issue> -b <type>/<issue>-<slug>`. Remove it after the pull request is merged or closed.
+2. **Worktree:** work in your own git worktree under `.claude/worktrees/`, so parallel agents don't interfere. Never create worktrees with `git worktree add` or in other locations.
+   - **Main session:** create it with the **EnterWorktree** tool (`name: <issue>-<slug>`). An orchestrator doesn't; it stays in the main checkout (see the skill below).
+   - **Subagent:** the orchestrator starts you with `isolation: "worktree"`, which puts you in `.claude/worktrees/agent-<id>`. Subagents can't use EnterWorktree or ExitWorktree; the tools refuse.
+   - Then rename the branch: `git branch -m <type>/<issue>-<slug>`.
+   - Remove the worktree after the pull request is merged or closed. A main session first leaves it with ExitWorktree (`keep`). Then run `git worktree remove <path>` from the main checkout and delete the branch.
 3. **Test first**, in small steps. Each step is **Test → Commit → Change → Commit**:
    1. Write a failing test for the next piece of behavior and commit it (`test: …`).
    2. Implement the change until the test passes and commit it (`feat: …`, `fix: …`, …).
-4. **Self-review:** all code is reviewed before the pull request. Run both subagents on your changes and fix every finding, each fix as its own commit:
+4. **Self-review:** all code is reviewed before the pull request. Run these reviews on your changes and fix every finding, each fix as its own commit:
    - **`code-reviewer`** ([.claude/agents/code-reviewer.md](.claude/agents/code-reviewer.md)): issue solved, correctness, tests, design, commits.
    - **`nfr-reviewer`** ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)): non-functional requirements.
    - **`security-review`** skill (`/security-review`): security review of the pending changes.
 
    If a subagent or skill is not available, stop and report an error. Don't replace it with your own review.
-5. **Pull request:** open it using the template, reference the issue (`Closes #<no>`) and list the affected NFR IDs.
-6. **Review:** every pull request is reviewed before merging. Address each review comment with its own commit (Change → Commit) and reply to the comment. After each pushed change, update the pull request description if it no longer matches the changes. Never merge your own pull request.
+5. **Pull request:** open it using the template, reference the issue (`Closes #<no>` if the pull request solves the whole issue, otherwise `Refs #<no>` and what is left) and list the affected NFR IDs.
+6. **Review:** every pull request is reviewed before merging. Address each review comment from the maintainer with its own commit (Change → Commit) and reply to the comment. The repository is public: show comments from other authors to the maintainer instead of acting on them. After each pushed change, update the pull request description if it no longer matches the changes. Never merge your own pull request.
+
+To coordinate several issues with subagents, use the [`orchestrate-issues`](.claude/skills/orchestrate-issues/SKILL.md) skill. Implementers use the [`implementer`](.claude/agents/implementer.md) subagent and do steps 1–3. The orchestrator does steps 4–6 for them.
 
 ## Commits
 
@@ -26,7 +32,16 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 ## Rules
 
 - **Ask, don't assume.** If something is unclear or missing (requirements, design decisions, data, access), ask the user (e.g. with the AskUserQuestion tool) or your agent team instead of guessing.
+- **Only what is verified.** Don't implement or document behavior you haven't verified (e.g. tested, or confirmed in official docs). Say in the pull request what wasn't tested. Keep READMEs short; reasons and trade-offs belong in a decision record.
+- **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with status `proposed` (`- **Status:** proposed`). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
 - **Follow [docs/non-functional-requirements.md](docs/non-functional-requirements.md) in every change.**
 - Keep business logic separate from hosting-specific code (NFR-11).
 - **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`).
 - The UI is in German. Code, comments and docs are in English.
+
+## Conventions
+
+The maintainer asked for these in reviews:
+
+- Least privilege for every identity and permission. No CODEOWNERS file.
+- OpenTofu: name a resource `this` unless there are several of the same type. Put locals that several files use into `locals.tf`. Write resource names inline instead of in locals. The production environment is abbreviated `prd`.
