@@ -114,6 +114,14 @@ Any staging deployment runs code that no one has reviewed: the workflow file its
 
 - **Separate staging identity:** an app registration with one federated credential for `…:environment:staging` (immutable subject). The plan identity (`…:pull_request`) stays unchanged. It isn't strictly read-only: it can already read the production Static Web App deployment token and app settings (accepted risk in 0004). Staging adds no rights to it.
 - **Roles only on staging:** Contributor and a conditional RBAC Administrator on the staging resource group (like 0004, limited to the roles the staging Function App needs), Storage Blob Data Contributor on `tfstate-stg`. No role on the production resource group, `tfstate`, `tfstate-bootstrap` or the production Key Vault.
+- **Risk: lasting access that bypasses approval (A and B).** One approved run is enough for staging code to give itself access that later needs no approval:
+  - In option A, and in option B if CI creates the staging registrations: with `Application.ReadWrite.OwnedBy`, the code can create an app registration it owns and add a client secret or a federated credential to it.
+  - In both options, the staging RBAC Administrator role (a deny-list condition like production's) can assign Storage Blob Data Owner or Key Vault Secrets User on the staging resource group to that new principal, or to any other existing service principal in the tenant.
+
+  The new principal then reads the staging Key Vault and storage from outside GitHub, with no further approval. Mitigations:
+  - A staging RBAC condition as an allow-list: only the staging Function App's principal may receive the roles. That principal exists only after the first staging apply, and a pull request that recreates the Function App changes it, so the condition has to be maintained outside CI (not designed here).
+  - Staging app registrations created outside CI, so the staging identity has no Graph write permission.
+  - Staging holds no real data and no production key, so the remaining damage is limited to staging.
 - **Production condition:** the production apply identity's RBAC Administrator condition is a deny-list: any service principal except the CI identities (`GuidNotEquals`, `infra/bootstrap/access.tf`). Adding the staging CI identity to that list covers only that identity. It doesn't cover principals that staging code controls: the staging Function App's managed identity, user-assigned managed identities created in the staging resource group, and, in option A (or B if CI creates registrations), app registrations and service principals the staging identity creates. Options:
   - Extend the deny-list with the staging CI identity only. This is the smallest change; the other principals stay possible targets.
   - Change the condition to an allow-list: only the production Function App's principal ID may receive the three roles. This covers every staging principal. The production Function App's identity is created by the main configuration, not the bootstrap, so the condition would have to be updated after it exists (not designed here).
@@ -182,6 +190,7 @@ Proposal (not decided): **option B**, a standing `stg` environment, with
 - a GitHub environment `staging` with required reviewers, so a maintainer approves each deployment after reading the diff;
 - a separate staging identity with roles only on the staging resource group and `tfstate-stg`, and a production RBAC condition that no staging principal can match (allow-list, or at least the deny-list extended by the staging identity);
 - staging app registrations created outside CI, so the staging identity needs no Graph write permission;
+- a staging RBAC Administrator condition as an allow-list for the staging Function App's principal only;
 - a production API that accepts only tokens issued to the production frontend (`azp` check, recommended for #2, not decided), and staging testers without a production role assignment;
 - no production LamaPoll key in staging (option (a) or (b) above, the maintainer's choice);
 - option C on the staging Static Web App later, if parallel frontend reviews are needed.
@@ -212,3 +221,4 @@ Reasons: fixed resources and app registrations, no tenant-wide Graph write right
 9. Should the production API accept only tokens issued to the production frontend (`azp`/`appid` check in #2)?
 10. Should the production API scope `access_as_user` become admin-consent-only, in addition to or instead of that check?
 11. Production RBAC condition: extend the deny-list with the staging identity, or switch to an allow-list for the production Function App's principal?
+12. Staging RBAC condition: an allow-list for the staging Function App's principal (the identity of a resource the staging configuration itself creates), or the same deny-list pattern as production?
