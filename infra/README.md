@@ -17,7 +17,7 @@ Needed rights:
 
 ### Required CI checks
 
-The bootstrap manages the repository ruleset **Required CI checks**: every job of [ci.yml](../.github/workflows/ci.yml) must pass (reported by GitHub Actions) before a pull request can merge into `main`; repository admins can bypass it. After this ruleset is added or a ci.yml job is renamed, run the bootstrap again ([Later runs](#later-runs)); a test fails if the names no longer match ci.yml.
+The bootstrap manages the repository ruleset **Required CI checks**: every job of [ci.yml](../.github/workflows/ci.yml) must pass (reported by GitHub Actions) before a pull request can merge into `main`. Repository admins can bypass it only by merging a pull request, not by pushing to `main`. After this ruleset is added or a ci.yml job is renamed, run the bootstrap again ([Later runs](#later-runs)); a test fails if the names no longer match ci.yml.
 
 The ruleset **Default** (pull requests, CodeQL, secret scanning) stays hand-made and unmanaged: the GitHub provider 6.13 can't model two of its rules (secret scanning alert resolution, extra approval for unattributed changes) and would drop them on an update.
 
@@ -138,7 +138,7 @@ If a pull request plan fails with an authorization error, add exactly the missin
 The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) deploys the Hello World app on `main` (minimal, the full deployment follows in #15). It runs on every push to `main` after a successful apply, in three jobs, so no build code runs where a token for the apply identity can be requested:
 
 1. **Read infrastructure outputs** (`production` environment, apply identity): only `tofu init` and `tofu output`; passes the names and URLs on.
-2. **Build app** (no Azure access): `dotnet publish` of the API, and the frontend built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). The deploy doesn't run the CI checks (including the NFR-32 secret scan) again: it relies on the required CI checks having passed in the pull request (see [Required CI checks](#required-ci-checks)). Both are uploaded as artifacts (kept 1 day).
+2. **Build app** (no Azure access): `dotnet publish` of the API, and the frontend built with `VITE_API_BASE_URL=<function_app_url>/api`, so the browser calls the Function App directly (CORS). The deploy doesn't run the CI checks (including the NFR-32 secret scan) again: it relies on the required CI checks having passed in the pull request (see [Required CI checks](#required-ci-checks)). If an admin merges a pull request with failing checks (bypass), it still deploys without them (accepted risk, maintainer's decision). Both are uploaded as artifacts (kept 1 day).
 3. **Deploy** (`production` environment, apply identity): downloads the artifacts, publishes the API with `az functionapp deployment source config-zip`, and uploads the frontend. The Static Web App deployment token is fetched with `az staticwebapp secrets list` during the run and never stored in GitHub.
 4. **Smoke tests** (in the deploy job): `GET /api/hello` must answer and return `Access-Control-Allow-Origin` with the Static Web App URL. The Static Web App must answer.
 
