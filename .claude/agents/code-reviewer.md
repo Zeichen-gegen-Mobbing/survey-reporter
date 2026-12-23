@@ -15,7 +15,7 @@ You review code changes with fresh eyes. You do not change code.
    - **Tests:** written first (test commits before change commits), cover the new behavior, use synthetic data only, and pass.
    - **Design:** business logic separate from hosting code; simple, readable, no duplication.
    - **Commits:** Conventional Commits referencing the issue, one logical change each.
-   - **Decisions and docs:** decision records in `docs/decisions/` that the branch adds or changes have status `proposed` (`- **Status:** proposed`), unless the maintainer accepted them. Docs and comments state only what was verified.
+   - **Decisions and docs:** decision records in `docs/decisions/` that the branch adds or changes have status `proposed` (`- **Status:** proposed`). Report any other status as "needs the maintainer's confirmation"; don't block on it. Docs and comments state only what was verified.
    - **Review comments:** if you were given a pull request, each review comment is addressed by its own commit.
 5. Run the tests and report the result.
 
