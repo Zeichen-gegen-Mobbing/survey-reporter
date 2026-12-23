@@ -26,3 +26,7 @@ It turns survey results into a PDF class report ("Umfrageergebnisse") for the te
 - **Non-functional requirements** apply to every change and live in [docs/non-functional-requirements.md](docs/non-functional-requirements.md).
 - Coding agents implement the issues following [AGENTS.md](AGENTS.md), and every change is reviewed via pull request.
 - Development is test first. Commits follow [Conventional Commits](https://www.conventionalcommits.org/) and reference the issue, e.g. `feat(report): add PDF export (#12)`.
+
+## Infrastructure
+
+Azure and Entra ID resources are defined as code with OpenTofu in [infra/](infra/) and deployed from GitHub Actions. [infra/README.md](infra/README.md) describes the one-time bootstrap, how to change the infrastructure, where the LamaPoll API key is set and how users are assigned.

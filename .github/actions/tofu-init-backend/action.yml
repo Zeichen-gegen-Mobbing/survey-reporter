@@ -1,0 +1,47 @@
+name: OpenTofu init with remote state
+description: >-
+  Initializes OpenTofu with the remote state in Azure (see infra/README.md).
+  Expects ARM_CLIENT_ID, ARM_TENANT_ID and ARM_SUBSCRIPTION_ID (OIDC) in the job environment.
+
+inputs:
+  resource-group:
+    description: Resource group of the state storage account.
+    required: true
+  storage-account:
+    description: Storage account that holds the state.
+    required: true
+  container:
+    description: Blob container of the state. Created by infra/bootstrap.
+    default: tfstate
+  key:
+    description: Name of the state blob.
+    default: survey-reporter.tfstate
+  working-directory:
+    description: Root module to initialize.
+    default: infra
+
+runs:
+  using: composite
+  steps:
+    - name: tofu init
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        TFSTATE_RESOURCE_GROUP: ${{ inputs.resource-group }}
+        TFSTATE_STORAGE_ACCOUNT: ${{ inputs.storage-account }}
+        TFSTATE_CONTAINER: ${{ inputs.container }}
+        TFSTATE_KEY: ${{ inputs.key }}
+      run: |
+        for name in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID TFSTATE_RESOURCE_GROUP TFSTATE_STORAGE_ACCOUNT; do
+          if [ -z "${!name:-}" ]; then
+            echo "::error::${name} is empty. The bootstrap sets the secrets and variables, see infra/bootstrap/github.tf."
+            exit 1
+          fi
+        done
+        tofu init \
+          -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}" \
+          -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}" \
+          -backend-config="container_name=${TFSTATE_CONTAINER}" \
+          -backend-config="key=${TFSTATE_KEY}" \
+          -backend-config="use_oidc=true" \
+          -backend-config="use_azuread_auth=true"
