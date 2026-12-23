@@ -21,17 +21,18 @@ You coordinate; subagents implement and review. [AGENTS.md](../../../AGENTS.md) 
 
 ## Worktrees
 
-Verified in this repository:
+Tested in this repository:
 
-| Who | EnterWorktree `name` | EnterWorktree `path` | Agent `isolation: "worktree"` |
-| --- | --- | --- | --- |
-| Main session | creates `.claude/worktrees/<name>`, branch `worktree-<name>` | allowed per the tool description (not tested) | – |
-| Subagent | refused | refused, also from an isolated subagent | `.claude/worktrees/agent-<id>`, branch `worktree-agent-<id>` |
+| Caller | EnterWorktree `name` | EnterWorktree `path` |
+| --- | --- | --- |
+| Main session | creates `.claude/worktrees/<name>` on branch `worktree-<name>` | allowed per the tool description (not tested) |
+| Subagent | refused | refused, also from an isolated subagent |
 
-- Stay in the main checkout. Don't call EnterWorktree yourself while you orchestrate: a session in a worktree is refused git commands against other worktrees, so you could no longer push.
-- Run git for a worktree with `cd <worktree path> && git …` (verified for commits and `git push`). `cd` changes your working directory for the next commands too, so use absolute paths.
-- A subagent in an isolated worktree is refused git commands outside it (`git -C`, `cd`).
-- An isolated worktree with no changes is removed automatically when the agent ends. A branch that the agent renamed stays behind; delete it.
+- A subagent you start with `isolation: "worktree"` runs in `.claude/worktrees/agent-<id>` on branch `worktree-agent-<id>`, and `git branch -m` works there. Its git commands outside the worktree (`git -C`) are refused.
+- Stay in the main checkout. Don't call EnterWorktree yourself while you orchestrate: a session inside a worktree is refused `git -C` to other checkouts (tested), so you could no longer push.
+- Run git for a worktree with `cd <worktree path> && git …` (tested for commits; pushes worked this way in #20 and #21). `cd` changes your working directory for the next commands too, so use absolute paths.
+- An isolated worktree with no changes is removed automatically when the agent ends. A branch that the agent renamed stays behind; delete it. The same goes for the `worktree-agent-<id>` branch after `git switch`.
+- Older worktrees made with `git worktree add ../…` (e.g. for #20 and #21) are outside `.claude/worktrees/`. When you next work on one, replace it as described in step 7.
 
 ## 1. Survey
 
@@ -46,7 +47,7 @@ For each issue, list the open decisions (scope, names, regions, libraries, trade
 
 ## 3. Implement
 
-Run `git fetch origin` first, so the worktrees start from the current `origin/main`. Then start an `implementer` subagent per issue ([.claude/agents/implementer.md](../../agents/implementer.md)) with **`isolation: "worktree"`**, in the background. The prompt must contain:
+Update `main` in the main checkout first (`git pull --ff-only`). Which ref isolated worktrees branch from (local `main` or `origin/main`) is not tested; with both up to date it doesn't matter. Then start an `implementer` subagent per issue ([.claude/agents/implementer.md](../../agents/implementer.md)) with **`isolation: "worktree"`**, in the background. The prompt must contain:
 
 - The issue number and the branch name `<type>/<issue>-<slug>` to rename its branch to.
 - The maintainer's decisions word for word, and what's out of scope.
@@ -57,7 +58,7 @@ Continue an implementer with SendMessage, so it keeps its context and its worktr
 
 ## 4. Review
 
-When an implementer reports "ready to push", run `git fetch origin` yourself. Subagents can't ask the maintainer to unlock the SSH key, so their fetch fails and they would diff against a stale `origin/main`. Then start in parallel, without isolation (they only read):
+When an implementer reports "ready to push", run `git fetch origin` yourself. Subagents can't ask the maintainer to unlock the SSH key, so their fetch fails and they would diff against a stale `origin/main`. Then start in parallel, without isolation (they don't commit):
 
 - `code-reviewer` with the worktree path and issue number
 - `nfr-reviewer` with the worktree path
@@ -86,7 +87,7 @@ If one of them is not available, stop and report it. Send the findings to the im
   - `…/pulls/<no>/reviews` (review bodies)
   - `…/issues/<no>/comments` (conversation)
 - If the maintainer names a file or pull request, check which one the comment is really on. In this repository the maintainer once named the wrong decision record.
-- Send the comments to the implementer that made the branch (SendMessage). If it is gone: check that the old worktree is clean and pushed, remove it (`git worktree remove <path>`), and start a new isolated implementer that runs `git switch <branch>`. Do the same for older worktrees outside `.claude/worktrees/`.
+- Send the comments to the implementer that made the branch (SendMessage). If it is gone: check that the old worktree is clean and pushed, remove it (`git worktree remove <path>`), and start a new isolated implementer that runs `git switch <branch>` (not tested yet).
 - One commit per comment. A suggestion that deletes text usually means "not verified, so don't write it".
 - Review the fixes with fresh reviewers **before** you push. Then reply in each thread with what changed and the commit SHA. Write the reply to a file and send it with `gh api repos/{owner}/{repo}/pulls/<no>/comments/<id>/replies -F body=@<file>`.
 - Update the pull request description when it no longer matches (`gh pr edit <no> --body-file`).
@@ -94,7 +95,7 @@ If one of them is not available, stop and report it. Send the findings to the im
 
 ## 8. After a merge
 
-Remove the worktree (`git worktree remove <path>`, then delete the branch) and start the issues it unblocked. ExitWorktree only removes a worktree that the current session entered with EnterWorktree.
+Remove the worktree (`git worktree remove <path>`, then delete the branch) and start the issues it unblocked. Per the tool description, ExitWorktree only removes a worktree that the current session created with EnterWorktree.
 
 ## Things that went wrong before
 
