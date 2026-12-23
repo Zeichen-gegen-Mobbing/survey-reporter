@@ -157,11 +157,12 @@ The staging Function App runs unreviewed code with its own managed identity. Wha
 
 | NFR | A: per pull request | B: standing `stg` | C: SWA previews (with B) |
 | --- | --- | --- | --- |
+| NFR-11 portability | Per-environment configuration and any LamaPoll stub only in hosting code, never in the core | Same | Same as B |
 | NFR-21/22 survey data | Synthetic data only; same log settings as production | Same | Same as B |
 | NFR-23 EU | Same regions as production | Same | Previews served from `westeurope` |
 | NFR-31/32/33 key | Separate (read-only) key or none; never production. The NFR-32 build-output check runs on staging builds, but the pull request can change the check, so it is only meaningful after a reviewer approved the run | Same | Same as B |
 | NFR-34 access | New registrations and assignments per pull request. Enforcement in staging depends on the pull request's code. Risk of production or other tokens in a staging frontend; mitigations: `azp` check, testers without production roles, optional admin-only scope, restricted user consent | Fixed staging registrations. Same dependency on the pull request's code, same token risk and mitigations | Extra redirect URIs or fixed slots. Same dependency, same token risk and mitigations, for every preview |
-| NFR-51 cost | Scales to zero; number of environments grows with open pull requests; max 10 Free SWAs per subscription; one log workspace and daily cap per open pull request | One more set of idle resources; worst-case log ingestion doubles | No extra cost |
+| NFR-51 cost | Scales to zero; number of environments grows with open pull requests; max 10 Free SWAs per subscription; one log workspace and daily cap per open pull request; all share the Functions free grant with production | One more set of idle resources; worst-case log ingestion doubles; shares the Functions free grant with production | No extra cost |
 
 ## Effort and changes
 
