@@ -54,7 +54,7 @@ Trade-off: Microsoft.Identity.Web would add Entra-specific checks out of the box
 
 `scripts/mock-issuer.mjs` is a small OpenID Connect issuer for local runs and tests only (Node.js, no dependencies, never deployed):
 
-- Listens on `127.0.0.1:7072`. Generates a throwaway RSA key on the first start and keeps it in the system temp folder (outside the repository), so a running API keeps trusting the mock after a restart (JwtBearer refreshes keys at most every 5 minutes).
+- Listens on `127.0.0.1:7072`. Generates a throwaway RSA key on the first start and keeps it in the system temp folder (`survey-reporter-mock-issuer`, outside the repository; delete it for a new key and restart the API), so a running API keeps trusting the mock after a restart (JwtBearer refreshes keys at most every 5 minutes).
 - Serves metadata, keys, an authorize endpoint (signs in without a password, PKCE checked), a token endpoint (authorization code and refresh token) and a logout endpoint. Redirects only to `https://localhost`.
 - Synthetic personas: `social-visionary` (role), `no-role`, `unassigned` (refuses the token like AADSTS50105). Tests choose them with a `persona` query parameter.
 - `/test-token` returns a token directly for API tests, with optional `client_id`, `audience` and `scope` to test rejections.

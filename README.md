@@ -69,7 +69,9 @@ pnpm install
 pnpm dev
 ```
 
-This starts the API on <http://localhost:7071/api>, the web app on <https://localhost:5173> and a local mock token issuer on <http://127.0.0.1:7072/mock-issuer> (`scripts/mock-issuer.mjs`). The mock stands in for Entra ID, so you need no tenant access: everyone is signed in as a synthetic test user ([decision 0006](docs/decisions/0006-sign-in-and-testing.md)). The web app proxies `/api` to the API and `/mock-issuer` to the mock issuer. It serves HTTPS with a generated certificate, because MSAL accepts only HTTPS sign-in addresses; accept the browser's certificate warning once. On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json`. That file is ignored by git: never commit secrets. The sample sets `LamaPoll__ApiKey` to the placeholder `[API_KEY]`, so <http://localhost:7071/api/health> answers 200; it answers 500 if the key is missing or empty. The `Auth__*` settings point the API to the mock issuer. The mock keeps its throwaway signing key in the system temp folder (`survey-reporter-mock-issuer`), so the API keeps accepting its tokens after a restart of the mock. If you delete that folder, restart the API too. If your `local.settings.json` is older than the sample, copy the missing settings or delete the file.
+This starts a local mock token issuer instead of Entra ID (`scripts/mock-issuer.mjs`, signs you in as a synthetic test user), the API on <http://localhost:7071/api> and the web app on <https://localhost:5173>. Accept the browser's warning for the generated certificate once. Details: [decision 0006](docs/decisions/0006-sign-in-and-testing.md).
+
+On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json` (ignored by git: never commit secrets). If yours is older than the sample, copy the missing settings or delete the file. <http://localhost:7071/api/health> answers 200 if `LamaPoll__ApiKey` is set (the sample uses the placeholder `[API_KEY]`), otherwise 500.
 
 ### Build and test
 
