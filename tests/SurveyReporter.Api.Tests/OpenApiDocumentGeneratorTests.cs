@@ -88,6 +88,43 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task DescribesBearerSecurityForProtectedFunctions()
+    {
+        var document = OpenApiDocumentGenerator.Generate([typeof(SampleFunctions)], "Test API", "1.2.3", isAnonymous: _ => false);
+
+        await Assert.That(document["paths"]![ItemPath]!["get"]!["security"]!.ToJsonString()).IsEqualTo("""[{"bearer":[]}]""");
+        await Assert.That(document["components"]!["securitySchemes"]!["bearer"]!.ToJsonString())
+            .IsEqualTo("""{"type":"http","scheme":"bearer","bearerFormat":"JWT"}""");
+    }
+
+    [Test]
+    public async Task DescribesNoSecurityForAnonymousFunctions()
+    {
+        var document = OpenApiDocumentGenerator.Generate(
+            [typeof(SampleFunctions)], "Test API", "1.2.3", isAnonymous: name => name == "GetItem");
+
+        await Assert.That(document["paths"]![ItemPath]!["get"]!["security"]).IsNull();
+    }
+
+    [Test]
+    public async Task DescribesNoSecurityWithoutAnAuthenticationRule()
+    {
+        var document = Generate(typeof(SampleFunctions));
+
+        await Assert.That(document["paths"]![ItemPath]!["get"]!["security"]).IsNull();
+        await Assert.That(document["components"]!["securitySchemes"]).IsNull();
+    }
+
+    [Test]
+    public async Task TheApiDocumentRequiresATokenExceptForHealth()
+    {
+        var paths = ApiDocument.Generate()["paths"]!;
+
+        await Assert.That(paths["/access"]!["get"]!["security"]).IsNotNull();
+        await Assert.That(paths["/health"]!["get"]!["security"]).IsNull();
+    }
+
+    [Test]
     public async Task IgnoresNonHttpFunctions()
     {
         var paths = Paths(Generate(typeof(SampleFunctions), typeof(NonHttpFunctions)));
