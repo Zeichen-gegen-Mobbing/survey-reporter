@@ -1,4 +1,4 @@
-# Infrastructure as Code (OpenTofu) and the minimal Hello World deploy, see infra/README.md.
+# Infrastructure as Code (OpenTofu) and the minimal Hello World deploy.
 # Pull requests: fmt, validate, lint and test of infra/ and infra/bootstrap/, and a plan of infra/
 # posted to the pull request. The bootstrap is never planned or applied by CI.
 # main: on every push, apply in the "production" environment, which only the main branch may
@@ -176,7 +176,7 @@ jobs:
     runs-on: ubuntu-latest
     # The OIDC subject is "repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:production"
     # (immutable format). The environment must be restricted
-    # to the main branch (deployment branch rule), see infra/README.md.
+    # to the main branch (deployment branch rule), see infra/bootstrap/github.tf.
     environment: production
     permissions:
       contents: read
