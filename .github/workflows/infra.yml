@@ -344,13 +344,19 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      # NFR-32: scan the bundle that is deployed, with the same canary as in ci.yml.
       - name: Build the frontend
         working-directory: src/web
         env:
           VITE_API_BASE_URL: ${{ steps.infra.outputs.function_app_url }}/api
+          LamaPoll__ApiKey: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+          LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+          VITE_LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+          NFR32_CANARY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
+          pnpm run check:secrets
 
       # The deployment token is fetched with the apply identity for this run only,
       # never stored as a GitHub secret.
