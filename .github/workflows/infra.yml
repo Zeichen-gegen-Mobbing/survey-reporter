@@ -403,3 +403,27 @@ jobs:
           done
           echo "::error::The API did not answer."
           exit 1
+
+      # Smoke test: the Static Web App serves this run's bundle, which calls the Function App.
+      - name: Check the frontend
+        working-directory: .
+        env:
+          FUNCTION_APP_URL: ${{ steps.infra.outputs.function_app_url }}
+          STATIC_WEB_APP_URL: ${{ steps.infra.outputs.static_web_app_url }}
+        run: |
+          bundle=$(grep -rlF "${FUNCTION_APP_URL}/api" src/web/dist/assets | head -n 1)
+          if [ -z "${bundle}" ]; then
+            echo "::error::No bundle in src/web/dist/assets contains ${FUNCTION_APP_URL}/api."
+            exit 1
+          fi
+          bundle_path="${bundle#src/web/dist}"
+          for attempt in $(seq 1 10); do
+            if curl --silent --show-error --fail --max-time 60 --output /dev/null "${STATIC_WEB_APP_URL}/" &&
+              curl --silent --show-error --fail --max-time 60 "${STATIC_WEB_APP_URL}${bundle_path}" | grep -qF "${FUNCTION_APP_URL}/api"; then
+              echo "The frontend serves ${bundle_path}, which calls ${FUNCTION_APP_URL}/api."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The frontend doesn't serve ${bundle_path} with ${FUNCTION_APP_URL}/api."
+          exit 1
