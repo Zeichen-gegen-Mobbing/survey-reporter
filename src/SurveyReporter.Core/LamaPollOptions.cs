@@ -3,8 +3,11 @@ using System.ComponentModel.DataAnnotations;
 namespace SurveyReporter.Core;
 
 /// <summary>
-/// LamaPoll settings (section <c>LamaPoll</c>). Never return, log or derive anything from the API key (NFR-31, NFR-32).
+/// LamaPoll settings (section <c>LamaPoll</c>).
 /// </summary>
+/// <remarks>
+/// Never return or log the API key!
+/// </remarks>
 public sealed class LamaPollOptions
 {
     public const string SectionName = "LamaPoll";
