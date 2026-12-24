@@ -47,5 +47,5 @@ Deployments can only be tested on `main`, because `production` is the only envir
 - The bootstrap needs a staging resource group, a `tfstate-stg` container, a staging identity and GitHub environment, and must be extended, not re-run: the state resource group name has no environment in it.
 
 ### Risks
-- Pull request code gets the staging identity without approval (forks get no OIDC token). Mitigation: roles only on the staging resource group and `tfstate-stg`, a federated credential only for `environment:<staging>`, and no real data in staging.
+- Pull request code gets the staging identity without approval (forks get no OIDC token). Mitigation: Contributor and Role Based Access Control Administrator only on the staging resource group (plus `tfstate-stg`), the production ABAC condition also excludes the staging identity, a federated credential only for `environment:<staging>`, and no real data in staging.
 - The dflook actions are third-party. Mitigation: SHA-pinned and on the repository's action allowlist.
