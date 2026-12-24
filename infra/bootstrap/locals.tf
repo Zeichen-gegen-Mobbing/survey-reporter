@@ -23,6 +23,9 @@ locals {
     managed-by  = "opentofu-bootstrap"
   }
 
+  # Environment name of all pull request environments (decision 0005).
+  staging_environment = "stg"
+
   # Must match the environment of the Apply job in ../../.github/workflows/infra.yml.
   github_environment = "production"
 

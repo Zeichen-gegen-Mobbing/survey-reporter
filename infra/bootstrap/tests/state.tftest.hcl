@@ -131,6 +131,21 @@ run "state_storage_names_and_regions" {
   }
 
   assert {
+    condition     = azurerm_resource_group.staging.name == "rg-survrep-stg-gwc" && azurerm_resource_group.staging.tags["environment"] == "stg"
+    error_message = "The staging resource group must be named like in the main configuration with environment stg."
+  }
+
+  assert {
+    condition     = azurerm_storage_container.staging_state.name == "tfstate-stg" && azurerm_storage_container.staging_state.container_access_type == "private"
+    error_message = "Staging must keep its state in its own private container, separate from the production and bootstrap state."
+  }
+
+  assert {
+    condition     = azurerm_resource_group.staging.location == "germanywestcentral"
+    error_message = "The staging resource group must be in the configured EU region (NFR-23)."
+  }
+
+  assert {
     condition     = azurerm_resource_group.workload.location == "germanywestcentral" && azurerm_resource_group.state.location == "germanywestcentral" && azurerm_storage_account.this.location == "germanywestcentral"
     error_message = "Resource groups and state storage must be in the configured EU region (NFR-23)."
   }

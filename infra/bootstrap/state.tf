@@ -12,6 +12,13 @@ resource "azurerm_resource_group" "workload" {
   }
 }
 
+# Shared by all pull request environments (decision 0005).
+resource "azurerm_resource_group" "staging" {
+  name     = "rg-${var.workload}-${local.staging_environment}-${local.region}"
+  location = var.location
+  tags     = merge(local.tags, { environment = local.staging_environment })
+}
+
 resource "azurerm_resource_group" "state" {
   name     = "rg-${var.workload}-tfstate-${local.region}"
   location = var.location
@@ -57,9 +64,20 @@ resource "azurerm_storage_account" "this" {
   }
 }
 
-# State of the main configuration. The CI identities can access it (access.tf).
+# Production state of the main configuration. The plan and apply identities can access it (access.tf).
 resource "azurerm_storage_container" "state" {
   name                  = "tfstate"
+  storage_account_id    = azurerm_storage_account.this.id
+  container_access_type = "private"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# State of the pull request environments. Only the staging identity can access it (access.tf).
+resource "azurerm_storage_container" "staging_state" {
+  name                  = "tfstate-stg"
   storage_account_id    = azurerm_storage_account.this.id
   container_access_type = "private"
 
