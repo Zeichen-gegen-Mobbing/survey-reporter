@@ -2,9 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 const isCI = !!process.env.CI;
 
-// End-to-end tests run against the e2e build (vite build --mode e2e, served by vite preview),
-// the local API and the local mock token issuer instead of Entra ID (NFR-41, decision 0006).
-// The preview server uses a generated certificate, so HTTPS errors are ignored, only in these tests.
+// End-to-end tests run against the same local setup as pnpm dev: the Vite dev server, the local API and the
+// local mock token issuer instead of Entra ID (NFR-41, decision 0006). The dev server uses a generated
+// certificate, so HTTPS errors are ignored, only in these tests.
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: isCI,
@@ -13,7 +13,7 @@ export default defineConfig({
   failOnFlakyTests: isCI,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'https://localhost:4173',
+    baseURL: 'https://localhost:5173',
     ignoreHTTPSErrors: true,
     trace: 'on-first-retry',
   },
@@ -37,8 +37,8 @@ export default defineConfig({
       timeout: 180_000,
     },
     {
-      command: 'pnpm run preview',
-      url: 'https://localhost:4173',
+      command: 'pnpm run dev',
+      url: 'https://localhost:5173',
       ignoreHTTPSErrors: true,
       reuseExistingServer: !isCI,
     },

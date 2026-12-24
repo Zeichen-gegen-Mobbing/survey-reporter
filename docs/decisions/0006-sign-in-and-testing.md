@@ -58,7 +58,7 @@ Unit tests need no issuer at all. Only the tests that run the real Functions hos
 `scripts/mock-issuer.mjs` is a small OpenID Connect issuer for local runs and tests only (Node.js, no dependencies, never deployed):
 
 - Listens on `127.0.0.1:7072`. Generates a throwaway RSA key on the first start and keeps it in the system temp folder (`survey-reporter-mock-issuer`, outside the repository; delete it for a new key and restart the API), so a running API keeps trusting the mock after a restart (JwtBearer refreshes keys at most every 5 minutes).
-- Serves metadata, keys, an authorize endpoint (signs in without a password, PKCE checked), a token endpoint (authorization code and refresh token) and a logout endpoint. Redirects only to the redirect URIs of the local dev and preview servers (`https://localhost:5173/`, `https://localhost:4173/`), from a fixed allowlist.
+- Serves metadata, keys, an authorize endpoint (signs in without a password, PKCE checked), a token endpoint (authorization code and refresh token) and a logout endpoint. Redirects only to the redirect URI of the local dev server (`https://localhost:5173/`), from a fixed allowlist.
 - Synthetic personas: `social-visionary` (role), `no-role`, `unassigned` (refuses the token like AADSTS50105). Tests choose them with a `persona` query parameter.
 - `/test-token` returns a token directly for API tests, with optional `client_id`, `audience` and `scope` to test rejections.
 
@@ -69,7 +69,7 @@ How each test level works:
 | .NET unit tests | No mock issuer and no network: each test creates an RSA key and signs tokens in memory, and the key and issuer are handed to JwtBearer as a fixed configuration. They cover missing, malformed, expired, foreign and unsigned tokens, wrong audience, issuer, role, scope and client, and incomplete settings. |
 | API tests (Bruno) | Get tokens from `/test-token` in a pre-request script and call the real Functions host, whose `local.settings.json` points `Auth__*` to the mock. CI starts the mock next to the API. |
 | Frontend unit tests (Vitest) | No mock issuer and no network: a fake `Auth` and a fake MSAL client. |
-| End-to-end (Playwright) | The real MSAL library signs in through the mock in Chromium, Firefox, WebKit and Edge. MSAL accepts only HTTPS authorities, so the Vite dev and preview servers serve HTTPS with a generated certificate (`@vitejs/plugin-basic-ssl`) and proxy `/mock-issuer` to the mock (same origin). Playwright ignores the certificate error. The e2e build (`vite build --mode e2e`) reads `.env.e2e`. |
+| End-to-end (Playwright) | The real MSAL library signs in through the mock in Chromium, Firefox, WebKit and Edge. MSAL accepts only HTTPS authorities, so the Vite dev server serves HTTPS with a generated certificate (`@vitejs/plugin-basic-ssl`) and proxies `/mock-issuer` to the mock (same origin). The tests run against the same dev server and `.env.development` as local development, so there is only one local path; the production bundle is built in CI but not driven by e2e tests. Playwright ignores the certificate error. |
 | Local development | `pnpm dev` starts the mock with the API and the web app; `.env.development` points MSAL to it. The browser shows a certificate warning once for `https://localhost:5173`. |
 
 The mock's issuer is `https://localhost/mock-issuer` (no port) so that the API and both servers agree on it; MSAL trusts it through `VITE_AUTH_KNOWN_AUTHORITIES=localhost:<port>,localhost`, which only the local `.env` files set.

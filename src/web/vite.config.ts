@@ -12,7 +12,7 @@ const proxy = {
 };
 
 export default defineConfig({
-  // Local dev and preview servers use HTTPS with a generated, untrusted certificate.
+  // The local dev server (and vite preview) use HTTPS with a generated, untrusted certificate.
   // Production is served by the Static Web App; this plugin doesn't change the build output.
   plugins: [react(), basicSsl()],
   server: { port: 5173, strictPort: true, proxy },

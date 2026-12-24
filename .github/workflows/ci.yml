@@ -146,8 +146,6 @@ jobs:
       - name: Install Playwright browsers
         if: matrix.browsers != ''
         run: pnpm exec playwright install --with-deps ${{ matrix.browsers }}
-      - name: Build (e2e mode, signs in against the mock issuer)
-        run: pnpm exec vite build --mode e2e
       - name: End-to-end tests
         run: pnpm exec playwright test ${{ matrix.projects }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

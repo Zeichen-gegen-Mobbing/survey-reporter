@@ -118,9 +118,9 @@ function tokenResponse(grant) {
   };
 }
 
-// Only the local frontend may receive codes and logout redirects: the Vite dev server (pnpm dev) and
-// the preview server of the end-to-end tests. MSAL uses the origin followed by "/".
-const allowedRedirectUris = ['https://localhost:5173/', 'https://localhost:4173/'];
+// Only the local frontend may receive codes and logout redirects: the Vite dev server (pnpm dev and the
+// end-to-end tests). MSAL uses the origin followed by "/".
+const allowedRedirectUris = ['https://localhost:5173/'];
 
 /** The allowed redirect URI equal to the value, or undefined. Redirects use the allowlist entry, never the value. */
 function allowedRedirect(value) {
