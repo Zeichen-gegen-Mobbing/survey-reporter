@@ -15,7 +15,10 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     /// All responses of the configured survey, finished or not, as column name to value. An unanswered column is an
     /// empty string.
     /// </summary>
-    /// <param name="columns">The only columns requested from LamaPoll, so no other answers are transferred.</param>
+    /// <param name="columns">
+    /// Only these columns are requested. LamaPoll documents this filter ("variables"); if an answer has other columns
+    /// anyway, it is rejected.
+    /// </param>
     /// <param name="cancellationToken">Cancels the requests.</param>
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, string>>> GetResponsesAsync(
@@ -93,6 +96,13 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         if (missing.Count > 0)
         {
             throw new LamaPollException(LamaPollError.UnexpectedData, $"LamaPoll's results have no column {string.Join(", ", missing)}.");
+        }
+
+        // Column names can be survey content, so the message doesn't name them. LamaPoll's lines can end with a
+        // delimiter, which gives a column without a name.
+        if (header.Exists(name => name.Length > 0 && !columns.Contains(name)))
+        {
+            throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have columns that weren't requested.");
         }
 
         var positions = columns.Select(column => (Column: column, Index: header.IndexOf(column))).ToList();

@@ -122,6 +122,18 @@ public class LamaPollClientTests
     }
 
     [Test]
+    public async Task RejectsColumnsThatWereNotRequested()
+    {
+        // LamaPoll ignored the column filter: the answers must not be used and not appear in logs (NFR-22).
+        using var lamaPoll = new FakeLamaPoll(Polls, Csv("vFINISHED;SYNTHETIC-COLUMN;\n1;SYNTHETIC-ANSWER;\n"));
+
+        var exception = await ExceptionOf(lamaPoll, "vFINISHED");
+
+        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData);
+        await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC");
+    }
+
+    [Test]
     [Arguments("""SYNTHETIC-ANSWER""")]
     [Arguments("""{"success":true}""")]
     [Arguments("""{"data":""}""")]
