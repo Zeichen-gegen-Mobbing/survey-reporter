@@ -44,4 +44,5 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 The maintainer asked for these in reviews:
 
 - Least privilege for every identity and permission. No CODEOWNERS file.
+- Keep decision records short, about one screen: context, options or proposal, open questions. Add details only if the maintainer asks for them.
 - OpenTofu: name a resource `this` unless there are several of the same type. Put locals that several files use into `locals.tf`. Write resource names inline instead of in locals. The production environment is abbreviated `prd`.
