@@ -28,6 +28,7 @@ All options need a separate staging identity whose only federated credential is 
 
 Proposal (not decided): **option B**.
 - Every deployment waits for a maintainer's approval (required reviewers on `staging`).
+- Staging jobs use only the `pull_request` trigger, never `pull_request_target` or `workflow_run`, and the approver checks the run's head SHA.
 - Staging gets no production LamaPoll key: either no key, or a separate key limited to synthetic surveys, if LamaPoll offers one (open question 2).
 - The production API accepts only tokens issued to the production frontend (recommended for #2). Otherwise a staging frontend could obtain a production token from a maintainer who signs in there.
 - Option C on a staging Static Web App later, if parallel frontend reviews are needed.
