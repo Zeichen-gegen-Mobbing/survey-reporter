@@ -30,7 +30,7 @@ Everything below is proposed by the implementer; none of it is decided yet.
 | Secure by default | Only functions marked with `[AllowAnonymous]` (now only `Health`) run without a token; a new function is protected without extra code. A unit test fixes that list. |
 | Configuration | `AuthOptions` (section `Auth`) via `IOptions`: app settings `Auth__Authority` and `Auth__Audience` (public values) set by OpenTofu. They are validated on startup: the host doesn't start if one is missing, and the error names only the missing settings. `Auth__MetadataAddress` exists only for the local mock issuer; an OpenTofu test makes sure Azure never sets it. |
 | Health | Anonymous `GET /api/health` (maintainer's decision) runs the health checks that each service registers: `AddLamaPoll` checks that `LamaPollOptions` are valid (API key set and no unresolved Key Vault reference, base URL and survey name set), `AddApiAuthentication` that the issuer's metadata with signing keys can be read (cached). Missing auth settings stop the host from starting. 200 if healthy, otherwise 500, no body; the deploy smoke test uses it. |
-| Access check | No separate endpoint (maintainer's decision in #3). After sign-in the frontend loads `GET /api/classes`, whose 401 or 403 tells that the user has no access. |
+| Access check | No separate endpoint (maintainer's decision in #3). After sign-in the frontend loads `GET /api/classes`. A 403 means that the user has no access; a 401 shows the message for a failed sign-in. |
 
 Why JwtBearer instead of Microsoft.Identity.Web:
 

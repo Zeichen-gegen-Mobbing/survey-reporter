@@ -7,8 +7,8 @@
 // - Covers only the endpoints and parameters the app uses. Their format follows LamaPoll's documentation
 //   (https://app.lamapoll.de/api/v2/index.html). The columns vFINISHED and vATTR1 to vATTR3 with their meaning
 //   come from the maintainer's evaluation script.
-// - Like the real API, it always returns the full export with all answers: LamaPoll documents the parameter
-//   "variables", but it has no effect (checked by the maintainer on 2026-12-24).
+// - Like the real API, it ignores the documented parameter "variables" (checked by the maintainer on 2026-12-24).
+//   It returns a small synthetic selection of columns; the real export has many more.
 // - All schools, classes and responses are synthetic. Never add real survey data.
 import { createServer } from 'node:http';
 
@@ -23,7 +23,10 @@ const classes = [
   { school: 'schule-b', grade: '9', class: 'c', finished: 0, unfinished: 3 },
 ];
 
-/** Synthetic free text with everything that CSV has to quote. */
+/**
+ * Synthetic free text with everything that CSV has to quote. The line break is a deliberate harder case: LamaPoll
+ * documents that it joins the lines by default (useMultiline=false).
+ */
 const freeText = 'Synthetischer Freitext; mit "Anführungszeichen"\nund Zeilenumbruch';
 
 const responses = classes
@@ -39,7 +42,7 @@ const responses = classes
     vATTR3: name,
     vATTR4: '',
     vDATE: '2026-01-01',
-    // Answer codes; -1 and -2 stand for not answered and not seen.
+    // Answer codes. LamaPoll documents -1 and -2 as usual codes for "not answered" and "not seen"; not verified.
     V1: String((index % 3) + 1),
     V14: isFinished ? String((index % 4) + 1) : '-2',
     V15: isFinished ? String((index % 3) + 1) : '-2',
@@ -47,7 +50,7 @@ const responses = classes
     V57: index % 4 === 0 ? freeText : '',
   }));
 
-/** The full export, all values quoted. */
+/** All columns of all responses, all values quoted. */
 function csv(delimiter) {
   const line = (values) => `${values.map((value) => `"${value.replaceAll('"', '""')}"`).join(delimiter)}\n`;
   return [Object.keys(responses[0]), ...responses.map(Object.values)].map(line).join('');

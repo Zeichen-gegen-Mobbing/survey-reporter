@@ -50,7 +50,7 @@ public class ClassesFunctionTests
     [Test]
     public async Task NeverLogsOrReturnsAnswersOrTheKey()
     {
-        // Like LamaPoll's full export: answer codes and free text with quotes, delimiters and line breaks.
+        // Synthetic answer codes and free text with everything CSV has to quote.
         const string answers = "SYNTHETIC-CODE;\"SYNTHETIC-TEXT; \"\"quoted\"\"\nSYNTHETIC-LINE;1\"";
         var successful = await Invoke(Survey, Results($"vID;vFINISHED;vATTR1;vATTR2;vATTR3;V1;V57\n1;1;schule-a;7;a;{answers}\n"));
         var missingColumn = await Invoke(Survey, Results($"vID;vFINISHED;vATTR1;vATTR2;V1;V57\n1;1;schule-a;7;{answers}\n"));

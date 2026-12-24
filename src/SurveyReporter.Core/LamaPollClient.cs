@@ -13,12 +13,12 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 
     /// <summary>
     /// The given columns of all responses of the configured survey, finished or not, as column name to value. An
-    /// unanswered column is an empty string.
+    /// empty value is an empty string.
     /// </summary>
     /// <remarks>
-    /// LamaPoll always returns the full export with all answers and free text: its documented parameter
-    /// <c>variables</c> has no effect (checked by the maintainer on 2026-12-24). All other columns are dropped while
-    /// the export is parsed.
+    /// LamaPoll returned all columns, with all answers and free text, even with the documented parameter
+    /// <c>variables</c> set (checked by the maintainer on 2026-12-24). All other columns are dropped while the export
+    /// is parsed.
     /// </remarks>
     /// <param name="columns">The columns the caller needs. All of them must exist.</param>
     /// <param name="cancellationToken">Cancels the requests.</param>

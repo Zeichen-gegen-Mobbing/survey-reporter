@@ -6,7 +6,8 @@ namespace SurveyReporter.Core;
 internal static class Csv
 {
     /// <summary>
-    /// The lines with their values, without blank lines. Read one by one, so that no more than one line is kept.
+    /// The lines with their values, without blank lines. Only one parsed line is held at a time; the whole export is
+    /// still in memory as <paramref name="csv"/>.
     /// </summary>
     /// <exception cref="LamaPollException">
     /// The quotes are malformed. Guessing where a value ends could move values to other columns or lines.
