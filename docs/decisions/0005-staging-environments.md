@@ -14,17 +14,17 @@ Each pull request automatically creates its own environment in one staging resou
 
 ## Alternatives Considered
 
-### Standing `stg` environment shared by all pull requests
+### Alternative 1: Standing `stg` environment shared by all pull requests
 - **Pros**: fixed resources, nothing to destroy
 - **Cons**: one pull request at a time; leftovers between pull requests
 - **Why not**: no parallel testing
 
-### Static Web App preview environments
+### Alternative 2: Static Web App preview environments
 - **Pros**: no extra resources
 - **Cons**: frontend only; Flex Consumption has no deployment slots ([docs](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan#considerations))
 - **Why not**: the API can't be tested per pull request
 
-### LamaPoll stub in the app
+### Alternative 3: LamaPoll stub in the app
 - **Pros**: no extra Function App
 - **Cons**: code changes in the hosting wiring (never in the business logic, NFR-11); the real HTTP client isn't tested
 - **Why not**: the fake API needs no code changes
