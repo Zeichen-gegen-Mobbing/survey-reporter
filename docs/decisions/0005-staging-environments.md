@@ -15,7 +15,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 - **LamaPoll** is replaced by a stub in staging, because LamaPoll offers no synthetic data. The stub replaces only the LamaPoll client in the hosting or test wiring, never the business logic (NFR-11). Staging never gets the production key.
 - **No redeploy** of `main` to staging.
 
-Dropped: a standing `stg` environment shared by all pull requests (one at a time, leftovers between pull requests) and Static Web App preview environments (frontend only, because Flex Consumption has no deployment slots).
+Alternatives (not proposed): a standing `stg` environment shared by all pull requests (one at a time, leftovers between pull requests) and Static Web App preview environments (frontend only, because Flex Consumption has no deployment slots).
 
 ## What `infra/` needs to run several times side by side
 
