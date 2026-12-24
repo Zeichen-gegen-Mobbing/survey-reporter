@@ -15,10 +15,10 @@ public sealed class AuthOptions
     public const string SectionName = "Auth";
 
     [Required]
-    public string? Authority { get; set; }
+    public string Authority { get; set; } = string.Empty;
 
-    public string? MetadataAddress { get; set; }
+    public string MetadataAddress { get; set; } = string.Empty;
 
     [Required]
-    public string? Audience { get; set; }
+    public string Audience { get; set; } = string.Empty;
 }
