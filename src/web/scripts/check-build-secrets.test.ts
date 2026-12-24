@@ -17,11 +17,6 @@ describe('findSecretReferences', () => {
     '@Microsoft.KeyVault(SecretUri=https://[VAULT].vault.azure.net/secrets/x)',
     'https://[VAULT].vault.azure.net/',
     'DefaultEndpointsProtocol=https;AccountKey=[KEY]',
-    'client_secret=[SECRET]',
-    'clientSecret:"[CLIENT_SECRET]"',
-    'client-secret: [CLIENT_SECRET]',
-    // Escaped JSON, e.g. a JSON string inlined into the bundle.
-    '{\\"clientSecret\\":\\"abcdefghij1234\\"}',
     '-----BEGIN PRIVATE KEY-----',
   ])('finds a secret reference in %s', (content) => {
     expect(findSecretReferences(content)).not.toEqual([]);
@@ -35,7 +30,7 @@ describe('findSecretReferences', () => {
     ]);
   });
 
-  // MSAL ships the OAuth parameter names of confidential clients; they are names, not secrets.
+  // MSAL ships the OAuth parameter names of confidential clients. There is no client secret check.
   it.each([
     'at=`client_secret`,ot=`client_assertion`',
     'ef={clientSecret:``,clientAssertion:void 0}',
@@ -145,10 +140,10 @@ describe('check-build-secrets command', () => {
   it('names the file and the finding, but never prints the matched value (NFR-31/32)', () => {
     const value = 'SYNTHETIC-SECRET-VALUE-123';
 
-    const result = run({}, `x={clientSecret:"${value}"}`);
+    const result = run({}, `x="AccountKey=${value}"`);
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('index.html: Client secret');
+    expect(result.stderr).toContain('index.html: Storage account key');
     expect(result.stderr + result.stdout).not.toContain(value);
   });
 
