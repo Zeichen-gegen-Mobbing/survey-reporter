@@ -1,4 +1,4 @@
-# Bootstrap: the plan and apply identities for GitHub Actions (OIDC).
+# Bootstrap: the plan, apply and staging identities for GitHub Actions (OIDC).
 # Azure and GitHub providers are mocked, so the tests need no access.
 # All IDs are synthetic placeholders, never real tenant or subscription IDs.
 
@@ -107,6 +107,22 @@ override_resource {
   }
 }
 
+override_resource {
+  target = azuread_application.staging
+  values = {
+    id        = "/applications/99999999-9999-9999-9999-999999999999"
+    object_id = "99999999-9999-9999-9999-999999999999"
+    client_id = "99999999-9999-9999-9999-999999999998"
+  }
+}
+
+override_resource {
+  target = azuread_service_principal.staging
+  values = {
+    object_id = "88888888-8888-8888-8888-888888888888"
+  }
+}
+
 run "identities" {
   command = plan
 
@@ -121,25 +137,30 @@ run "identities" {
   }
 
   assert {
+    condition     = azuread_application_federated_identity_credential.staging.subject == "repo:Zeichen-gegen-Mobbing@111111111/survey-reporter@222222222:environment:staging"
+    error_message = "The staging identity must only trust jobs in the staging environment, with GitHub's immutable subject (owner and repository IDs)."
+  }
+
+  assert {
     condition = alltrue([
-      for c in [azuread_application_federated_identity_credential.apply, azuread_application_federated_identity_credential.plan] :
+      for c in [azuread_application_federated_identity_credential.apply, azuread_application_federated_identity_credential.plan, azuread_application_federated_identity_credential.staging] :
       c.issuer == "https://token.actions.githubusercontent.com" && c.audiences == tolist(["api://AzureADTokenExchange"])
     ])
     error_message = "Federated credentials must trust only GitHub Actions tokens for Entra ID."
   }
 
   assert {
-    condition     = azuread_application_federated_identity_credential.apply.application_id == azuread_application.apply.id && azuread_application_federated_identity_credential.plan.application_id == azuread_application.plan.id
+    condition     = azuread_application_federated_identity_credential.apply.application_id == azuread_application.apply.id && azuread_application_federated_identity_credential.plan.application_id == azuread_application.plan.id && azuread_application_federated_identity_credential.staging.application_id == azuread_application.staging.id
     error_message = "Each federated credential must belong to its own identity."
   }
 
   assert {
-    condition     = azuread_application.apply.display_name == "github-survrep-prd-infra-apply" && azuread_application.plan.display_name == "github-survrep-prd-infra-plan"
+    condition     = azuread_application.apply.display_name == "github-survrep-prd-infra-apply" && azuread_application.plan.display_name == "github-survrep-prd-infra-plan" && azuread_application.staging.display_name == "github-survrep-stg-infra-apply"
     error_message = "Identity names must say what they are for."
   }
 
   assert {
-    condition     = azuread_application.apply.sign_in_audience == "AzureADMyOrg" && azuread_application.plan.sign_in_audience == "AzureADMyOrg"
+    condition     = azuread_application.apply.sign_in_audience == "AzureADMyOrg" && azuread_application.plan.sign_in_audience == "AzureADMyOrg" && azuread_application.staging.sign_in_audience == "AzureADMyOrg"
     error_message = "Identities must be single tenant."
   }
 
@@ -151,6 +172,28 @@ run "identities" {
   assert {
     condition     = azuread_app_role_assignment.plan_graph.app_role_id == "9a5d68dd-52b0-4cc2-bd40-abcf44ac3a30" && azuread_app_role_assignment.plan_graph.principal_object_id == azuread_service_principal.plan.object_id && azuread_app_role_assignment.plan_graph.resource_object_id == data.azuread_service_principal.msgraph.object_id
     error_message = "The plan identity must get Microsoft Graph Application.Read.All, so the app registrations refresh in pull request plans."
+  }
+
+  assert {
+    condition     = azuread_app_role_assignment.staging_graph.app_role_id == "18a4783c-866b-4cc7-a460-3d5e5662c884" && azuread_app_role_assignment.staging_graph.principal_object_id == azuread_service_principal.staging.object_id && azuread_app_role_assignment.staging_graph.resource_object_id == data.azuread_service_principal.msgraph.object_id
+    error_message = "The staging identity must get Microsoft Graph Application.ReadWrite.OwnedBy."
+  }
+
+  assert {
+    condition     = length(regexall("resource \"azuread_app_role_assignment\"", join("\n", [for f in fileset(path.module, "*.tf") : file("${path.module}/${f}")]))) == 3
+    error_message = "Each identity must have exactly one Graph permission. Check every new one here."
+  }
+
+  # Application.ReadWrite.OwnedBy allows changing every application the identity owns.
+  assert {
+    condition = alltrue([
+      for o in [
+        azuread_application.apply, azuread_service_principal.apply,
+        azuread_application.plan, azuread_service_principal.plan,
+        azuread_application.staging, azuread_service_principal.staging,
+      ] : o.owners == toset([data.azuread_client_config.current.object_id])
+    ])
+    error_message = "Only the admin may own the CI identities, so no identity can change itself or another one."
   }
 
   assert {

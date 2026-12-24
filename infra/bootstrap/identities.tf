@@ -1,7 +1,9 @@
-# Two identities for GitHub Actions, each with exactly one federated
+# Three identities for GitHub Actions, each with exactly one federated
 # credential (OIDC), so no Azure secret is stored in GitHub:
 # - apply: jobs in the "production" environment (only the main branch, see github.tf)
 # - plan: pull request jobs, read-only
+# - staging: jobs in the "staging" environment, which run unreviewed pull
+#   request code and create the pull request environments (decision 0005)
 
 data "azuread_client_config" "current" {}
 
@@ -69,6 +71,26 @@ resource "azuread_application_federated_identity_credential" "plan" {
   audiences      = [local.entra_token_audience]
 }
 
+resource "azuread_application" "staging" {
+  display_name     = "github-${var.workload}-${local.staging_environment}-infra-apply"
+  sign_in_audience = "AzureADMyOrg"
+  owners           = local.identity_owners
+}
+
+resource "azuread_service_principal" "staging" {
+  client_id = azuread_application.staging.client_id
+  owners    = local.identity_owners
+}
+
+resource "azuread_application_federated_identity_credential" "staging" {
+  application_id = azuread_application.staging.id
+  display_name   = "github-${local.github_staging_environment}"
+  description    = "GitHub Actions jobs in the ${local.github_staging_environment} environment of ${local.github_repository_path}"
+  issuer         = local.github_oidc_issuer
+  subject        = "${local.github_subject_prefix}:environment:${local.github_staging_environment}"
+  audiences      = [local.entra_token_audience]
+}
+
 # The apply identity creates the API and frontend app registrations of the
 # main configuration. Application.ReadWrite.OwnedBy only allows managing
 # applications it owns. For an application permission, this app role
@@ -84,6 +106,14 @@ data "azuread_service_principal" "msgraph" {
 resource "azuread_app_role_assignment" "apply_graph" {
   app_role_id         = data.azuread_service_principal.msgraph.app_role_ids["Application.ReadWrite.OwnedBy"]
   principal_object_id = azuread_service_principal.apply.object_id
+  resource_object_id  = data.azuread_service_principal.msgraph.object_id
+}
+
+# The staging identity creates the app registrations of the pull request
+# environments. It owns neither the production ones nor any CI identity.
+resource "azuread_app_role_assignment" "staging_graph" {
+  app_role_id         = data.azuread_service_principal.msgraph.app_role_ids["Application.ReadWrite.OwnedBy"]
+  principal_object_id = azuread_service_principal.staging.object_id
   resource_object_id  = data.azuread_service_principal.msgraph.object_id
 }
 
