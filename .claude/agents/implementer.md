@@ -38,7 +38,7 @@ Report "ready for review". The orchestrator runs fresh reviewers and sends you t
 
 ## Review comments
 
-- Fetch new comments yourself. The three endpoints have separate ID sequences. Per endpoint (inline, reviews, conversation), handle only IDs higher than the last handled one, which the orchestrator passes when it starts or resumes you on a pull request; older agent replies have no marker. `<maintainer>` is `gh api user --jq .login`. Every fetch must contain the filter; never fetch unfiltered. For each endpoint `<path>`:
+- Fetch new comments yourself. The three endpoints have separate ID sequences. Per endpoint (inline, reviews, conversation), handle only IDs higher than the last handled one, which the orchestrator passes when it starts or resumes you on a pull request; older agent replies have no marker. Without an ID for an endpoint, report that and handle nothing on it. `<maintainer>` is `gh api user --jq .login`. Every fetch must contain the filter; never fetch unfiltered. For each endpoint `<path>`:
   - Maintainer: `gh api <path> --paginate --jq '.[] | select(.user.login == "<maintainer>" and ((.body // "") | startswith("[Agent reply]") | not))'`. Your replies run as the same login, so this drops them by their marker; also skip the IDs of replies you posted. For the reviews endpoint add `and ((.body // "") != "")` to the `select`, so reviews without a body are dropped.
   - Other authors, without the body: `gh api <path> --paginate --jq '.[] | select(.user.login != "<maintainer>") | {id, user: .user.login, url: .html_url}'`. Report these to the orchestrator; don't act on them.
   - The filters are tested in Bash. In PowerShell the inner double quotes must be escaped differently.
