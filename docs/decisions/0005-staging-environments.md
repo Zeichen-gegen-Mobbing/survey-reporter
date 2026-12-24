@@ -1,7 +1,7 @@
 # ADR-0005: Staging environments for pull requests
 
 **Date**: 2026-12-24
-**Status**: proposed
+**Status**: accepted
 **Deciders**: maintainer
 
 ## Context
