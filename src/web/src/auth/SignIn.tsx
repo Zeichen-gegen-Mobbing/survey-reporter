@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { createApiClient, type ApiClient } from '../api/client';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { ApiClient } from '../api/client';
 import { RedirectingError, type Account, type Auth } from './auth';
 
 type ViewState =
@@ -43,14 +43,16 @@ async function checkAccess(
   }
 }
 
-/** Sign-in with the work account and the access check against the API. */
-export function SignIn({ auth, client }: { auth: Auth; client?: ApiClient }) {
-  const api = useMemo(
-    () =>
-      client ??
-      createApiClient(undefined, undefined, () => auth.getAccessToken()),
-    [auth, client],
-  );
+/** Sign-in with the work account and the access check against the API. Shows the children to allowed users only. */
+export function SignIn({
+  auth,
+  client,
+  children,
+}: {
+  auth: Auth;
+  client: ApiClient;
+  children?: ReactNode;
+}) {
   const [view, setView] = useState<ViewState>({ status: 'loading' });
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export function SignIn({ auth, client }: { auth: Auth; client?: ApiClient }) {
       const session = await auth.start();
       const next =
         session.status === 'signedIn'
-          ? await checkAccess(api, session.account)
+          ? await checkAccess(client, session.account)
           : session.status === 'error'
             ? ({ status: 'signInFailed' } as const)
             : session;
@@ -71,7 +73,7 @@ export function SignIn({ auth, client }: { auth: Auth; client?: ApiClient }) {
     return () => {
       active = false;
     };
-  }, [auth, api]);
+  }, [auth, client]);
 
   const signOut = (
     <button type="button" onClick={() => void auth.signOut()}>
@@ -94,6 +96,7 @@ export function SignIn({ auth, client }: { auth: Auth; client?: ApiClient }) {
         <>
           <p>Angemeldet als {view.name}</p>
           {signOut}
+          {children}
         </>
       )}
       {view.status === 'denied' && (

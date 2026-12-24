@@ -27,7 +27,7 @@ const signedIn: SessionState = {
 describe('SignIn', () => {
   it('asks to sign in with the work account', async () => {
     const auth = fakeAuth({ status: 'signedOut' });
-    render(<SignIn auth={auth} />);
+    render(<SignIn auth={auth} client={apiAnswering(204)} />);
 
     expect(
       await screen.findByText('Bitte melde dich mit deinem Arbeitskonto an.'),
@@ -78,7 +78,12 @@ describe('SignIn', () => {
   });
 
   it('explains that the account has no access if sign-in was denied', async () => {
-    render(<SignIn auth={fakeAuth({ status: 'denied' })} />);
+    render(
+      <SignIn
+        auth={fakeAuth({ status: 'denied' })}
+        client={apiAnswering(204)}
+      />,
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
@@ -133,7 +138,12 @@ describe('SignIn', () => {
   });
 
   it('shows an error if sign-in failed', async () => {
-    render(<SignIn auth={fakeAuth({ status: 'error' })} />);
+    render(
+      <SignIn
+        auth={fakeAuth({ status: 'error' })}
+        client={apiAnswering(204)}
+      />,
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.',
