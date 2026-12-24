@@ -31,12 +31,9 @@ public class LamaPollOptionsTests
     [Test]
     public async Task ValidationErrorsNeverContainTheKey()
     {
+        var options = new LamaPollOptions { ApiKey = "@Microsoft.KeyVault(SYNTHETIC)" };
         var results = new List<ValidationResult>();
-        Validator.TryValidateObject(
-            new LamaPollOptions { ApiKey = "@Microsoft.KeyVault(SYNTHETIC)" },
-            new ValidationContext(new object()),
-            results,
-            validateAllProperties: true);
+        Validator.TryValidateObject(options, new ValidationContext(options), results, validateAllProperties: true);
 
         await Assert.That(results).IsNotEmpty();
         await Assert.That(string.Join("\n", results.Select(result => result.ErrorMessage))).DoesNotContain("SYNTHETIC");

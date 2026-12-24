@@ -15,7 +15,7 @@ public static class ApiHealth
 {
     public static IServiceCollection AddApiHealthChecks(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<LamaPollOptions>().Bind(configuration.GetSection(LamaPollOptions.SectionName));
+        services.AddOptions<LamaPollOptions>().Bind(configuration.GetSection(LamaPollOptions.SectionName)).ValidateDataAnnotations();
         services.AddHealthChecks()
             .AddCheck<LamaPollApiKeyHealthCheck>("lamapoll-api-key")
             .AddCheck<TokenValidationHealthCheck>("token-validation");
@@ -26,10 +26,19 @@ public static class ApiHealth
 /// <summary>The LamaPoll API key is set and its Key Vault reference is resolved.</summary>
 internal sealed class LamaPollApiKeyHealthCheck(IOptions<LamaPollOptions> options) : IHealthCheck
 {
-    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
-        Task.FromResult(options.Value.IsApiKeyConfigured
-            ? HealthCheckResult.Healthy()
-            : HealthCheckResult.Unhealthy("The LamaPoll API key is not set or its Key Vault reference is not resolved."));
+    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _ = options.Value;
+            return Task.FromResult(HealthCheckResult.Healthy());
+        }
+        catch (OptionsValidationException exception)
+        {
+            // The validation messages name the problem only, never the key.
+            return Task.FromResult(HealthCheckResult.Unhealthy(string.Join("; ", exception.Failures)));
+        }
+    }
 }
 
 /// <summary>The auth settings are complete and the issuer's metadata with its signing keys can be read.</summary>
