@@ -139,3 +139,4 @@ The times are measured with curl from a local machine, so they include its netwo
 | 2026-12-24 00:51 | 200, 200 | 4.21 s | 0.57 s | 32 min / 104 min |
 | 2026-12-24 09:08 | 200, 200 | 7.92 s | 1.36 s | 493 min / 496 min |
 | 2026-12-24 12:29 | 200, 200 | 1.68 s | 0.18 s | 171 min / 199 min |
+| 2026-12-24 13:30 | 200, 200 | 2.21 s | 1.56 s | 33 min / 59 min |
