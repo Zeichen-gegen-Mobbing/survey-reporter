@@ -127,12 +127,18 @@ function allowedRedirect(value) {
   return allowedRedirectUris.find((uri) => uri === value);
 }
 
-function send(response, status, body, headers = {}) {
-  response.writeHead(status, { 'Cache-Control': 'no-store', ...headers });
-  response.end(body === undefined ? undefined : JSON.stringify(body));
+/**
+ * Every response with a body is JSON. Request values may appear in it (e.g. a requested scope), so browsers
+ * must never treat it as HTML: fixed content type and no content sniffing.
+ */
+function send(response, status, body) {
+  response.writeHead(status, {
+    'Cache-Control': 'no-store',
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  response.end(JSON.stringify(body));
 }
-
-const json = { 'Content-Type': 'application/json' };
 
 async function readForm(request) {
   let body = '';
@@ -171,21 +177,21 @@ function createMockIssuer({ host = '127.0.0.1', port = 7072 } = {}) {
         id_token_signing_alg_values_supported: ['RS256'],
         scopes_supported: ['openid', 'profile', 'offline_access'],
         code_challenge_methods_supported: ['S256'],
-      }, json);
+      });
     }
 
     if (request.method === 'GET' && path === '/keys') {
-      return send(response, 200, jwks, json);
+      return send(response, 200, jwks);
     }
 
     if (request.method === 'GET' && path === '/authorize') {
       const redirectUri = allowedRedirect(url.searchParams.get('redirect_uri'));
       if (!redirectUri) {
-        return send(response, 400, { error: 'invalid_request', error_description: 'redirect_uri is not a local frontend' }, json);
+        return send(response, 400, { error: 'invalid_request', error_description: 'redirect_uri is not a local frontend' });
       }
       const persona = url.searchParams.get('persona') ?? 'social-visionary';
       if (!Object.hasOwn(personas, persona)) {
-        return send(response, 400, { error: 'invalid_request', error_description: 'unknown persona' }, json);
+        return send(response, 400, { error: 'invalid_request', error_description: 'unknown persona' });
       }
       const params = new URLSearchParams({ state: url.searchParams.get('state') ?? '' });
       if (personas[persona] === null) {
@@ -217,28 +223,28 @@ function createMockIssuer({ host = '127.0.0.1', port = 7072 } = {}) {
         const challenge = createHash('sha256').update(verifier).digest('base64url');
         if (!grant || grant.challenge !== challenge || grant.client !== form.get('client_id')
           || grant.redirectUri !== form.get('redirect_uri')) {
-          return send(response, 400, { error: 'invalid_grant' }, json);
+          return send(response, 400, { error: 'invalid_grant' });
         }
-        return send(response, 200, tokenResponse(grant), json);
+        return send(response, 200, tokenResponse(grant));
       }
       if (form.get('grant_type') === 'refresh_token') {
         const grant = refreshTokens.get(form.get('refresh_token') ?? '');
         if (!grant || grant.client !== form.get('client_id')) {
-          return send(response, 400, { error: 'invalid_grant' }, json);
+          return send(response, 400, { error: 'invalid_grant' });
         }
-        return send(response, 200, tokenResponse({ ...grant, nonce: undefined }), json);
+        return send(response, 200, tokenResponse({ ...grant, nonce: undefined }));
       }
-      return send(response, 400, { error: 'unsupported_grant_type' }, json);
+      return send(response, 400, { error: 'unsupported_grant_type' });
     }
 
     if (request.method === 'GET' && path === '/logout') {
       const requested = url.searchParams.get('post_logout_redirect_uri');
       if (requested === null) {
-        return send(response, 200, { signedOut: true }, json);
+        return send(response, 200, { signedOut: true });
       }
       const target = allowedRedirect(requested);
       if (!target) {
-        return send(response, 400, { error: 'invalid_request', error_description: 'post_logout_redirect_uri is not a local frontend' }, json);
+        return send(response, 400, { error: 'invalid_request', error_description: 'post_logout_redirect_uri is not a local frontend' });
       }
       response.writeHead(302, { Location: target, 'Cache-Control': 'no-store' });
       return response.end();
@@ -248,7 +254,7 @@ function createMockIssuer({ host = '127.0.0.1', port = 7072 } = {}) {
     if (request.method === 'GET' && path === '/test-token') {
       const persona = url.searchParams.get('persona') ?? 'social-visionary';
       if (!Object.hasOwn(personas, persona) || !personas[persona]) {
-        return send(response, 400, { error: 'unknown or unassigned persona' }, json);
+        return send(response, 400, { error: 'unknown or unassigned persona' });
       }
       return send(response, 200, {
         access_token: accessToken({
@@ -257,10 +263,10 @@ function createMockIssuer({ host = '127.0.0.1', port = 7072 } = {}) {
           scope: url.searchParams.get('scope') ?? 'access_as_user',
           aud: url.searchParams.get('audience') ?? audience,
         }),
-      }, json);
+      });
     }
 
-    return send(response, 404, { error: 'not_found' }, json);
+    return send(response, 404, { error: 'not_found' });
   });
 }
 
