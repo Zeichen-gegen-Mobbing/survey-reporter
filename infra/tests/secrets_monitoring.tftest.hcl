@@ -104,7 +104,7 @@ run "secrets_and_monitoring" {
   plan_options {
     # Role assignments to the Function App's identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.this, azurerm_key_vault.this]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_key_vault.this, azurerm_key_vault_secret.lamapoll_api_key]
   }
 
   assert {
@@ -136,6 +136,11 @@ run "secrets_and_monitoring" {
   assert {
     condition     = azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__ApiKey"] == "@Microsoft.KeyVault(VaultName=kv-survrep-prd-gwc-a1b2;SecretName=lamapoll-api-key)"
     error_message = "The API key must be a Key Vault reference to the latest secret version, never a value (NFR-31)."
+  }
+
+  assert {
+    condition     = length(azurerm_key_vault_secret.lamapoll_api_key) == 0
+    error_message = "In production the API key must be set by hand, never by OpenTofu (NFR-31)."
   }
 
   assert {

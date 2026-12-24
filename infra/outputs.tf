@@ -32,7 +32,7 @@ output "key_vault_name" {
 }
 
 output "lamapoll_api_key_secret_name" {
-  description = "Name of the Key Vault secret for the LamaPoll API key. Its value is set by hand."
+  description = "Name of the Key Vault secret for the LamaPoll API key. In production, its value is set by hand."
   value       = local.lamapoll_api_key_secret_name
 }
 

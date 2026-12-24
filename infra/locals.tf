@@ -33,6 +33,6 @@ locals {
     managed-by  = "opentofu"
   }
 
-  # Key Vault secret with the LamaPoll API key. Its value is set by hand.
+  # Key Vault secret with the LamaPoll API key. In production, its value is set by hand.
   lamapoll_api_key_secret_name = "lamapoll-api-key"
 }

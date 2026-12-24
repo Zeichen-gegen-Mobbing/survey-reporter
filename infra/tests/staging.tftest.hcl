@@ -125,3 +125,21 @@ run "key_vault_can_be_destroyed" {
     replace = [azurerm_key_vault.this]
   }
 }
+
+run "random_secret_replaces_the_lamapoll_key" {
+  command = plan
+
+  plan_options {
+    target = [azurerm_key_vault_secret.lamapoll_api_key]
+  }
+
+  assert {
+    condition     = one(azurerm_key_vault_secret.lamapoll_api_key[*].name) == local.lamapoll_api_key_secret_name
+    error_message = "Staging must create the secret the Function App reads as LamaPoll API key."
+  }
+
+  assert {
+    condition     = one(azurerm_key_vault_secret.lamapoll_api_key[*].value_wo_version) == 1
+    error_message = "The secret must be write-only, so its value never gets into the state (NFR-31)."
+  }
+}
