@@ -61,7 +61,7 @@ describe('createMsalAuth', () => {
 
     expect(await auth.start()).toEqual({
       status: 'signedIn',
-      account: { name: '[NAME]' },
+      account: { name: '[NAME]', username: 'user@example.invalid' },
     });
     expect(client.setActiveAccount).toHaveBeenCalledWith(account);
   });
@@ -74,7 +74,7 @@ describe('createMsalAuth', () => {
 
     expect(await auth.start()).toEqual({
       status: 'signedIn',
-      account: { name: '[NAME]' },
+      account: { name: '[NAME]', username: 'user@example.invalid' },
     });
   });
 
@@ -88,7 +88,10 @@ describe('createMsalAuth', () => {
 
     expect(await auth.start()).toEqual({
       status: 'signedIn',
-      account: { name: 'user@example.invalid' },
+      account: {
+        name: 'user@example.invalid',
+        username: 'user@example.invalid',
+      },
     });
   });
 

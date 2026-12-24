@@ -8,7 +8,7 @@ async function signInAs(page: Page, persona: string) {
   );
   await page.goto('/');
   await expect(
-    page.getByText('Bitte melden Sie sich mit Ihrem Arbeitskonto an.'),
+    page.getByText('Bitte melde dich mit deinem Arbeitskonto an.'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Anmelden' }).click();
 }
@@ -30,7 +30,7 @@ test('a user without the role sees that the account has no access', async ({
   await signInAs(page, 'no-role');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Ihr Konto ist nicht für die Umfrageauswertung freigeschaltet.',
+    'Dein Konto no-role@example.invalid ist nicht für die Umfrageauswertung freigeschaltet.',
   );
 });
 
@@ -40,6 +40,6 @@ test('a user who is not assigned sees that the account has no access', async ({
   await signInAs(page, 'unassigned');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Ihr Konto ist nicht für die Umfrageauswertung freigeschaltet.',
+    'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet.',
   );
 });

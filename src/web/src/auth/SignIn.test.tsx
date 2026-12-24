@@ -21,7 +21,7 @@ function apiAnswering(status: number) {
 
 const signedIn: SessionState = {
   status: 'signedIn',
-  account: { name: '[NAME]' },
+  account: { name: '[NAME]', username: 'user@example.invalid' },
 };
 
 describe('SignIn', () => {
@@ -30,9 +30,7 @@ describe('SignIn', () => {
     render(<SignIn auth={auth} />);
 
     expect(
-      await screen.findByText(
-        'Bitte melden Sie sich mit Ihrem Arbeitskonto an.',
-      ),
+      await screen.findByText('Bitte melde dich mit deinem Arbeitskonto an.'),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Anmelden' }));
     expect(auth.signIn).toHaveBeenCalled();
@@ -74,7 +72,7 @@ describe('SignIn', () => {
     render(<SignIn auth={fakeAuth(signedIn)} client={apiAnswering(403)} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Ihr Konto ist nicht für die Umfrageauswertung freigeschaltet.',
+      'Dein Konto user@example.invalid ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
     );
     expect(screen.getByRole('button', { name: 'Abmelden' })).toBeVisible();
   });
@@ -83,7 +81,7 @@ describe('SignIn', () => {
     render(<SignIn auth={fakeAuth({ status: 'denied' })} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Ihr Konto ist nicht für die Umfrageauswertung freigeschaltet.',
+      'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
     );
   });
 
@@ -129,6 +127,14 @@ describe('SignIn', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.getByText('Wird geladen …')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('speaks to the user informally (Du)', async () => {
+    render(<SignIn auth={fakeAuth({ status: 'error' })} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Versuche es später noch einmal.',
+    );
   });
 
   it('shows an error if sign-in failed', async () => {
