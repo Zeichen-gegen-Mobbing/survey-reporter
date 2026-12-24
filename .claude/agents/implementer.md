@@ -31,7 +31,7 @@ Report "ready for review". The orchestrator runs fresh reviewers and sends you t
 
 ## Push and pull request
 
-- Push only your assigned branch: `git push -u origin HEAD:refs/heads/<branch>`.
+- Push only the branch name the orchestrator assigned (`<type>/<issue>-<slug>`): `git push -u origin HEAD:refs/heads/<branch>`. Never push `main`, never use `--force` or a `+` refspec, and never write refs or repository contents through `gh api`.
 - On `Permission denied (publickey)` the SSH key is locked: report it to the orchestrator, which asks the maintainer to unlock it, then retry the same command. Never switch to HTTPS or use `gh` to get around a failed fetch or push.
 - Write the body in your scratchpad from `.github/pull_request_template.md` and run `gh pr create --body-file <file>`. Use `Closes #<no>` only if the pull request solves the whole issue, otherwise `Refs #<no>` and what's left. List the affected NFR IDs, decision records that need acceptance, what was tested, what wasn't tested, and open questions.
 - Watch CI: `gh pr checks <no>`, `gh run view <id> --log-failed`. Fix failures like any other change: commit, report for review, push when clean. Jobs that need secrets that don't exist yet fail as expected; say so in the pull request. Report a `startup_failure` (usually an action that isn't allowed) to the orchestrator.
