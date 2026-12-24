@@ -29,7 +29,7 @@ Everything below is proposed by the implementer; none of it is decided yet.
 | Authorization | A Functions worker middleware runs before every HTTP function. It requires the `SocialVisionary` role and the `access_as_user` scope. 401 without a valid token, 403 without role or scope. |
 | Secure by default | Only functions marked with `[AllowAnonymous]` (now only `Health`) run without a token; a new function is protected without extra code. A unit test fixes that list. |
 | Configuration | `AuthOptions` (section `Auth`) via `IOptions`: app settings `Auth__Authority` and `Auth__Audience` (public values) set by OpenTofu. They are validated on startup: the host doesn't start if one is missing, and the error names only the missing settings. `Auth__MetadataAddress` exists only for the local mock issuer; an OpenTofu test makes sure Azure never sets it. |
-| Health | Anonymous `GET /api/health` (maintainer's decision) runs the health checks that each service registers: `AddLamaPoll` checks that `LamaPollOptions.ApiKey` is valid (set, no unresolved Key Vault reference), `AddApiAuthentication` that the issuer's metadata with signing keys can be read (cached). Missing auth settings stop the host from starting. 200 if healthy, otherwise 500, no body; the deploy smoke test uses it. |
+| Health | Anonymous `GET /api/health` (maintainer's decision) runs the health checks that each service registers: `AddLamaPoll` checks that `LamaPollOptions` are valid (API key set and no unresolved Key Vault reference, base URL and survey name set), `AddApiAuthentication` that the issuer's metadata with signing keys can be read (cached). Missing auth settings stop the host from starting. 200 if healthy, otherwise 500, no body; the deploy smoke test uses it. |
 | Access check | No separate endpoint (maintainer's decision in #3). After sign-in the frontend loads `GET /api/classes`, whose 401 or 403 tells that the user has no access. |
 
 Why JwtBearer instead of Microsoft.Identity.Web:
@@ -85,7 +85,7 @@ The mock's issuer is `https://localhost/mock-issuer` (no port) so that the API a
 
 - **Not tested automatically:** the real Entra ID flow (tenant authority, consent, AADSTS50105 page, token contents of Entra ID such as `roles` and `scp` in v2 tokens). Test it by hand after the deploy with an assigned and an unassigned account.
 - MSAL runs in Entra ID mode against the mock (the mock returns `client_info` like Entra ID); differences to Entra ID can still exist.
-- Contributors with an existing `src/SurveyReporter.Api/local.settings.json` must add the new `Auth__*` and `LamaPoll__ApiKey` settings or delete the file.
+- Contributors with an existing `src/SurveyReporter.Api/local.settings.json` must add the new `Auth__*` and `LamaPoll__*` settings (API key, base URL, survey name) or delete the file.
 - `pnpm dev` now serves `https://localhost:5173`.
 - **NFR-32 scan:** removed together with its canary (maintainer's review of #35). The ESLint allowlist for `import.meta.env` stays.
 - **OpenAPI:** protected operations declare a bearer security requirement; only `/health` has none.
