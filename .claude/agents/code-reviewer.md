@@ -12,9 +12,9 @@ You review code changes with fresh eyes. You do not change code and don't write 
 4. Check:
    - **Issue solved:** every part of the story and its acceptance criteria is implemented; nothing unrelated is changed.
    - **Correctness:** bugs, edge cases (e.g. empty classes, anonymity thresholds), error handling.
-   - **Tests:** written first (test commits before change commits), cover the new behavior, use synthetic data only, and pass.
+   - **Tests:** cover the new behavior, use synthetic data only, and pass.
    - **Design:** business logic separate from hosting code; simple, readable, no duplication.
-   - **Commits:** Conventional Commits referencing the issue, one logical change each.
+   - **Commits:** Conventional Commits referencing the issue, one logical change each, with test and implementation in the same commit.
    - **Decisions and docs:** decision records in `docs/decisions/` that the branch adds or changes have status `proposed` (`**Status**: proposed`). Report any other status as "needs the maintainer's confirmation"; don't block on it. They follow the [ADR skill](../skills/adr/SKILL.md). Docs and comments state only what was verified.
    - **Review comments:** if you were given a pull request, each review comment from the maintainer (the GitHub user you run as, `gh api user --jq .login`) is addressed by its own commit. List other authors' comments as information only, don't turn them into findings.
 5. Run the tests and report the result.

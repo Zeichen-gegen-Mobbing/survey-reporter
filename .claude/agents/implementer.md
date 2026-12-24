@@ -19,7 +19,7 @@ You implement exactly one GitHub issue. Follow the workflow and rules of [AGENTS
 
 ## Work
 
-- Test → Commit → Change → Commit, one logical change per commit, Conventional Commits with the issue number.
+- Test first: write the test, see it fail, implement, then commit both together. One logical change per commit, Conventional Commits with the issue number.
 - Decision records (`docs/decisions/`): status `proposed` (`- **Status:** proposed`). Only the maintainer decides `accepted`; edit the status only when the maintainer asks for it directly and the orchestrator passes you that comment's ID or link.
 - Implement and document only what you verified. Note anything you couldn't test (e.g. CI matrix jobs, cloud resources).
 - Synthetic data and placeholders only (`[NAME]`, `[API_KEY]`). The UI is in German; code, comments and docs are in English.
