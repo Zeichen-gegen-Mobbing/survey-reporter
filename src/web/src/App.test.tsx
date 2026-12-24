@@ -16,27 +16,8 @@ const signedIn = authWith({
   account: { name: '[NAME]', username: 'user@example.invalid' },
 });
 
-function recordingClient(accessStatus: number) {
-  const urls: string[] = [];
-  const client = createApiClient('http://localhost/api', (request) => {
-    urls.push(request.url);
-    return Promise.resolve(
-      request.url.endsWith('/access')
-        ? new Response(null, { status: accessStatus })
-        : Response.json({
-            classes: [
-              {
-                school: 'schule-a',
-                grade: '7',
-                class: 'a',
-                finishedResponses: 12,
-              },
-            ],
-          }),
-    );
-  });
-  return { client, urls };
-}
+const clientAnswering = (response: Response) =>
+  createApiClient('http://localhost/api', () => Promise.resolve(response));
 
 describe('App', () => {
   it('shows the heading and the sign-in', async () => {
@@ -51,18 +32,32 @@ describe('App', () => {
   });
 
   it('shows the classes after sign-in', async () => {
-    render(<App auth={signedIn} client={recordingClient(204).client} />);
+    const classes = [
+      { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 12 },
+    ];
+    render(
+      <App
+        auth={signedIn}
+        client={clientAnswering(Response.json({ classes }))}
+      />,
+    );
 
     expect(
       await screen.findByRole('cell', { name: 'schule-a' }),
     ).toBeInTheDocument();
   });
 
-  it('does not load the classes without access', async () => {
-    const { client, urls } = recordingClient(403);
-    render(<App auth={signedIn} client={client} />);
+  it('names the account without access and lets it sign out', async () => {
+    render(
+      <App
+        auth={signedIn}
+        client={clientAnswering(new Response(null, { status: 403 }))}
+      />,
+    );
 
-    await screen.findByRole('alert');
-    expect(urls).toEqual(['http://localhost/api/access']);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Dein Konto user@example.invalid ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
+    );
+    expect(screen.getByRole('button', { name: 'Abmelden' })).toBeVisible();
   });
 });

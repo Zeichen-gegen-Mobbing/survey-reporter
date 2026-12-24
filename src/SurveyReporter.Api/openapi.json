@@ -10,28 +10,6 @@
     }
   ],
   "paths": {
-    "/access": {
-      "get": {
-        "operationId": "getAccess",
-        "summary": "Checks that the signed-in user may use the app. 204 if so; no data.",
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ]
-      }
-    },
     "/classes": {
       "get": {
         "operationId": "getClasses",

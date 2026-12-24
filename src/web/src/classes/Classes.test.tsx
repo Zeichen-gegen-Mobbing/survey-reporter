@@ -30,6 +30,7 @@ describe('Classes', () => {
             { school: 'schule-b', grade: '', class: '', finishedResponses: 1 },
           ],
         })}
+        username="user@example.invalid"
       />,
     );
 
@@ -47,7 +48,12 @@ describe('Classes', () => {
   });
 
   it('says that there are no finished responses yet', async () => {
-    render(<Classes client={apiAnswering(200, { classes: [] })} />);
+    render(
+      <Classes
+        client={apiAnswering(200, { classes: [] })}
+        username="user@example.invalid"
+      />,
+    );
 
     expect(
       await screen.findByText('Es gibt noch keine beendeten Antworten.'),
@@ -61,7 +67,7 @@ describe('Classes', () => {
       () => new Promise(() => {}),
     );
 
-    render(<Classes client={client} />);
+    render(<Classes client={client} username="user@example.invalid" />);
 
     expect(screen.getByText('Antworten werden geladen …')).toBeInTheDocument();
   });
@@ -84,7 +90,12 @@ describe('Classes', () => {
       'Die Antworten aus LamaPoll haben ein unerwartetes Format. Wende dich an die IT.',
     ],
   ])('explains the LamaPoll error %s', async (error, message) => {
-    render(<Classes client={apiAnswering(502, { error })} />);
+    render(
+      <Classes
+        client={apiAnswering(502, { error })}
+        username="user@example.invalid"
+      />,
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
@@ -104,7 +115,6 @@ describe('Classes', () => {
       ),
     ],
     ['a server error', apiAnswering(500)],
-    ['an expired sign-in', apiAnswering(401)],
     [
       'a network error',
       createApiClient('http://localhost/api', () =>
@@ -112,19 +122,41 @@ describe('Classes', () => {
       ),
     ],
   ])('shows a general error for %s', async (_, client) => {
-    render(<Classes client={client} />);
+    render(<Classes client={client} username="user@example.invalid" />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die Antworten konnten nicht geladen werden. Versuche es später noch einmal.',
+      'Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal.',
+    );
+  });
+
+  it('explains that the account has no access (403)', async () => {
+    render(
+      <Classes client={apiAnswering(403)} username="user@example.invalid" />,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Dein Konto user@example.invalid ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
+    );
+  });
+
+  it('says that sign-in failed if the API rejects the token (401)', async () => {
+    render(
+      <Classes client={apiAnswering(401)} username="user@example.invalid" />,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.',
     );
   });
 
   it('keeps loading while redirecting to the sign-in page', async () => {
-    const client = createApiClient('http://localhost/api', () =>
-      Promise.reject(new RedirectingError()),
+    const client = createApiClient(
+      'http://localhost/api',
+      () => Promise.resolve(Response.json({ classes: [] })),
+      () => Promise.reject(new RedirectingError()),
     );
 
-    render(<Classes client={client} />);
+    render(<Classes client={client} username="user@example.invalid" />);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.getByText('Antworten werden geladen …')).toBeInTheDocument();

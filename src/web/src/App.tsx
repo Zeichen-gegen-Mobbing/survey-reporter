@@ -15,8 +15,8 @@ export function App({ auth, client }: { auth: Auth; client?: ApiClient }) {
   return (
     <main>
       <h1>Umfrageauswertung</h1>
-      <SignIn auth={auth} client={api}>
-        <Classes client={api} />
+      <SignIn auth={auth}>
+        {(account) => <Classes client={api} username={account.username} />}
       </SignIn>
     </main>
   );

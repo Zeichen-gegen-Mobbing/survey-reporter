@@ -13,7 +13,7 @@ describe('createApiClient', () => {
       () => Promise.resolve('[ACCESS_TOKEN]'),
     );
 
-    await client.GET('/access');
+    await client.GET('/classes');
 
     expect(requests[0]?.headers.get('Authorization')).toBe(
       'Bearer [ACCESS_TOKEN]',
