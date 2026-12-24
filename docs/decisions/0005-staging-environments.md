@@ -12,7 +12,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 - Each pull request automatically applies its own environment (own state workspace) into one staging resource group and destroys it on close. At most three exist at a time; a CI check before creating a workspace enforces this (not designed yet).
 - CI uses the [dflook ephemeral-environment actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments) (`tofu-new-workspace`, `tofu-apply`, `tofu-destroy-workspace`), triggered only by `pull_request`. The existing infrastructure workflow switches to them too (a later change).
-- LamaPoll is replaced by a fake LamaPoll API, a separate Function App in each pull request environment. The app gets the LamaPoll base URL from configuration, so the app code doesn't change.
+- LamaPoll is replaced by a fake LamaPoll API, a separate Function App in each pull request environment; the app gets the LamaPoll base URL from configuration.
 - The bootstrap creates one staging API app registration, assigns a configurable set of user IDs to its app role and makes the staging identity an owner. Each pull request creates only its frontend registration and pre-authorizes it on that API.
 - No redeploy of `main` to staging.
 
@@ -44,7 +44,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
   - each pull request environment gets a Key Vault with a random secret in place of the LamaPoll key, so the Key Vault access is tested like in production. In staging, the vault has no `prevent_destroy` and no purge protection. Soft delete can't be turned off, so each closed pull request leaves a soft-deleted vault for the retention period (at least 7 days, [docs](https://learn.microsoft.com/azure/key-vault/general/soft-delete-overview));
   - the staging identity gets `Application.ReadWrite.OwnedBy`, which lets it create applications and manage those it owns ([docs](https://learn.microsoft.com/graph/permissions-reference)). Assigning users needs `AppRoleAssignment.ReadWrite.All` ([docs](https://learn.microsoft.com/graph/api/serviceprincipal-post-approleassignedto)), which "allows the app to manage permission grants for application permissions to any API (including Microsoft Graph)". Pull request code could grant itself any Graph permission, so only the bootstrap assigns users. All pull request APIs share the staging API registration, so a staging token works on every pull request environment;
   - Static Web Apps Free allows 10 apps per subscription ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)), and the subscription already has others, hence the limit of three.
-- The bootstrap needs a staging resource group, a `tfstate-stg` container, a staging identity and GitHub environment, and must be extended, not re-run: the state resource group name has no environment in it.
+- The bootstrap adds a staging resource group, a `tfstate-stg` container, a staging identity and GitHub environment. It must be extended, not re-run, because the state resource group name has no environment in it.
 
 ### Risks
 - Pull request code gets the staging identity without approval (forks get no OIDC token). Mitigation: Contributor and Role Based Access Control Administrator only on the staging resource group (plus `tfstate-stg`), the production ABAC condition also excludes the staging identity, a federated credential only for `environment:<staging>`, `id-token: write` only in the apply and destroy jobs, and no real data in staging.
