@@ -131,9 +131,9 @@ Flex Consumption has no always-ready instances (NFR-51), so the first request af
 
 3. Take several measurements per session, in three sessions on different days (a session can run past midnight UTC), and note session, date and time, HTTP status and both times below. Between two measurements, wait about 60 minutes, then repeat the check in step 1. The frontend's first page load adds the same delay, because it calls the API directly.
 
-The times are measured with curl from a local machine, so they include its network latency.
+The times are measured with curl from a local machine, so they include its network latency. "Idle before" is how long the app had no instance and no function execution before the cold request.
 
-| Session | Date and time (UTC) | HTTP status | Cold (first request) | Warm (second request) | Idle before (no instance / no execution) |
+| Session | Date and time (UTC) | HTTP status | Cold (first request) | Warm (second request) | Idle before (instance / execution) |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 2026-12-23 23:05 | 200, 200 | 2.05 s | 0.51 s | 34 min / 36 min |
 | 1 | 2026-12-24 00:51 | 200, 200 | 4.21 s | 0.57 s | 32 min / 104 min |
