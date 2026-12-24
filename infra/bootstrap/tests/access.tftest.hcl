@@ -173,34 +173,15 @@ run "access" {
     error_message = "The staging identity must write the staging state container only."
   }
 
-  # The conditions of both RBAC administrators, each for adding and for removing (2 matches).
-  assert {
-    condition = alltrue(flatten([
-      for a in [azurerm_role_assignment.apply_rbac_admin, azurerm_role_assignment.staging_rbac_admin] : [
-        for m in regexall("RoleDefinitionId\\] ForAnyOfAnyValues:GuidEquals \\{([^}]*)\\}", a.condition) : toset(split(", ", m[0])) == toset([
-          "b7e6dc6d-f1e8-4753-8033-0f276bb0955b", # Storage Blob Data Owner
-          "4633458b-17de-408a-b874-0445c86b69e6", # Key Vault Secrets User
-          "3913510d-42f4-4e42-8a64-420c390055eb", # Monitoring Metrics Publisher
-        ])
-      ]
-    ]))
-    error_message = "The conditions must allow exactly the three roles the Function App identity needs."
-  }
-
+  # The complete condition, because its logic matters as much as its parts.
+  # Allowed roles: Storage Blob Data Owner, Key Vault Secrets User, Monitoring Metrics Publisher.
+  # Excluded principals: the apply, plan and staging identities (synthetic IDs, see above).
   assert {
     condition = alltrue([
       for a in [azurerm_role_assignment.apply_rbac_admin, azurerm_role_assignment.staging_rbac_admin] :
-      length(regexall("RoleDefinitionId\\] ForAnyOfAnyValues:GuidEquals", a.condition)) == 2 && length(regexall("PrincipalType\\] ForAnyOfAnyValues:StringEqualsIgnoreCase \\{'ServicePrincipal'\\}", a.condition)) == 2
+      a.condition == "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {b7e6dc6d-f1e8-4753-8033-0f276bb0955b, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777, 88888888-8888-8888-8888-888888888888})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {b7e6dc6d-f1e8-4753-8033-0f276bb0955b, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777, 88888888-8888-8888-8888-888888888888}))"
     ])
-    error_message = "Adding and removing role assignments must be limited to the allowed roles and to service principals."
-  }
-
-  assert {
-    condition = alltrue([
-      for a in [azurerm_role_assignment.apply_rbac_admin, azurerm_role_assignment.staging_rbac_admin] :
-      length(regexall("PrincipalId\\] ForAnyOfAllValues:GuidNotEquals \\{44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777, 88888888-8888-8888-8888-888888888888\\}", a.condition)) == 2
-    ])
-    error_message = "No CI identity may change role assignments of a CI identity: the plan and staging identities run unreviewed pull request code."
+    error_message = "Both RBAC administrators may add and remove only the three roles the Function App identity needs, only for service principals, and never for a CI identity."
   }
 
   # The plan identity refreshes the main configuration in pull request plans
