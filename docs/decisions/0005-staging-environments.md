@@ -21,7 +21,7 @@ Dropped: a standing `stg` environment shared by all pull requests (one at a time
 
 - **Resource group:** `main.tf` derives the group from `environment`. A per-PR environment needs a variable for the shared staging group.
 - **Names:** global names (storage, Key Vault, Function App) have a random suffix. The others (`asp-`, `log-`, `appi-`, `stapp-`, app registration names) differ only by `environment`, which allows 2–4 characters, so `p` plus the pull request number works up to #999.
-- **Key Vault:** `prevent_destroy` and purge protection block or delay the destroy. With the stub, staging needs no vault, or one without these settings.
+- **Key Vault:** `prevent_destroy` blocks the destroy. With purge protection (90 days) and `purge_soft_delete_on_destroy = false` (`infra/key_vault.tf`, `infra/providers.tf`), every closed pull request would also leave a soft-deleted vault for 90 days. With the stub, staging may need no vault, or one without these settings.
 - **App registrations:** created per environment (`entra.tf`), so CI needs `Application.ReadWrite.OwnedBy` (tenant-wide right to create app registrations). The alternative is shared staging registrations from the bootstrap, but each pull request's frontend URL still has to be added as a redirect URI.
 - **Static Web Apps Free:** 10 apps per subscription, including production ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)), so at most 9 pull request environments at once.
 - **Bootstrap:** staging resource group, a `tfstate-stg` container, a staging identity and GitHub environment, and the production role assignment condition extended to exclude it. The state resource group name has no environment in it, so the bootstrap must be extended, not re-run with `stg`.
