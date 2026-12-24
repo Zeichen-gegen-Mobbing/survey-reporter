@@ -8,13 +8,16 @@ type ViewState =
   | { status: 'allowed'; name: string }
   /** username is unknown if the identity provider refused the sign-in. */
   | { status: 'denied'; username?: string }
-  | { status: 'error' };
+  | { status: 'signInFailed' }
+  | { status: 'apiUnreachable' };
 
 // The account is the user's own sign-in name, shown only to them (never logged).
 const deniedMessage = (username?: string) =>
   `Dein Konto ${username ? `${username} ` : ''}ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.`;
-const errorMessage =
-  'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar. Versuche es später noch einmal.';
+const signInFailedMessage =
+  'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.';
+const apiUnreachableMessage =
+  'Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal.';
 
 async function checkAccess(
   client: ApiClient,
@@ -25,14 +28,18 @@ async function checkAccess(
     if (response.status === 204) {
       return { status: 'allowed', name: account.name };
     }
-    return response.status === 403
-      ? { status: 'denied', username: account.username }
-      : { status: 'error' };
+    if (response.status === 403) {
+      return { status: 'denied', username: account.username };
+    }
+    // 401: the API didn't accept the token, so the sign-in didn't work. Anything else is a problem of the API.
+    return {
+      status: response.status === 401 ? 'signInFailed' : 'apiUnreachable',
+    };
   } catch (error) {
     // A redirect to the sign-in page is under way: keep loading instead of flashing an error.
     return error instanceof RedirectingError
       ? { status: 'loading' }
-      : { status: 'error' };
+      : { status: 'apiUnreachable' };
   }
 }
 
@@ -53,7 +60,9 @@ export function SignIn({ auth, client }: { auth: Auth; client?: ApiClient }) {
       const next =
         session.status === 'signedIn'
           ? await checkAccess(api, session.account)
-          : session;
+          : session.status === 'error'
+            ? ({ status: 'signInFailed' } as const)
+            : session;
       if (active) {
         setView(next);
       }
@@ -93,9 +102,15 @@ export function SignIn({ auth, client }: { auth: Auth; client?: ApiClient }) {
           {signOut}
         </>
       )}
-      {view.status === 'error' && (
+      {view.status === 'signInFailed' && (
         <>
-          <p role="alert">{errorMessage}</p>
+          <p role="alert">{signInFailedMessage}</p>
+          {signOut}
+        </>
+      )}
+      {view.status === 'apiUnreachable' && (
+        <>
+          <p role="alert">{apiUnreachableMessage}</p>
           {signOut}
         </>
       )}
