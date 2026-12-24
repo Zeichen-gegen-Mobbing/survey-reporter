@@ -14,7 +14,7 @@ namespace SurveyReporter.Api;
 
 /// <summary>
 /// Validates the access token of every request in code (decision 0001) and allows only Social Visionaries
-/// who use the frontend (NFR-34). Settings: <see cref="AuthOptions"/>.
+/// (role and scope, NFR-34). Settings: <see cref="AuthOptions"/>.
 /// </summary>
 public static class ApiAuthentication
 {
