@@ -78,7 +78,7 @@ The SSH key is not a security barrier: every agent has the authenticated `gh` CL
 - If the maintainer names a file or pull request in a comment, check which one the comment is really on. In this repository the maintainer once named the wrong decision record.
 - When the maintainer has commented, tell the implementer that made the branch to fetch and handle the comments. If it is gone: check that the old worktree is clean and pushed, remove it (`git worktree remove <path>`), and start a new isolated implementer that runs `git switch <branch>` (not tested yet).
 - A suggestion that deletes text usually means "not verified, so don't write it". Pass this on to the implementer.
-- You may commit small text-only changes yourself when the maintainer asks for them directly, e.g. setting a decision record to `accepted` after the maintainer accepted it. If such a change touches NFR, security or data-protection text, run the reviews first.
+- Small text-only changes the maintainer asks for directly (e.g. setting a decision record to `accepted` after the maintainer accepted it): the implementer that owns the branch commits and pushes them. Run the reviews first only if the change touches NFR, security or data-protection text.
 
 ## 7. After a merge
 
