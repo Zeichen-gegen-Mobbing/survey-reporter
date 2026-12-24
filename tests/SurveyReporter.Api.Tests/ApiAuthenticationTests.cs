@@ -120,21 +120,14 @@ public class ApiAuthenticationTests
     }
 
     [Test]
-    public async Task ForbidsATokenRequestedByAnotherClient()
+    [Arguments("00000000-0000-0000-0000-0000000000ff")]
+    [Arguments(null)]
+    public async Task AllowsATokenRequestedByAnyClient(string? authorizedParty)
     {
-        var token = Token(authorizedParty: "00000000-0000-0000-0000-0000000000ff");
+        // Any client app may call the API for a Social Visionary (maintainer's decision in #35).
+        var token = Token(authorizedParty: authorizedParty);
 
-        await Assert.That(await ApiAuthentication.AuthorizeAsync(Request(token)))
-            .IsEqualTo(StatusCodes.Status403Forbidden);
-    }
-
-    [Test]
-    public async Task ForbidsATokenWithoutClient()
-    {
-        var token = Token(authorizedParty: null);
-
-        await Assert.That(await ApiAuthentication.AuthorizeAsync(Request(token)))
-            .IsEqualTo(StatusCodes.Status403Forbidden);
+        await Assert.That(await ApiAuthentication.AuthorizeAsync(Request(token))).IsNull();
     }
 
     [Test]

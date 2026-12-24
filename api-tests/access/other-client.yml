@@ -11,11 +11,11 @@ runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "403"
+      value: "204"
   scripts:
     - type: before-request
       code: |-
-        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): requested by another client than the frontend (azp).
+        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): requested by another client than the frontend: allowed, the API checks role and scope only.
         const response = await bru.sendRequest({
           method: "GET",
           url: bru.interpolate("{{issuerUrl}}/test-token?persona=social-visionary&client_id=other-client"),
