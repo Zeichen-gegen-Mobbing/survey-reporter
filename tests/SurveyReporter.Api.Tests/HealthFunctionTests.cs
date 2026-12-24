@@ -118,7 +118,7 @@ public class HealthFunctionTests
         var services = new ServiceCollection()
             .AddLogging(logging => logging.AddProvider(logs))
             .AddApiAuthentication(configuration)
-            .AddApiHealthChecks(configuration);
+            .AddLamaPoll(configuration);
         services.AddMvcCore();
 
         // Instead of downloading the issuer's metadata, use a test configuration with a generated key.

@@ -6,7 +6,7 @@ var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.ConfigureFunctionsWebApplication();
 
-builder.Services.AddApiHealthChecks(builder.Configuration);
+builder.Services.AddLamaPoll(builder.Configuration);
 builder.Services.AddApiAuthentication(builder.Configuration);
 builder.UseMiddleware<AuthorizationMiddleware>();
 

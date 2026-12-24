@@ -46,6 +46,7 @@ public static class ApiAuthentication
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddHealthChecks().AddCheck<TokenValidationHealthCheck>("token-validation");
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptionsMonitor<AuthOptions>>((options, authOptions) => Configure(options, authOptions.CurrentValue));
         return services;
