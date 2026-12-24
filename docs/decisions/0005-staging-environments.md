@@ -36,7 +36,7 @@ Each pull request automatically creates its own environment (its own state works
 
 ### Negative
 - At most three environments exist at a time, because Static Web Apps Free allows 10 apps per subscription ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)) and the subscription already has others; a CI check before creating a workspace enforces this (not designed yet). It is no security control, because pull request code can change the check.
-- The existing infrastructure workflow switches to the dflook actions too (a later change).
+- The existing infrastructure workflow switches to the dflook actions too requires extra work.
 - Cost (NFR-51): up to three environments with two Flex Consumption Function Apps each (API and fake API). These scale to zero and share the subscription's free grant ([pricing](https://azure.microsoft.com/pricing/details/functions/)). Storage, Key Vault and logs are billed per use, and logs are capped at 0.1 GB per day per environment; exact prices are not verified.
 - `infra/` must run several times side by side:
   - `environment` stays `stg`; a new optional name suffix (the pull request number) goes into every resource name and the frontend registration name. In staging, `entra.tf` uses the bootstrap's API registration instead of creating one (not designed yet); the staging identity owns it, and each pull request creates its frontend registration and pre-authorizes it on that API. The Key Vault name already has 23 of its 24 characters (`kv-survrep-stg-gwc-` plus the random suffix), so it needs a shorter scheme;
