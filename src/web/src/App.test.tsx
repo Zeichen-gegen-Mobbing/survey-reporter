@@ -1,47 +1,24 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { createApiClient } from './api/client';
+import type { Auth } from './auth/auth';
 
-function clientReturning(response: Response) {
-  return createApiClient('http://localhost/api', () =>
-    Promise.resolve(response),
-  );
-}
+const signedOut: Auth = {
+  start: vi.fn(() => Promise.resolve({ status: 'signedOut' as const })),
+  signIn: vi.fn(() => Promise.resolve()),
+  signOut: vi.fn(() => Promise.resolve()),
+  getAccessToken: vi.fn(() => Promise.resolve('[ACCESS_TOKEN]')),
+};
 
 describe('App', () => {
-  it('shows the greeting from the API', async () => {
-    const client = clientReturning(
-      Response.json({ message: 'Hallo Welt!' }, { status: 200 }),
-    );
-
-    render(<App client={client} />);
+  it('shows the heading and the sign-in', async () => {
+    render(<App auth={signedOut} />);
 
     expect(
       screen.getByRole('heading', { name: 'Umfrageauswertung' }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('Hallo Welt!')).toBeInTheDocument();
-  });
-
-  it('shows an error when the API fails', async () => {
-    const client = clientReturning(new Response(null, { status: 500 }));
-
-    render(<App client={client} />);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die API ist nicht erreichbar.',
-    );
-  });
-
-  it('shows an error when the API is unreachable', async () => {
-    const client = createApiClient('http://localhost/api', () =>
-      Promise.reject(new TypeError('Failed to fetch')),
-    );
-
-    render(<App client={client} />);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die API ist nicht erreichbar.',
-    );
+    expect(
+      await screen.findByRole('button', { name: 'Anmelden' }),
+    ).toBeInTheDocument();
   });
 });

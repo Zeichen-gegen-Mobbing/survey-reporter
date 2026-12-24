@@ -18,10 +18,15 @@ namespace SurveyReporter.OpenApi;
 public static partial class OpenApiDocumentGenerator
 {
     private const string SchemaReferencePrefix = "#/components/schemas/";
+    private const string BearerScheme = "bearer";
 
     private static readonly JsonSchemaExporterOptions _schemaOptions = new() { TreatNullObliviousAsNonNullable = true };
 
-    public static JsonObject Generate(IEnumerable<Type> types, string title, string version)
+    /// <param name="types">Types whose HTTP functions are described.</param>
+    /// <param name="title">Document title.</param>
+    /// <param name="version">Document version.</param>
+    /// <param name="isAnonymous">Tells by function name which functions need no token. Without it, no security is described.</param>
+    public static JsonObject Generate(IEnumerable<Type> types, string title, string version, Func<string, bool>? isAnonymous = null)
     {
         ArgumentNullException.ThrowIfNull(types);
 
@@ -46,7 +51,13 @@ public static partial class OpenApiDocumentGenerator
                     throw new InvalidOperationException($"Operation '{httpMethod.ToUpperInvariant()} {path}' is defined twice.");
                 }
 
-                pathItem[httpMethod] = Operation(name, method, httpMethod, route, schemas);
+                var operation = Operation(name, method, httpMethod, route, schemas);
+                if (isAnonymous is not null && !isAnonymous(name))
+                {
+                    operation["security"] = new JsonArray(new JsonObject { [BearerScheme] = new JsonArray() });
+                }
+
+                pathItem[httpMethod] = operation;
             }
         }
 
@@ -68,8 +79,22 @@ public static partial class OpenApiDocumentGenerator
             ["info"] = new JsonObject { ["title"] = title, ["version"] = version },
             ["servers"] = new JsonArray(new JsonObject { ["url"] = "/api" }),
             ["paths"] = pathsNode,
-            ["components"] = new JsonObject { ["schemas"] = schemasNode },
+            ["components"] = Components(schemasNode, isAnonymous is not null),
         };
+    }
+
+    private static JsonObject Components(JsonObject schemas, bool describeSecurity)
+    {
+        var components = new JsonObject { ["schemas"] = schemas };
+        if (describeSecurity)
+        {
+            components["securitySchemes"] = new JsonObject
+            {
+                [BearerScheme] = new JsonObject { ["type"] = "http", ["scheme"] = "bearer", ["bearerFormat"] = "JWT" },
+            };
+        }
+
+        return components;
     }
 
     private static JsonObject Operation(
@@ -153,7 +178,7 @@ public static partial class OpenApiDocumentGenerator
         return type.Name;
     }
 
-    /// <summary>"Hello" + GET gives "getHello"; "GetItem" + GET gives "getItem".</summary>
+    /// <summary>"Health" + GET gives "getHealth"; "GetItem" + GET gives "getItem".</summary>
     private static string OperationId(string functionName, string httpMethod) =>
         functionName.StartsWith(httpMethod, StringComparison.OrdinalIgnoreCase)
             ? char.ToLowerInvariant(functionName[0]) + functionName[1..]

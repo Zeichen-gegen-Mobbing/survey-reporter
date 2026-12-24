@@ -2,3 +2,5 @@ name: local
 variables:
   - name: baseUrl
     value: http://localhost:7071
+  - name: issuerUrl
+    value: http://127.0.0.1:7072/mock-issuer

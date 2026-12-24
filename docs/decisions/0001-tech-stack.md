@@ -4,6 +4,7 @@
 - **Date:** 2026-12-21
 - **Issue:** #19
 - **Updated:** 2026-12-22 in #20: Node.js 26 LTS instead of 24 (maintainer decision)
+- **Updated:** 2026-12-24 in #2: build output scan for NFR-32 removed (maintainer decision)
 
 ## Context
 
@@ -115,4 +116,4 @@ Constraints for that decision:
   - If Application Insights is used, request and response bodies are not logged, and log messages contain no LamaPoll answers. #21 configures this.
 - **Cold start** of .NET on Flex Consumption is not documented. Measure it with the Hello World (#20/#21). NFR-01 covers PDF generation, but users will notice a slow first request.
 - **NFR-11 check (#20):** a test asserts that the core assembly references no Azure or hosting assemblies.
-- **NFR-32 check (#20):** the frontend build output is scanned for the API key name and other secret references. The scan can't detect the key value itself, because LamaPoll keys have no known pattern. The main protection is that the frontend never receives the key.
+- **NFR-32:** the frontend never receives the API key; this is checked in review. The build output scan added in #20 was removed in #2.

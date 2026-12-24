@@ -33,7 +33,7 @@ resource "azuread_application" "api" {
       admin_consent_display_name = "Survey Reporter verwenden"
       admin_consent_description  = "Erlaubt der Survey-Reporter-Weboberfläche, im Namen der angemeldeten Person die API aufzurufen."
       user_consent_display_name  = "Survey Reporter verwenden"
-      user_consent_description   = "Erlaubt der Survey-Reporter-Weboberfläche, in Ihrem Namen die API aufzurufen."
+      user_consent_description   = "Erlaubt der Survey-Reporter-Weboberfläche, in deinem Namen die API aufzurufen."
     }
   }
 

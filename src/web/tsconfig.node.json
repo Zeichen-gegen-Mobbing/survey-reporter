@@ -17,8 +17,8 @@
   "include": [
     "vite.config.ts",
     "playwright.config.ts",
+    "config",
     "eslint.config.js",
-    "scripts",
     "e2e"
   ]
 }

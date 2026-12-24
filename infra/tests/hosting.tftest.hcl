@@ -181,6 +181,21 @@ run "hosting" {
   }
 
   assert {
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["Auth__Authority"] == "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0"
+    error_message = "The API must accept only v2 tokens issued by the own tenant (Auth__Authority)."
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["Auth__Audience"] == azuread_application.api.client_id
+    error_message = "The API must accept only tokens for itself (Auth__Audience)."
+  }
+
+  assert {
+    condition     = !contains(keys(azurerm_function_app_flex_consumption.this.app_settings), "Auth__MetadataAddress")
+    error_message = "In Azure the API must read the issuer's metadata from the authority, never from another address."
+  }
+
+  assert {
     condition     = !azurerm_storage_account.this.shared_access_key_enabled && !azurerm_storage_account.this.allow_nested_items_to_be_public
     error_message = "Function storage must not allow shared keys or public blobs."
   }

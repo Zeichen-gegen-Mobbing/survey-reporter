@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SurveyReporter.Api;
+using SurveyReporter.Api.Functions;
 
 namespace SurveyReporter.OpenApi;
 
@@ -18,7 +19,7 @@ public static class ApiDocument
     };
 
     public static JsonObject Generate() =>
-        OpenApiDocumentGenerator.Generate(typeof(HelloFunction).Assembly.GetTypes(), Title, Version);
+        OpenApiDocumentGenerator.Generate(typeof(HealthFunction).Assembly.GetTypes(), Title, Version, ApiAuthentication.IsAnonymous);
 
     public static string ToJson(JsonNode document)
     {

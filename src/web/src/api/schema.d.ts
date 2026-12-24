@@ -4,15 +4,32 @@
  */
 
 export interface paths {
-  '/hello': {
+  '/access': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Hello World greeting from the core. */
-    get: operations['getHello'];
+    /** Checks that the signed-in user may use the app. 204 if so; no data. */
+    get: operations['getAccess'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/health': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Health check: 200 if the API is healthy, otherwise 500. No body. */
+    get: operations['getHealth'];
     put?: never;
     post?: never;
     delete?: never;
@@ -24,11 +41,7 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    GreetingResponse: {
-      message: string;
-    };
-  };
+  schemas: never;
   responses: never;
   parameters: never;
   requestBodies: never;
@@ -37,7 +50,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  getHello: {
+  getAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getHealth: {
     parameters: {
       query?: never;
       header?: never;
@@ -51,9 +96,14 @@ export interface operations {
         headers: {
           [name: string]: unknown;
         };
-        content: {
-          'application/json': components['schemas']['GreetingResponse'];
+        content?: never;
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
         };
+        content?: never;
       };
     };
   };
