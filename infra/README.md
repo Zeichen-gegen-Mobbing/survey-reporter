@@ -117,7 +117,10 @@ If a pull request plan fails with an authorization error, add exactly the missin
 
 Flex Consumption has no always-ready instances (NFR-51), so the first request after an idle period starts an instance. To measure it:
 
-1. Leave the app idle for at least 30 minutes (no requests, no deploy).
+1. Leave the app idle for at least 30 minutes (no requests, no deploy). Check it without calling the app, otherwise wait longer:
+   - In the Function App's Azure Monitor metrics, `InstanceCount` has no data point and `OnDemandFunctionExecutionCount` no executions for at least 30 minutes. That a minute without an `InstanceCount` data point means zero instances is not confirmed in Microsoft's docs.
+   - `az webapp list-instances` lists no instances.
+   - No newer run on `main` has deployed.
 2. Measure the first request, then a second one right after it as the warm baseline:
 
    ```bash
@@ -128,7 +131,7 @@ Flex Consumption has no always-ready instances (NFR-51), so the first request af
 
 3. Take several measurements per day, on three different days, and note date and time, HTTP status and both times below. The frontend's first page load adds the same delay, because it calls the API directly.
 
-Before each measurement, the Azure Monitor metrics of the Function App showed no data point with `InstanceCount` > 0 and no `OnDemandFunctionExecutionCount` for at least 30 minutes, `az webapp list-instances` returned no instances, and no newer run on `main` had deployed. The times are measured with curl from a local machine, so they include its network latency.
+The times are measured with curl from a local machine, so they include its network latency.
 
 | Date and time (UTC) | HTTP status | Cold (first request) | Warm (second request) | Idle before (no instance / no execution) |
 | --- | --- | --- | --- | --- |
