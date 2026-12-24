@@ -170,6 +170,21 @@ public class ApiAuthenticationTests
     }
 
     [Test]
+    public async Task LogsTheIncompleteConfigurationOnlyOnce()
+    {
+        var logs = new CapturingLoggerProvider();
+        var settings = Settings().Where(setting => setting.Key != "Auth:ClientId").ToList();
+        var first = Request(Token(), settings, logs);
+        var second = new DefaultHttpContext { RequestServices = first.RequestServices };
+
+        await ApiAuthentication.AuthorizeAsync(first);
+        await ApiAuthentication.AuthorizeAsync(second);
+
+        await Assert.That(await ApiAuthentication.AuthorizeAsync(second)).IsEqualTo(StatusCodes.Status500InternalServerError);
+        await Assert.That(logs.Entries.Count(entry => entry.Level == LogLevel.Warning)).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task OnlyTheHealthCheckIsAnonymous()
     {
         await Assert.That(ApiAuthentication.AnonymousFunctions).IsEquivalentTo(["Health"]);
