@@ -1,0 +1,29 @@
+info:
+  name: "Mock issuer: request values only in JSON"
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{issuerUrl}}/test-token?scope=%3Cscript%3Ealert(1)%3C%2Fscript%3E"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+  scripts:
+    - type: tests
+      code: |-
+        // Local mock issuer (scripts/mock-issuer.mjs), synthetic values only.
+        test("is JSON that browsers must not sniff as HTML", function () {
+          expect(res.getHeader("content-type")).to.equal("application/json; charset=utf-8");
+          expect(res.getHeader("x-content-type-options")).to.equal("nosniff");
+        });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0
+  forwardAuthorizationHeader: false

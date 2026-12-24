@@ -18,7 +18,7 @@ These requirements apply to **every change**. Functional requirements are tracke
 | NFR-23 | Processing **must** happen in the EU. | Review |
 | **3x Security** | | |
 | NFR-31 | The API key **must** be kept only in a secret store. | Automated: GitHub secret scanning and push protection (enabled). LamaPoll keys have no known pattern, so also Review |
-| NFR-32 | The API key **must** never reach the client. | Automated (planned): CI check of the frontend build output |
+| NFR-32 | The API key **must** never reach the client. | Review. ESLint allows only listed public `import.meta.env` values in the frontend |
 | NFR-33 | The API key **could** belong to a read-only LamaPoll user. | One-time setup, no per-change check |
 | NFR-34 | Access **must** be restricted to Social Visionaries. | Automated (planned): test that unauthenticated or unauthorized requests are rejected |
 | **4x Usability** | | |

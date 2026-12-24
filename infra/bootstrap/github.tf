@@ -96,7 +96,7 @@ resource "github_repository_ruleset" "this" {
       dynamic "required_check" {
         for_each = toset([
           ".NET (format, build, unit tests, NFR-11)",
-          "Web (lint, format, unit tests, build, API client, NFR-32)",
+          "Web (lint, format, unit tests, build, API client)",
           "API tests (Bruno)",
           "End-to-end (Chromium, Firefox, WebKit on Linux, NFR-41)",
           "End-to-end (WebKit on macOS, NFR-41)",

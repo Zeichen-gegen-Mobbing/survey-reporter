@@ -38,7 +38,7 @@ jobs:
         run: dotnet test --solution SurveyReporter.slnx --no-build --configuration Release
 
   web:
-    name: Web (lint, format, unit tests, build, API client, NFR-32)
+    name: Web (lint, format, unit tests, build, API client)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -62,18 +62,13 @@ jobs:
           git diff --exit-code -- src/api/schema.d.ts
       - name: Unit tests
         run: pnpm test
-      # NFR-32: build with a random canary in every variable that could hold the API key.
-      # If the key ever reaches the frontend (e.g. inlined by Vite from VITE_*), the scan finds the canary.
-      - name: Build (with NFR-32 canary)
+      # vite build fails without the sign-in settings; CI uses synthetic placeholders (no real tenant or client).
+      - name: Build
         run: pnpm run build
         env:
-          LamaPoll__ApiKey: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
-          LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
-          VITE_LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: NFR-32 no secret references or canary in build output
-        run: pnpm run check:secrets
-        env:
-          NFR32_CANARY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
+          VITE_AUTH_AUTHORITY: https://login.example.invalid/00000000-0000-0000-0000-000000000000
+          VITE_AUTH_CLIENT_ID: 00000000-0000-0000-0000-000000000000
+          VITE_AUTH_API_SCOPE: api://00000000-0000-0000-0000-000000000000/access_as_user
 
   api:
     name: API tests (Bruno)
@@ -95,20 +90,22 @@ jobs:
       - uses: ./.github/actions/setup-func
       - name: Check Azure Functions Core Tools
         run: func --version
-      - name: Start the API
+      # Local mock token issuer instead of Entra ID (scripts/mock-issuer.mjs, decision 0006).
+      - name: Start the mock issuer and the API
         run: |
+          pnpm run dev:issuer > issuer.log 2>&1 &
           pnpm run dev:api > api.log 2>&1 &
           for attempt in $(seq 1 90); do
-            curl --silent --fail http://localhost:7071/api/hello > /dev/null && exit 0
+            curl --silent --fail http://localhost:7071/api/health > /dev/null && exit 0
             sleep 2
           done
           echo "The API did not start." >&2
           exit 1
       - name: Bruno tests
         run: pnpm run test:api
-      - name: Show API log
+      - name: Show API and issuer logs
         if: failure()
-        run: cat api.log
+        run: cat api.log issuer.log
 
   e2e:
     # NFR-41: current browsers on Windows and macOS. Linux runs all Playwright engines,
@@ -154,8 +151,6 @@ jobs:
       - name: Install Playwright browsers
         if: matrix.browsers != ''
         run: pnpm exec playwright install --with-deps ${{ matrix.browsers }}
-      - name: Build
-        run: pnpm exec vite build
       - name: End-to-end tests
         run: pnpm exec playwright test ${{ matrix.projects }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

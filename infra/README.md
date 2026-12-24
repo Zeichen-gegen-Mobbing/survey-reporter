@@ -122,7 +122,7 @@ Flex Consumption has no always-ready instances (NFR-51), so the first request af
 
    ```bash
    for i in 1 2; do
-     curl --silent --output /dev/null --write-out "HTTP %{http_code}, %{time_total} s\n" "<function_app_url>/api/hello"
+     curl --silent --output /dev/null --write-out "HTTP %{http_code}, %{time_total} s\n" "<function_app_url>/api/health"
    done
    ```
 

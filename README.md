@@ -37,7 +37,14 @@ The repository has three parts:
 | `src/SurveyReporter.Api` | HTTP API on Azure Functions | Azure Functions 4.x, isolated worker |
 | `src/web` | German web UI | React, TypeScript, Vite |
 
-Tests live in `tests/` (.NET, TUnit), `src/web/src` and `src/web/scripts` (Vitest), `src/web/e2e` (Playwright) and `api-tests/` (Bruno collection for the HTTP API). `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
+Tests:
+
+- **Unit:** one class or function in memory. .NET in `tests/*/Unit` (TUnit), web next to the code in `src/web/src` (Vitest).
+- **Integration:** real parts together without a running host, e.g. the JWT handler in a DI container or the committed OpenAPI file. .NET in `tests/*/Integration`.
+- **API:** `api-tests/` (Bruno) against the running Functions host and the mock issuer.
+- **End-to-end:** `src/web/e2e` (Playwright) in the browser against the dev server, API and mock issuer.
+
+ `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
 
 ### Prerequisites
 
@@ -69,7 +76,9 @@ pnpm install
 pnpm dev
 ```
 
-This starts the API on <http://localhost:7071/api/hello> and the web app on <http://localhost:5173>. The web app proxies `/api` to the API. On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json`. That file is ignored by git: never commit secrets.
+This starts a local mock token issuer instead of Entra ID (`scripts/mock-issuer.mjs`, signs you in as a synthetic test user), the API on <http://localhost:7071/api> and the web app on <https://localhost:5173>. Accept the browser's warning for the generated certificate once. Details: [decision 0006](docs/decisions/0006-sign-in-and-testing.md).
+
+On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json` (ignored by git: never commit secrets). If yours is older than the sample, copy the missing settings or delete the file. <http://localhost:7071/api/health> answers 200 if the API is healthy: `LamaPoll__ApiKey` is set (the sample uses the placeholder `[API_KEY]`) and the mock issuer is running. The API doesn't start without the `Auth__*` settings.
 
 ### Build and test
 
@@ -81,13 +90,13 @@ dotnet build SurveyReporter.slnx                         # build, analyzer warni
 dotnet test --solution SurveyReporter.slnx               # unit tests, incl. NFR-11 and OpenAPI checks
 ```
 
-API tests with [Bruno](https://www.usebruno.com/) (in the repository root, with the API running, e.g. from `pnpm dev` or `pnpm dev:api`):
+API tests with [Bruno](https://www.usebruno.com/) (in the repository root, with the API and the mock issuer running, e.g. from `pnpm dev`, or `pnpm dev:issuer` and `pnpm dev:api`):
 
 ```sh
 pnpm test:api        # runs the api-tests/ collection with the local environment
 ```
 
-You can also open `api-tests/` in the Bruno app. The `local` environment points to <http://localhost:7071> and holds no secrets. Never add real keys to it. If a request ever needs a key, use a [Bruno secret variable](https://docs.usebruno.com/secrets-management/overview) (not saved in the collection) and pass it to the CLI with `--env-var`.
+You can also open `api-tests/` in the Bruno app. The `local` environment points to <http://localhost:7071> and the mock issuer and holds no secrets. The requests get synthetic tokens from the mock issuer. Never add real keys to it. If a request ever needs a key, use a [Bruno secret variable](https://docs.usebruno.com/secrets-management/overview) (not saved in the collection) and pass it to the CLI with `--env-var`.
 
 Web (in `src/web/`):
 
@@ -95,15 +104,14 @@ Web (in `src/web/`):
 pnpm lint            # ESLint
 pnpm format:check    # Prettier (pnpm format fixes it)
 pnpm test            # unit tests (Vitest)
-pnpm build           # type check and production build
-pnpm check:secrets   # NFR-32: no secret references in the build output (run after build)
+pnpm build           # type check and production build (needs the VITE_AUTH_* settings, see below)
 pnpm test:e2e        # end-to-end tests in Chromium, Firefox and WebKit
 pnpm test:e2e:edge   # end-to-end test in Microsoft Edge (Edge must be installed)
 ```
 
-`pnpm check:secrets` also fails if the value of the `NFR32_CANARY` environment variable appears in the build output. CI builds with that canary in every variable that could hold the API key. In CI (`CI` set), the scan fails if `NFR32_CANARY` is missing. ESLint only allows Vite's built-in values and `VITE_API_BASE_URL` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
+`pnpm build` fails without `VITE_AUTH_AUTHORITY`, `VITE_AUTH_CLIENT_ID` and `VITE_AUTH_API_SCOPE`; CI sets synthetic placeholders, the deploy the real values. ESLint only allows Vite's built-in values and the public settings `VITE_API_BASE_URL` and `VITE_AUTH_*` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
 
-Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests build the web app and start the API and a preview server themselves. A running API (e.g. from `pnpm dev`) is reused.
+Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests use the same setup as `pnpm dev` (Vite dev server, API, mock issuer) and start what isn't running yet.
 
 Playwright traces and reports contain the pages and API responses of the tests, and CI uploads the report as an artifact when a test fails. End-to-end tests must therefore use synthetic data only, never real survey data (NFR-22).
 
@@ -121,8 +129,8 @@ The frontend client is generated from the OpenAPI description (see [ADR 0002](do
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every pull request and on `main`:
 
 - `dotnet`: format check, build, unit tests (incl. NFR-11 and the OpenAPI check).
-- `web`: lint, format check, API client check, unit tests, build with an NFR-32 canary and the NFR-32 scan.
-- `api`: Bruno API tests against the Functions host.
+- `web`: lint, format check, API client check, unit tests, build.
+- `api`: Bruno API tests against the Functions host and the mock issuer.
 - `e2e`: end-to-end tests in Chromium, Firefox and WebKit on Linux, WebKit on macOS and Edge on Windows (NFR-41).
 
 ### Dependency updates

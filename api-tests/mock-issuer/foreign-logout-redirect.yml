@@ -1,0 +1,28 @@
+info:
+  name: "Mock issuer: foreign post_logout_redirect_uri"
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{issuerUrl}}/logout?post_logout_redirect_uri=https%3A%2F%2Flocalhost%3A9999%2F"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+  scripts:
+    - type: tests
+      code: |-
+        // Local mock issuer (scripts/mock-issuer.mjs), synthetic values only.
+        test("does not redirect", function () {
+          expect(res.getHeader("location")).to.equal(undefined);
+        });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0
+  forwardAuthorizationHeader: false

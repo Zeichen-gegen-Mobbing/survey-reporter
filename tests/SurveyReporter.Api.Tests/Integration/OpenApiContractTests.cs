@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using SurveyReporter.OpenApi;
 
-namespace SurveyReporter.Api.Tests;
+namespace SurveyReporter.Api.Tests.Integration;
 
 /// <summary>
 /// The committed OpenAPI description (src/SurveyReporter.Api/openapi.json), which the TypeScript client is
@@ -22,13 +22,12 @@ public class OpenApiContractTests
     }
 
     [Test]
-    public async Task CommittedDocumentDescribesHello()
+    public async Task TheApiDocumentRequiresATokenExceptForHealth()
     {
-        var operation = CommittedDocument()["paths"]?["/hello"]?["get"];
+        var paths = ApiDocument.Generate()["paths"]!;
 
-        await Assert.That(operation).IsNotNull();
-        await Assert.That(operation!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>())
-            .IsEqualTo("#/components/schemas/GreetingResponse");
+        await Assert.That(paths["/access"]!["get"]!["security"]).IsNotNull();
+        await Assert.That(paths["/health"]!["get"]!["security"]).IsNull();
     }
 
     private static JsonNode CommittedDocument() =>
