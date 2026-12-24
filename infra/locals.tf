@@ -22,7 +22,7 @@ locals {
   region     = local.eu_region_abbreviations[var.location]
   swa_region = local.static_web_app_region_abbreviations[var.static_web_app_location]
 
-  # Empty in production, so its names never change.
+  # Without a suffix, names have no trailing hyphen.
   name_suffix = var.name_suffix == "" ? "" : "-${var.name_suffix}"
 
   # Only stg relaxes the Key Vault protection and gets a random secret (decision 0005).

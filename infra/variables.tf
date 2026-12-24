@@ -21,7 +21,7 @@ variable "environment" {
 }
 
 variable "name_suffix" {
-  description = "Optional suffix for resource and app registration names, so several environments can share one resource group (e.g. the pull request number in staging). Empty in production."
+  description = "Optional suffix for resource and app registration names, so several environments can share one resource group (e.g. the pull request number in staging)."
   type        = string
   default     = ""
 
