@@ -10,7 +10,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 Verified constraints:
 - Flex Consumption has no deployment slots, so a second API version needs a second Function App ([docs](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan#considerations)).
-- Static Web Apps Free allows 3 preview environments per app and 10 apps per subscription ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)), and preview URLs are public.
+- Static Web Apps Free allows 3 preview environments per app and 10 apps per subscription ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)), and preview URLs are public ([limitations](https://learn.microsoft.com/azure/static-web-apps/review-publish-pull-requests#limitations)).
 
 ## Options
 
