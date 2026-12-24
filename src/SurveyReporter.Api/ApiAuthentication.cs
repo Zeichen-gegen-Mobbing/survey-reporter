@@ -5,24 +5,17 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace SurveyReporter.Api;
 
 /// <summary>
 /// Validates the access token of every request in code (decision 0001) and allows only Social Visionaries
-/// who use the frontend (NFR-34). Configuration, all public values (section <c>Auth</c>):
-/// <list type="bullet">
-/// <item><c>Authority</c>: the token issuer, e.g. <c>https://login.microsoftonline.com/[TENANT_ID]/v2.0</c>.</item>
-/// <item><c>MetadataAddress</c> (optional): where to read the issuer's metadata, if not below the authority.</item>
-/// <item><c>Audience</c>: the API's client ID.</item>
-/// <item><c>ClientId</c>: the frontend's client ID. Only tokens it requested (<c>azp</c>) are accepted.</item>
-/// </list>
+/// who use the frontend (NFR-34). Settings: <see cref="AuthOptions"/>.
 /// </summary>
 public static partial class ApiAuthentication
 {
-    private static readonly string[] _requiredSettings = ["Authority", "Audience", "ClientId"];
-    public const string SectionName = "Auth";
     public const string RequiredRole = "SocialVisionary";
     public const string RequiredScope = "access_as_user";
 
@@ -33,35 +26,38 @@ public static partial class ApiAuthentication
 
     public static IServiceCollection AddApiAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
-        var section = configuration.GetSection(SectionName);
+        services.AddOptions<AuthOptions>().Bind(configuration.GetSection(AuthOptions.SectionName));
+        services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
         services.AddSingleton<IncompleteConfigurationWarning>();
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
-            {
-                options.Authority = section["Authority"];
-                var metadataAddress = section["MetadataAddress"];
-                if (!string.IsNullOrWhiteSpace(metadataAddress))
-                {
-                    options.MetadataAddress = metadataAddress;
-                }
-
-                options.RequireHttpsMetadata = RequiresHttpsMetadata(
-                    options.MetadataAddress ?? $"{options.Authority?.TrimEnd('/')}/.well-known/openid-configuration");
-                options.MapInboundClaims = false;
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidAudience = section["Audience"],
-                    ValidateAudience = true,
-                    ValidateIssuer = true,
-                    ValidateLifetime = true,
-                    RequireSignedTokens = true,
-                    RequireExpirationTime = true,
-                    ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
-                    NameClaimType = "name",
-                    RoleClaimType = "roles",
-                };
-            });
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptionsMonitor<AuthOptions>>((options, authOptions) => Configure(options, authOptions.CurrentValue));
         return services;
+    }
+
+    private static void Configure(JwtBearerOptions options, AuthOptions auth)
+    {
+        options.Authority = auth.Authority;
+        if (!string.IsNullOrWhiteSpace(auth.MetadataAddress))
+        {
+            options.MetadataAddress = auth.MetadataAddress;
+        }
+
+        options.RequireHttpsMetadata = RequiresHttpsMetadata(
+            options.MetadataAddress ?? $"{options.Authority?.TrimEnd('/')}/.well-known/openid-configuration");
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidAudience = auth.Audience,
+            ValidateAudience = true,
+            ValidateIssuer = true,
+            ValidateLifetime = true,
+            RequireSignedTokens = true,
+            RequireExpirationTime = true,
+            ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
+            NameClaimType = "name",
+            RoleClaimType = "roles",
+        };
     }
 
     /// <summary>Metadata (and with it the signing keys) must come over HTTPS, except from a local test issuer.</summary>
@@ -75,17 +71,19 @@ public static partial class ApiAuthentication
     public static async Task<int?> AuthorizeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var section = context.RequestServices.GetRequiredService<IConfiguration>().GetSection(SectionName);
-        var clientId = section["ClientId"];
-        var missing = _requiredSettings.Where(key => string.IsNullOrWhiteSpace(section[key])).ToList();
-        if (missing.Count > 0)
+        AuthOptions auth;
+        try
+        {
+            auth = context.RequestServices.GetRequiredService<IOptions<AuthOptions>>().Value;
+        }
+        catch (OptionsValidationException exception)
         {
             // Fail closed: without a complete configuration no request gets through.
-            // Log the names of the missing settings only, never values.
+            // The validator names the missing settings only, never values.
             if (context.RequestServices.GetRequiredService<IncompleteConfigurationWarning>().TryClaim())
             {
                 var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ApiAuthentication));
-                LogIncompleteConfiguration(logger, string.Join(", ", missing.Select(key => $"{SectionName}:{key}")));
+                LogIncompleteConfiguration(logger, string.Join("; ", exception.Failures));
             }
 
             return StatusCodes.Status500InternalServerError;
@@ -98,7 +96,7 @@ public static partial class ApiAuthentication
             return StatusCodes.Status401Unauthorized;
         }
 
-        if (!IsAllowed(result.Principal, clientId!))
+        if (!IsAllowed(result.Principal, auth.ClientId!))
         {
             return StatusCodes.Status403Forbidden;
         }
@@ -112,8 +110,8 @@ public static partial class ApiAuthentication
         && user.FindAll("roles").Any(role => role.Value == RequiredRole)
         && user.FindAll("scp").SelectMany(scope => scope.Value.Split(' ')).Contains(RequiredScope, StringComparer.Ordinal);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Token validation is not configured, so every protected request is rejected. Missing settings: {MissingSettings}")]
-    private static partial void LogIncompleteConfiguration(ILogger logger, string missingSettings);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Token validation is not configured, so every protected request is rejected. {Failures}")]
+    private static partial void LogIncompleteConfiguration(ILogger logger, string failures);
 
     /// <summary>Logs the incomplete configuration once per host instead of on every request.</summary>
     private sealed class IncompleteConfigurationWarning
