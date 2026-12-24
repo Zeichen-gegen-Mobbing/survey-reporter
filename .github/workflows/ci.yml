@@ -38,7 +38,7 @@ jobs:
         run: dotnet test --solution SurveyReporter.slnx --no-build --configuration Release
 
   web:
-    name: Web (lint, format, unit tests, build, API client, NFR-32)
+    name: Web (lint, format, unit tests, build, API client)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -62,18 +62,8 @@ jobs:
           git diff --exit-code -- src/api/schema.d.ts
       - name: Unit tests
         run: pnpm test
-      # NFR-32: build with a random canary in every variable that could hold the API key.
-      # If the key ever reaches the frontend (e.g. inlined by Vite from VITE_*), the scan finds the canary.
-      - name: Build (with NFR-32 canary)
+      - name: Build
         run: pnpm run build
-        env:
-          LamaPoll__ApiKey: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
-          LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
-          VITE_LAMAPOLL_API_KEY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: NFR-32 no secret references or canary in build output
-        run: pnpm run check:secrets
-        env:
-          NFR32_CANARY: NFR32-CANARY-${{ github.run_id }}-${{ github.run_attempt }}
 
   api:
     name: API tests (Bruno)

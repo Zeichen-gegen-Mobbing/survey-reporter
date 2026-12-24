@@ -87,5 +87,5 @@ The mock's issuer is `https://localhost/mock-issuer` (no port) so that the API a
 - MSAL runs in Entra ID mode against the mock (the mock returns `client_info` like Entra ID); differences to Entra ID can still exist.
 - Contributors with an existing `src/SurveyReporter.Api/local.settings.json` must add the new `Auth__*` and `LamaPoll__ApiKey` settings or delete the file.
 - `pnpm dev` now serves `https://localhost:5173`.
-- **NFR-32 scan:** MSAL's bundle contains the OAuth parameter names `client_secret` and `clientSecret`, so the scan no longer has a client secret pattern (maintainer's review). The app has no client secret. The scan prints only file and kind of finding, never the match.
+- **NFR-32 scan:** removed together with its canary (maintainer's review of #35). The ESLint allowlist for `import.meta.env` stays.
 - **OpenAPI:** protected operations declare a bearer security requirement; only `/health` has none.

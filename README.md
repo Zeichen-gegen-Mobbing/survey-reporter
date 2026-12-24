@@ -98,12 +98,11 @@ pnpm lint            # ESLint
 pnpm format:check    # Prettier (pnpm format fixes it)
 pnpm test            # unit tests (Vitest)
 pnpm build           # type check and production build
-pnpm check:secrets   # NFR-32: no secret references in the build output (run after build)
 pnpm test:e2e        # end-to-end tests in Chromium, Firefox and WebKit
 pnpm test:e2e:edge   # end-to-end test in Microsoft Edge (Edge must be installed)
 ```
 
-`pnpm check:secrets` also fails if the value of the `NFR32_CANARY` environment variable appears in the build output. CI builds with that canary in every variable that could hold the API key. In CI (`CI` set), the scan fails if `NFR32_CANARY` is missing. ESLint only allows Vite's built-in values and the public settings `VITE_API_BASE_URL` and `VITE_AUTH_*` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
+ESLint only allows Vite's built-in values and the public settings `VITE_API_BASE_URL` and `VITE_AUTH_*` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
 
 Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests build the web app in `e2e` mode (sign-in settings from `src/web/.env.e2e`) and start the mock issuer, the API and a preview server themselves. A running API (e.g. from `pnpm dev`) is reused.
 
@@ -123,7 +122,7 @@ The frontend client is generated from the OpenAPI description (see [ADR 0002](do
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every pull request and on `main`:
 
 - `dotnet`: format check, build, unit tests (incl. NFR-11 and the OpenAPI check).
-- `web`: lint, format check, API client check, unit tests, build with an NFR-32 canary and the NFR-32 scan.
+- `web`: lint, format check, API client check, unit tests, build.
 - `api`: Bruno API tests against the Functions host and the mock issuer.
 - `e2e`: end-to-end tests in Chromium, Firefox and WebKit on Linux, WebKit on macOS and Edge on Windows (NFR-41).
 
