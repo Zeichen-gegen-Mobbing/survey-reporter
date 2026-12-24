@@ -5,7 +5,8 @@
 data "azurerm_client_config" "current" {}
 
 resource "azurerm_key_vault" "this" {
-  name                = "kv-${var.workload}-${var.environment}-${local.region}-${random_string.suffix.result}"
+  # At most 24 characters: a name suffix takes the place of the region.
+  name                = "kv-${var.workload}-${var.environment}${var.name_suffix == "" ? "-${local.region}" : var.name_suffix}-${random_string.suffix.result}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
   tenant_id           = data.azurerm_client_config.current.tenant_id

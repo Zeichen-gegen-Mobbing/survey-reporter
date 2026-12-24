@@ -17,7 +17,7 @@ resource "random_uuid" "api_scope_id" {}
 resource "random_uuid" "social_visionary_role_id" {}
 
 resource "azuread_application" "api" {
-  display_name            = "Survey Reporter API (${var.environment})"
+  display_name            = "Survey Reporter API (${var.environment}${local.name_suffix})"
   sign_in_audience        = "AzureADMyOrg"
   owners                  = local.app_owners
   prevent_duplicate_names = true
@@ -64,7 +64,7 @@ resource "azuread_service_principal" "api" {
 }
 
 resource "azuread_application" "web" {
-  display_name            = "Survey Reporter (${var.environment})"
+  display_name            = "Survey Reporter (${var.environment}${local.name_suffix})"
   sign_in_audience        = "AzureADMyOrg"
   owners                  = local.app_owners
   prevent_duplicate_names = true

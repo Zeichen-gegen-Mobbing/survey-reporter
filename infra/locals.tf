@@ -22,6 +22,9 @@ locals {
   region     = local.eu_region_abbreviations[var.location]
   swa_region = local.static_web_app_region_abbreviations[var.static_web_app_location]
 
+  # Empty in production, so its names never change.
+  name_suffix = var.name_suffix == "" ? "" : "-${var.name_suffix}"
+
   tags = {
     workload    = var.workload
     environment = var.environment
