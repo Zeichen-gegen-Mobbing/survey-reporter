@@ -1,34 +1,47 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace SurveyReporter.Core.Tests;
 
 public class LamaPollOptionsTests
 {
     [Test]
-    public async Task ReadsTheLamaPollSection()
-    {
-        await Assert.That(LamaPollOptions.SectionName).IsEqualTo("LamaPoll");
-    }
-
-    [Test]
     [Arguments(null)]
     [Arguments("")]
     [Arguments("   ")]
-    public async Task MissingOrBlankKeyIsNotConfigured(string? apiKey)
+    public async Task MissingOrBlankKeyIsInvalid(string? apiKey)
     {
-        await Assert.That(new LamaPollOptions { ApiKey = apiKey }.IsApiKeyConfigured).IsFalse();
-    }
-
-    [Test]
-    public async Task NonBlankKeyIsConfigured()
-    {
-        await Assert.That(new LamaPollOptions { ApiKey = "[API_KEY]" }.IsApiKeyConfigured).IsTrue();
+        await Assert.That(IsValid(new LamaPollOptions { ApiKey = apiKey! })).IsFalse();
     }
 
     [Test]
     [Arguments("@Microsoft.KeyVault(VaultName=[VAULT];SecretName=[SECRET])")]
     [Arguments("  @microsoft.keyvault(SecretUri=https://[VAULT].vault.azure.net/secrets/[SECRET])")]
-    public async Task UnresolvedKeyVaultReferenceIsNotConfigured(string apiKey)
+    public async Task UnresolvedKeyVaultReferenceIsInvalid(string apiKey)
     {
         // Azure keeps the reference string as the value if it can't resolve the reference.
-        await Assert.That(new LamaPollOptions { ApiKey = apiKey }.IsApiKeyConfigured).IsFalse();
+        await Assert.That(IsValid(new LamaPollOptions { ApiKey = apiKey })).IsFalse();
     }
+
+    [Test]
+    public async Task NonBlankKeyIsValid()
+    {
+        await Assert.That(IsValid(new LamaPollOptions { ApiKey = "[API_KEY]" })).IsTrue();
+    }
+
+    [Test]
+    public async Task ValidationErrorsNeverContainTheKey()
+    {
+        var results = new List<ValidationResult>();
+        Validator.TryValidateObject(
+            new LamaPollOptions { ApiKey = "@Microsoft.KeyVault(SYNTHETIC)" },
+            new ValidationContext(new object()),
+            results,
+            validateAllProperties: true);
+
+        await Assert.That(results).IsNotEmpty();
+        await Assert.That(string.Join("\n", results.Select(result => result.ErrorMessage))).DoesNotContain("SYNTHETIC");
+    }
+
+    private static bool IsValid(LamaPollOptions options) =>
+        Validator.TryValidateObject(options, new ValidationContext(options), [], validateAllProperties: true);
 }
