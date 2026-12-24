@@ -27,10 +27,10 @@ internal sealed class LamaPollHealthCheck(IOptions<LamaPollOptions> options) : I
             _ = options.Value;
             return Task.FromResult(HealthCheckResult.Healthy());
         }
-        catch (OptionsValidationException exception)
+        catch (OptionsValidationException)
         {
-            // The validation messages name the problem only, never the key.
-            return Task.FromResult(HealthCheckResult.Unhealthy(string.Join("; ", exception.Failures)));
+            // No details: the anonymous health endpoint only needs healthy or not.
+            return Task.FromResult(HealthCheckResult.Unhealthy());
         }
     }
 }
