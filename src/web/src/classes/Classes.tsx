@@ -3,8 +3,8 @@ import type { ApiClient } from '../api/client';
 import type { components } from '../api/schema';
 import { RedirectingError } from '../auth/auth';
 import { deniedMessage, signInFailedMessage } from '../auth/messages';
+import { ClassSelection, type ClassResponses } from './ClassSelection';
 
-type ClassResponses = components['schemas']['ClassList']['classes'][number];
 type LamaPollError = components['schemas']['LamaPollProblem']['error'];
 
 type ViewState =
@@ -55,7 +55,7 @@ async function loadClasses(
   }
 }
 
-/** All schools and classes with their number of finished responses. */
+/** Loads the schools and classes with finished responses and lets the user select one. */
 export function Classes({
   client,
   username,
@@ -87,27 +87,5 @@ export function Classes({
   if (view.classes.length === 0) {
     return <p>Es gibt noch keine beendeten Antworten.</p>;
   }
-  return (
-    <table>
-      <caption>Beendete Antworten je Klasse</caption>
-      <thead>
-        <tr>
-          <th scope="col">Schule</th>
-          <th scope="col">Klassenstufe</th>
-          <th scope="col">Klasse</th>
-          <th scope="col">Beendete Antworten</th>
-        </tr>
-      </thead>
-      <tbody>
-        {view.classes.map((row) => (
-          <tr key={JSON.stringify([row.school, row.grade, row.class])}>
-            <td>{row.school || 'ohne Angabe'}</td>
-            <td>{row.grade || 'ohne Angabe'}</td>
-            <td>{row.class || 'ohne Angabe'}</td>
-            <td>{row.finishedResponses}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  return <ClassSelection classes={view.classes} />;
 }

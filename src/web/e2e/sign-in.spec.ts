@@ -34,6 +34,31 @@ test('a Social Visionary signs in, sees the classes and signs out (web -> API ->
   await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
 });
 
+test('a Social Visionary selects a school and one of its classes', async ({
+  page,
+}) => {
+  await signInAs(page, 'social-visionary');
+
+  await page.getByLabel('Schule').selectOption('schule-a');
+  // Offered are only classes of this school with finished responses.
+  await expect(page.getByLabel('Klasse').getByRole('option')).toHaveText([
+    'Alle Klassen',
+    '7A',
+    '7B',
+    '10A',
+  ]);
+  await page.getByLabel('Klasse').selectOption('10A');
+
+  await expect(
+    page.getByRole('heading', { name: 'Ausgewählte Klasse' }),
+  ).toBeVisible();
+  await expect(page.getByRole('definition')).toHaveText([
+    'schule-a',
+    '10A',
+    '19',
+  ]);
+});
+
 test('a user without the role sees that the account has no access', async ({
   page,
 }) => {
