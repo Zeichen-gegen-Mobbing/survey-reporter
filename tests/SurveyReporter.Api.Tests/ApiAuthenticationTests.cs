@@ -149,7 +149,7 @@ public class ApiAuthenticationTests
 
         var validate = () => services.GetRequiredService<IStartupValidator>().Validate();
 
-        await Assert.That(validate).Throws<OptionsValidationException>().WithMessageContaining("Auth:Audience");
+        await Assert.That(validate).Throws<OptionsValidationException>().WithMessageContaining("Audience");
         await Assert.That(validate).Throws<OptionsValidationException>().WithMessageNotContaining(Issuer);
     }
 

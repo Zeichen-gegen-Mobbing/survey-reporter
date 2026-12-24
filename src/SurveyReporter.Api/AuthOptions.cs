@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Options;
+using System.ComponentModel.DataAnnotations;
 
 namespace SurveyReporter.Api;
 
@@ -14,28 +14,11 @@ public sealed class AuthOptions
 {
     public const string SectionName = "Auth";
 
+    [Required]
     public string? Authority { get; set; }
 
     public string? MetadataAddress { get; set; }
 
+    [Required]
     public string? Audience { get; set; }
-}
-
-/// <summary>Reports missing settings by name only, never with values.</summary>
-internal sealed class AuthOptionsValidator : IValidateOptions<AuthOptions>
-{
-    public ValidateOptionsResult Validate(string? name, AuthOptions options)
-    {
-        var missing = new[]
-            {
-                (Key: nameof(AuthOptions.Authority), options.Authority),
-                (Key: nameof(AuthOptions.Audience), options.Audience),
-            }
-            .Where(setting => string.IsNullOrWhiteSpace(setting.Item2))
-            .Select(setting => $"{AuthOptions.SectionName}:{setting.Key}")
-            .ToList();
-        return missing.Count == 0
-            ? ValidateOptionsResult.Success
-            : ValidateOptionsResult.Fail($"Missing settings: {string.Join(", ", missing)}");
-    }
 }
