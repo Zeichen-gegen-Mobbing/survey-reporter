@@ -1,7 +1,10 @@
+using System.Reflection;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,8 +22,20 @@ public static partial class ApiAuthentication
     public const string RequiredRole = "SocialVisionary";
     public const string RequiredScope = "access_as_user";
 
-    /// <summary>Functions that run without a token. Everything else requires one (secure by default).</summary>
-    public static IReadOnlySet<string> AnonymousFunctions { get; } = new HashSet<string>(StringComparer.Ordinal) { HealthFunction.Name };
+    /// <summary>
+    /// Functions marked with <see cref="AllowAnonymousAttribute"/> run without a token. Everything else requires one
+    /// (secure by default).
+    /// </summary>
+    public static IReadOnlySet<string> AnonymousFunctions { get; } = AnonymousFunctionsIn(typeof(ApiAuthentication).Assembly.GetTypes());
+
+    /// <summary>Names of the functions in <paramref name="types"/> that are marked with <see cref="AllowAnonymousAttribute"/>.</summary>
+    public static IReadOnlySet<string> AnonymousFunctionsIn(IEnumerable<Type> types) =>
+        types
+            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance))
+            .Where(method => method.GetCustomAttribute<AllowAnonymousAttribute>() is not null)
+            .Select(method => method.GetCustomAttribute<FunctionAttribute>()?.Name)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
 
     public static bool IsAnonymous(string functionName) => AnonymousFunctions.Contains(functionName);
 
