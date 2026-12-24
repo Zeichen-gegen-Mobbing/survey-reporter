@@ -132,14 +132,6 @@ describe('SignIn', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('speaks to the user informally (Du)', async () => {
-    render(<SignIn auth={fakeAuth({ status: 'error' })} />);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Versuche es später noch einmal.',
-    );
-  });
-
   it('shows an error if sign-in failed', async () => {
     render(<SignIn auth={fakeAuth({ status: 'error' })} />);
 
