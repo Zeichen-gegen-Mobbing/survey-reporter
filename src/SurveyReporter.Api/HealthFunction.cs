@@ -11,10 +11,6 @@ public sealed class HealthFunction(IOptions<LamaPollOptions> lamaPoll)
 {
     public const string Name = "Health";
 
-    // "If a reference isn't resolved properly, the reference string is used instead."
-    // https://learn.microsoft.com/azure/app-service/app-service-key-vault-references#troubleshoot-key-vault-references
-    private const string UnresolvedKeyVaultReferencePrefix = "@Microsoft.KeyVault(";
-
     // Anonymous on purpose: the deploy smoke test and local readiness checks call it without a token.
     // It only tells whether the LamaPoll API key is set. Never return or log the key or anything
     // derived from it (NFR-31, NFR-32).
@@ -25,11 +21,7 @@ public sealed class HealthFunction(IOptions<LamaPollOptions> lamaPoll)
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public IActionResult Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "health")] HttpRequest request) =>
-        IsApiKeyReadable(lamaPoll.Value)
+        lamaPoll.Value.IsApiKeyConfigured
             ? new OkResult()
             : new StatusCodeResult(StatusCodes.Status500InternalServerError);
-
-    private static bool IsApiKeyReadable(LamaPollOptions options) =>
-        options.IsApiKeyConfigured
-        && !options.ApiKey!.TrimStart().StartsWith(UnresolvedKeyVaultReferencePrefix, StringComparison.OrdinalIgnoreCase);
 }
