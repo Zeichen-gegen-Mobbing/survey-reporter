@@ -75,9 +75,13 @@ tofu apply
 
 The names are in the repository variables `TFSTATE_RESOURCE_GROUP` and `TFSTATE_STORAGE_ACCOUNT`.
 
-Before you confirm, check that the plan replaces or destroys nothing you don't expect: a mistake here affects the production state and access.
+Before you confirm, check that the plan replaces or destroys nothing unless the pull request says so: a mistake here affects the production state and access.
 
 **Lost bootstrap state:** restore an older version of `bootstrap.tfstate` in the `tfstate-bootstrap` container (versions and soft delete are kept for 30 days).
+
+## Clean up staging access
+
+Access created by pull request code can outlive the pull request. When someone loses write access to the repository or a pull request looks suspicious, delete unknown app registrations owned by the staging identity (`github-survrep-stg-infra-apply`), and unknown managed identities and role assignments in `rg-survrep-stg-gwc`.
 
 ## Set the LamaPoll API key
 
