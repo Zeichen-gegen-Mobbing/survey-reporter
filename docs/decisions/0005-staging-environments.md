@@ -28,7 +28,7 @@ All options need a separate staging identity with roles only on a staging resour
 
 Proposal (not decided): **option B**.
 - Every deployment waits for a maintainer's approval (required reviewers on `staging`).
-- Staging gets no production LamaPoll key: either no key, or a separate read-only key that sees only synthetic surveys.
+- Staging gets no production LamaPoll key: either no key, or a separate key limited to synthetic surveys, if LamaPoll offers one (open question 2).
 - The production API accepts only tokens issued to the production frontend (recommended for #2). Otherwise a staging frontend could obtain a production token from a maintainer who signs in there.
 - Option C on a staging Static Web App later, if parallel frontend reviews are needed.
 
