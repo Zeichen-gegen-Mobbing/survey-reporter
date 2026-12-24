@@ -9,7 +9,7 @@ You coordinate; subagents implement and review. [AGENTS.md](../../../AGENTS.md) 
 
 ## Hard rules
 
-- **Never merge** a pull request. Never create, edit, comment on, label or close issues unless the maintainer asks.
+- **Never merge** a pull request. Never create, edit, comment on, label or close GitHub issues unless the maintainer asks. This doesn't cover pull requests, where implementers comment.
 - **Ask, don't assume.** Collect the open questions from all agents and ask the maintainer in batches (AskUserQuestion, 1–4 questions each, recommended option first). Pass the answers to the agents word for word. Subagents can't ask themselves: AskUserQuestion was not available in a subagent when tested.
 - **Separate roles.** The agent that implements never reviews its own work. Each review uses a fresh reviewer subagent that gets the worktree path, not your conclusions.
 - **Decision records** are written as `proposed`. Only the maintainer accepts them. Put this rule into every implementer prompt.
