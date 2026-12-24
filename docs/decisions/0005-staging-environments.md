@@ -33,7 +33,7 @@ Proposal (not decided): **option B**.
 - A staging frontend could obtain a production token from a maintainer who signs in there. This needs either an `azp` check in the production API (open in #2) or staging testers without a production role.
 - Option C on a staging Static Web App later, if parallel frontend reviews are needed.
 
-Still to work out: the exact role assignment conditions and how to remove resources created outside the staging state.
+Still to work out: the exact role assignment conditions and how to remove resources created outside the staging state. That includes how to stop one approved run from leaving lasting access behind: managed identities it creates, role or Key Vault access-policy grants, and the staging deployment token, which has to be rotated from outside the pull request's workflow.
 
 ## Open questions
 
