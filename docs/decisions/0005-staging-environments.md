@@ -47,7 +47,6 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 ### Risks
 - Pull request code gets the staging identity without approval (forks get no OIDC token). Mitigation: roles only on the staging resource group and `tfstate-stg`, a federated credential only for `environment:<staging>`, and no real data in staging.
-- A staging frontend could obtain a production token from a maintainer who signs in there. Mitigation: an `azp` check in the production API (open in #2) or staging testers without a production role.
 - A missed close event leaves resources behind; a run can create access outside its state. Mitigation: a scheduled sweep.
 - The dflook actions are third-party. Mitigation: SHA-pinned and on the repository's action allowlist.
 
