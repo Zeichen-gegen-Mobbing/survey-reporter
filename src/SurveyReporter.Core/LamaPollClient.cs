@@ -36,7 +36,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 
     private async Task<long> FindSurveyAsync(CancellationToken cancellationToken)
     {
-        // The search also finds surveys whose name only contains the text.
+        // The search also finds surveys whose name only contains the text. If several have the same name, the first wins.
         var surveys = await GetAsync<List<Survey>>(
             $"polls?search={Uri.EscapeDataString(options.SurveyName)}&limit=1000", cancellationToken).ConfigureAwait(false);
 
