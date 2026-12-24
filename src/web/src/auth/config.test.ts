@@ -23,16 +23,7 @@ describe('readAuthConfig', () => {
       readAuthConfig({
         ...complete,
         VITE_AUTH_KNOWN_AUTHORITIES: 'localhost:5173, localhost',
-      })?.knownAuthorities,
+      }).knownAuthorities,
     ).toEqual(['localhost:5173', 'localhost']);
-  });
-
-  it.each([
-    'VITE_AUTH_AUTHORITY',
-    'VITE_AUTH_CLIENT_ID',
-    'VITE_AUTH_API_SCOPE',
-  ] as const)('is missing without %s', (name) => {
-    expect(readAuthConfig({ ...complete, [name]: '' })).toBeNull();
-    expect(readAuthConfig({ ...complete, [name]: undefined })).toBeNull();
   });
 });

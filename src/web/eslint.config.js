@@ -66,7 +66,7 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': 'off' },
   },
   {
-    files: ['*.{js,ts}', 'e2e/**/*.ts'],
+    files: ['*.{js,ts}', 'config/**/*.ts', 'e2e/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   prettier,

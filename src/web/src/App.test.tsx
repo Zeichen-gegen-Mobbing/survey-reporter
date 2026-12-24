@@ -21,12 +21,4 @@ describe('App', () => {
       await screen.findByRole('button', { name: 'Anmelden' }),
     ).toBeInTheDocument();
   });
-
-  it('explains that sign-in is not configured', () => {
-    render(<App auth={null} />);
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Die Anmeldung ist nicht eingerichtet.',
-    );
-  });
 });
