@@ -17,6 +17,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
    - **`code-reviewer`** ([.claude/agents/code-reviewer.md](.claude/agents/code-reviewer.md)): issue solved, correctness, tests, design, commits.
    - **`nfr-reviewer`** ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)): non-functional requirements.
    - **`security-review`** skill (`/security-review`): security review of the pending changes.
+   - **Manual check (big changes):** run the app locally (`pnpm dev`), click through the changed flows in a real browser and report in the pull request what you did and saw.
 
    If a subagent or skill is not available, stop and report an error. Don't replace it with your own review.
 5. **Pull request:** open it using the template, reference the issue (`Closes #<no>` if the pull request solves the whole issue, otherwise `Refs #<no>` and what is left) and list the affected NFR IDs.
