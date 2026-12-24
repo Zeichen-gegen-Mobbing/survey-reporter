@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SurveyReporter.Core;
 
@@ -18,7 +19,7 @@ public static class LamaPollServiceCollectionExtensions
 }
 
 /// <summary>The LamaPoll API key is set and its Key Vault reference is resolved.</summary>
-internal sealed class LamaPollHealthCheck(IOptions<LamaPollOptions> options) : IHealthCheck
+internal sealed partial class LamaPollHealthCheck(IOptions<LamaPollOptions> options, ILogger<LamaPollHealthCheck> logger) : IHealthCheck
 {
     public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
@@ -27,10 +28,14 @@ internal sealed class LamaPollHealthCheck(IOptions<LamaPollOptions> options) : I
             _ = options.Value;
             return Task.FromResult(HealthCheckResult.Healthy());
         }
-        catch (OptionsValidationException)
+        catch (OptionsValidationException exception)
         {
-            // No details: the anonymous health endpoint only needs healthy or not.
+            // The validation messages are fixed texts and never contain the key.
+            LogInvalidSettings(logger, string.Join("; ", exception.Failures));
             return Task.FromResult(HealthCheckResult.Unhealthy());
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The LamaPoll settings are invalid: {Failures}")]
+    private static partial void LogInvalidSettings(ILogger logger, string failures);
 }
