@@ -33,7 +33,7 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 
 - **Ask, don't assume.** If something is unclear or missing (requirements, design decisions, data, access), ask the user (e.g. with the AskUserQuestion tool) or your agent team instead of guessing.
 - **Only what is verified.** Don't implement or document behavior you haven't verified (e.g. tested, or confirmed in official docs). Say in the pull request what wasn't tested. Keep READMEs short; reasons and trade-offs belong in a decision record.
-- **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with status `proposed` (`**Status**: proposed`). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
+- **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md) and status `proposed` (`**Status**: proposed`). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
 - **Follow [docs/non-functional-requirements.md](docs/non-functional-requirements.md) in every change.**
 - Keep business logic separate from hosting-specific code (NFR-11).
 - **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`).
