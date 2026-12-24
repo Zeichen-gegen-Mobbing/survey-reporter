@@ -13,7 +13,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 3. **Test first**, in small steps. Each step is **Test → Commit → Change → Commit**:
    1. Write a failing test for the next piece of behavior and commit it (`test: …`).
    2. Implement the change until the test passes and commit it (`feat: …`, `fix: …`, …).
-4. **Self-review:** all code is reviewed before the pull request. Run these reviews on your changes and fix every finding, each fix as its own commit:
+4. **Review before pushing:** fresh reviewer subagents review all changes before each push (with an orchestrator, it starts them). The implementer never reviews its own work; it fixes every finding, each fix as its own commit:
    - **`code-reviewer`** ([.claude/agents/code-reviewer.md](.claude/agents/code-reviewer.md)): issue solved, correctness, tests, design, commits.
    - **`nfr-reviewer`** ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)): non-functional requirements.
    - **`security-review`** skill (`/security-review`): security review of the pending changes.
