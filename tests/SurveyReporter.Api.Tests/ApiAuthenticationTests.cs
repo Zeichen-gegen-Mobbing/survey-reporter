@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
@@ -170,7 +171,7 @@ public class ApiAuthenticationTests
     }
 
     [Test]
-    public async Task LogsTheIncompleteConfigurationOnlyOnce()
+    public async Task LogsTheIncompleteConfigurationOnEveryRequest()
     {
         var logs = new CapturingLoggerProvider();
         var settings = Settings().Where(setting => setting.Key != "Auth:ClientId").ToList();
@@ -178,10 +179,23 @@ public class ApiAuthenticationTests
         var second = new DefaultHttpContext { RequestServices = first.RequestServices };
 
         await ApiAuthentication.AuthorizeAsync(first);
-        await ApiAuthentication.AuthorizeAsync(second);
 
         await Assert.That(await ApiAuthentication.AuthorizeAsync(second)).IsEqualTo(StatusCodes.Status500InternalServerError);
-        await Assert.That(logs.Entries.Count(entry => entry.Level == LogLevel.Warning)).IsEqualTo(1);
+        await Assert.That(logs.Entries.Count(entry => entry.Level == LogLevel.Warning)).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task FailsOnStartupWhenSettingsAreMissing()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(Settings().Where(setting => setting.Key != "Auth:Audience"))
+            .Build();
+        using var services = new ServiceCollection().AddLogging().AddApiAuthentication(configuration).BuildServiceProvider();
+
+        var validate = () => services.GetRequiredService<IStartupValidator>().Validate();
+
+        await Assert.That(validate).Throws<OptionsValidationException>().WithMessageContaining("Auth:Audience");
+        await Assert.That(validate).Throws<OptionsValidationException>().WithMessageNotContaining(Issuer);
     }
 
     [Test]
