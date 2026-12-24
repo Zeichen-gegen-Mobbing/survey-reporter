@@ -1,8 +1,9 @@
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using SurveyReporter.Core;
 using SurveyReporter.OpenApi;
 
 namespace SurveyReporter.Api.Tests;
@@ -70,15 +71,13 @@ public class HealthFunctionTests
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers)> Invoke(string? apiKey)
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["LamaPoll:ApiKey"] = apiKey })
-            .Build();
+        var options = Options.Create(new LamaPollOptions { ApiKey = apiKey });
         using var services = new ServiceCollection().AddLogging().AddMvcCore().Services.BuildServiceProvider();
         using var body = new MemoryStream();
         var context = new DefaultHttpContext { RequestServices = services };
         context.Response.Body = body;
 
-        var result = new HealthFunction(configuration).Run(context.Request);
+        var result = new HealthFunction(options).Run(context.Request);
         await result.ExecuteResultAsync(new ActionContext { HttpContext = context });
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(body.ToArray()), context.Response.Headers);
