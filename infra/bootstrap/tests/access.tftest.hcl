@@ -114,6 +114,27 @@ override_resource {
   }
 }
 
+override_resource {
+  target = azuread_service_principal.staging
+  values = {
+    object_id = "88888888-8888-8888-8888-888888888888"
+  }
+}
+
+override_resource {
+  target = azurerm_resource_group.staging
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-staging"
+  }
+}
+
+override_resource {
+  target = azurerm_storage_container.staging_state
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest/blobServices/default/containers/tfstate-stg"
+  }
+}
+
 run "access" {
   command = plan
 
@@ -133,24 +154,53 @@ run "access" {
   }
 
   assert {
-    condition = alltrue([
-      for role in [
-        "b7e6dc6d-f1e8-4753-8033-0f276bb0955b", # Storage Blob Data Owner
-        "4633458b-17de-408a-b874-0445c86b69e6", # Key Vault Secrets User
-        "3913510d-42f4-4e42-8a64-420c390055eb", # Monitoring Metrics Publisher
-      ] : strcontains(azurerm_role_assignment.apply_rbac_admin.condition, role)
-    ])
-    error_message = "The condition must allow the three roles the Function App identity needs."
+    condition     = azurerm_role_assignment.staging_contributor.role_definition_name == "Contributor" && azurerm_role_assignment.staging_contributor.scope == azurerm_resource_group.staging.id && azurerm_role_assignment.staging_contributor.principal_id == azuread_service_principal.staging.object_id
+    error_message = "The staging identity must be Contributor on the staging resource group only."
   }
 
   assert {
-    condition     = length(regexall("RoleDefinitionId\\] ForAnyOfAnyValues:GuidEquals", azurerm_role_assignment.apply_rbac_admin.condition)) == 2 && length(regexall("PrincipalType\\] ForAnyOfAnyValues:StringEqualsIgnoreCase \\{'ServicePrincipal'\\}", azurerm_role_assignment.apply_rbac_admin.condition)) == 2
+    condition     = azurerm_role_assignment.staging_rbac_admin.role_definition_name == "Role Based Access Control Administrator" && azurerm_role_assignment.staging_rbac_admin.scope == azurerm_resource_group.staging.id && azurerm_role_assignment.staging_rbac_admin.principal_id == azuread_service_principal.staging.object_id && azurerm_role_assignment.staging_rbac_admin.condition_version == "2.0"
+    error_message = "The staging identity must be RBAC Administrator on the staging resource group only, with a condition."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.staging_secrets.role_definition_name == "Key Vault Secrets Officer" && azurerm_role_assignment.staging_secrets.scope == azurerm_resource_group.staging.id && azurerm_role_assignment.staging_secrets.principal_id == azuread_service_principal.staging.object_id
+    error_message = "The staging identity must write secrets only in the staging resource group."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.staging_state.role_definition_name == "Storage Blob Data Contributor" && azurerm_role_assignment.staging_state.scope == azurerm_storage_container.staging_state.id && azurerm_role_assignment.staging_state.principal_id == azuread_service_principal.staging.object_id
+    error_message = "The staging identity must write the staging state container only."
+  }
+
+  # The conditions of both RBAC administrators, each for adding and for removing (2 matches).
+  assert {
+    condition = alltrue(flatten([
+      for a in [azurerm_role_assignment.apply_rbac_admin, azurerm_role_assignment.staging_rbac_admin] : [
+        for m in regexall("RoleDefinitionId\\] ForAnyOfAnyValues:GuidEquals \\{([^}]*)\\}", a.condition) : toset(split(", ", m[0])) == toset([
+          "b7e6dc6d-f1e8-4753-8033-0f276bb0955b", # Storage Blob Data Owner
+          "4633458b-17de-408a-b874-0445c86b69e6", # Key Vault Secrets User
+          "3913510d-42f4-4e42-8a64-420c390055eb", # Monitoring Metrics Publisher
+        ])
+      ]
+    ]))
+    error_message = "The conditions must allow exactly the three roles the Function App identity needs."
+  }
+
+  assert {
+    condition = alltrue([
+      for a in [azurerm_role_assignment.apply_rbac_admin, azurerm_role_assignment.staging_rbac_admin] :
+      length(regexall("RoleDefinitionId\\] ForAnyOfAnyValues:GuidEquals", a.condition)) == 2 && length(regexall("PrincipalType\\] ForAnyOfAnyValues:StringEqualsIgnoreCase \\{'ServicePrincipal'\\}", a.condition)) == 2
+    ])
     error_message = "Adding and removing role assignments must be limited to the allowed roles and to service principals."
   }
 
   assert {
-    condition     = length(regexall("PrincipalId\\] ForAnyOfAllValues:GuidNotEquals \\{44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777\\}", azurerm_role_assignment.apply_rbac_admin.condition)) == 2
-    error_message = "The apply identity must not add or remove role assignments for itself or for the plan identity, which runs unreviewed pull request code."
+    condition = alltrue([
+      for a in [azurerm_role_assignment.apply_rbac_admin, azurerm_role_assignment.staging_rbac_admin] :
+      length(regexall("PrincipalId\\] ForAnyOfAllValues:GuidNotEquals \\{44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777, 88888888-8888-8888-8888-888888888888\\}", a.condition)) == 2
+    ])
+    error_message = "No CI identity may change role assignments of a CI identity: the plan and staging identities run unreviewed pull request code."
   }
 
   # The plan identity refreshes the main configuration in pull request plans
@@ -185,7 +235,14 @@ run "access" {
     error_message = "The plan identity must only read the state container."
   }
 
-  # Add every new azurerm_role_assignment to this list and to the one below.
+  # Add every new azurerm_role_assignment to the three lists below.
+  assert {
+    condition     = length(regexall("resource \"azurerm_role_assignment\"", join("\n", [for f in fileset(path.module, "*.tf") : file("${path.module}/${f}")]))) == 10
+    error_message = "A role assignment was added or removed: update the three lists below and this number."
+  }
+
+  # Production resources, including the Key Vault, are in the workload resource
+  # group; production state is in the tfstate container.
   assert {
     condition = alltrue([
       for a in [
@@ -195,6 +252,28 @@ run "access" {
         azurerm_role_assignment.plan_reader,
         azurerm_role_assignment.plan_list,
         azurerm_role_assignment.plan_state,
+        azurerm_role_assignment.staging_contributor,
+        azurerm_role_assignment.staging_rbac_admin,
+        azurerm_role_assignment.staging_secrets,
+        azurerm_role_assignment.staging_state,
+      ] : contains([azurerm_resource_group.staging.id, azurerm_storage_container.staging_state.id], a.scope) == (a.principal_id == azuread_service_principal.staging.object_id)
+    ])
+    error_message = "The staging identity must have roles only on staging, and no other CI identity may have any there."
+  }
+
+  assert {
+    condition = alltrue([
+      for a in [
+        azurerm_role_assignment.apply_contributor,
+        azurerm_role_assignment.apply_rbac_admin,
+        azurerm_role_assignment.apply_state,
+        azurerm_role_assignment.plan_reader,
+        azurerm_role_assignment.plan_list,
+        azurerm_role_assignment.plan_state,
+        azurerm_role_assignment.staging_contributor,
+        azurerm_role_assignment.staging_rbac_admin,
+        azurerm_role_assignment.staging_secrets,
+        azurerm_role_assignment.staging_state,
       ] : strcontains(a.scope, "/resourceGroups/")
     ])
     error_message = "No identity may get a role on the whole subscription."
@@ -205,7 +284,6 @@ run "access" {
     error_message = "The bootstrap state must have its own container in the state storage account."
   }
 
-  # Add every new azurerm_role_assignment to this list and to the one above.
   assert {
     condition = alltrue([
       for a in [
@@ -215,6 +293,10 @@ run "access" {
         azurerm_role_assignment.plan_reader,
         azurerm_role_assignment.plan_list,
         azurerm_role_assignment.plan_state,
+        azurerm_role_assignment.staging_contributor,
+        azurerm_role_assignment.staging_rbac_admin,
+        azurerm_role_assignment.staging_secrets,
+        azurerm_role_assignment.staging_state,
       ] : a.scope != azurerm_storage_container.bootstrap_state.id && a.scope != azurerm_storage_account.this.id
     ])
     error_message = "CI identities must not access the bootstrap state: CI could otherwise tamper with state an admin applies with high rights."
