@@ -41,7 +41,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 ### Negative
 - `infra/` must run several times side by side:
   - `environment` stays `stg`; a new optional name suffix (the pull request number) goes into every resource and app registration name. The Key Vault name already has 23 of its 24 characters (`kv-survrep-stg-gwc-` plus the random suffix), so it needs a shorter scheme;
-  - the Key Vault has `prevent_destroy` and purge protection with `purge_soft_delete_on_destroy = false`, so each closed pull request would leave a soft-deleted vault for 90 days;
+  - each pull request environment gets a Key Vault with a random secret in place of the LamaPoll key, so the Key Vault access is tested like in production. In staging, the vault has no `prevent_destroy` and no purge protection. Soft delete can't be turned off, so each closed pull request leaves a soft-deleted vault for the retention period (at least 7 days, [docs](https://learn.microsoft.com/azure/key-vault/general/soft-delete-overview));
   - each pull request creates its own app registrations, so the staging identity gets `Application.ReadWrite.OwnedBy`. Assigning the users needs `AppRoleAssignment.ReadWrite.All` and `Application.Read.All`, the least privileged application permissions Microsoft Graph documents for it ([docs](https://learn.microsoft.com/graph/api/serviceprincipal-post-approleassignedto)). `AppRoleAssignment.ReadWrite.All` is tenant-wide;
   - Static Web Apps Free allows 10 apps per subscription ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)) and the subscription already has others, so at most three pull request environments exist at a time.
 - The bootstrap needs a staging resource group, a `tfstate-stg` container, a staging identity and GitHub environment, and must be extended, not re-run: the state resource group name has no environment in it.
@@ -52,6 +52,5 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 ## Open questions
 
-3. Key Vault in staging: none or one without purge protection?
 4. dflook actions or the plain `tofu` commands?
 5. Cleanup of leftovers: a scheduled sweep, or by hand?
