@@ -28,7 +28,7 @@ Alternatives (not proposed): a standing `stg` environment shared by all pull req
 
 ## Risks and open points
 
-- Automatic runs give pull request code the staging identity without approval. Forks get no OIDC token. Branches in this repository get one, and so does Dependabot if the job doesn't exclude it.
+- Automatic runs give pull request code the staging identity without approval. Forks get no OIDC token. Branches in this repository get one. Dependabot possibly does too: its runs can raise `GITHUB_TOKEN` permissions ([docs](https://docs.github.com/code-security/dependabot/troubleshooting-dependabot/troubleshooting-dependabot-on-github-actions)), but an OIDC token for them isn't verified. So the job should exclude Dependabot.
 - So the staging identity may hold roles only on the staging resource group and `tfstate-stg`, never on production, and staging must never hold real data.
 - A staging frontend could obtain a production token from a maintainer who signs in there. This needs either an `azp` check in the production API (open in #2) or staging testers without a production role.
 - A missed or failed close event leaves resources behind, which costs money and uses one of the Static Web App slots. A scheduled sweep would catch this.
