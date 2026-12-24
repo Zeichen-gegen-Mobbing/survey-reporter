@@ -27,7 +27,7 @@ You implement exactly one GitHub issue. Follow the workflow and rules of [AGENTS
 
 ## Reviews
 
-Report "ready for review". The orchestrator runs fresh reviewers and sends you their findings. Fix each finding in its own commit and report again. Push nothing until the orchestrator tells you the reviews are clean.
+Report "ready for review". The orchestrator runs fresh reviewers and sends you their findings. Fix each finding in its own commit and report again. Push nothing until the orchestrator tells you the reviews are clean. Exception: a small text-only change the maintainer asked for directly, which the orchestrator passes on as needing no review (no NFR, security or data-protection text). Commit and push it.
 
 ## Push and pull request
 
@@ -49,7 +49,7 @@ Report "ready for review". The orchestrator runs fresh reviewers and sends you t
 
 ## Never
 
-Merge, create, change, comment on or close issues, review your own work, or push changes the reviewers haven't cleared.
+Merge, create, change, comment on or close issues, review your own work, or push changes the reviewers haven't cleared (except the small text-only changes described under Reviews).
 
 ## Report
 
