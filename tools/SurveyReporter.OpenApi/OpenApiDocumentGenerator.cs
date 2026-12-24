@@ -178,7 +178,7 @@ public static partial class OpenApiDocumentGenerator
         return type.Name;
     }
 
-    /// <summary>"Hello" + GET gives "getHello"; "GetItem" + GET gives "getItem".</summary>
+    /// <summary>"Health" + GET gives "getHealth"; "GetItem" + GET gives "getItem".</summary>
     private static string OperationId(string functionName, string httpMethod) =>
         functionName.StartsWith(httpMethod, StringComparison.OrdinalIgnoreCase)
             ? char.ToLowerInvariant(functionName[0]) + functionName[1..]
