@@ -19,7 +19,7 @@ Verified constraints:
 | What | CI creates a full environment per pull request and destroys it on close | One permanent copy of production; each pull request deploys over it | A frontend URL per pull request; the API comes from A or B |
 | Parallel | Yes | One pull request at a time | Up to 3 frontends |
 | Cost (NFR-51) | Scales to zero, but one Static Web App, Function App and log workspace per open pull request | One more idle set of resources | No extra resources |
-| Security | CI needs a tenant-wide right to create app registrations; leftover resources need a destroy job and a sweep | Fixed app registrations, created outside CI | On the production Static Web App, pull request jobs would deploy with the token that also deploys production, so C only fits a staging Static Web App |
+| Security | CI needs a tenant-wide right to create app registrations; leftover resources need a destroy job and a sweep | Fixed app registrations, created outside CI | A Static Web App has one deployment token ([az staticwebapp secrets](https://learn.microsoft.com/cli/azure/staticwebapp/secrets)), so on the production app, pull request jobs would likely deploy with the token that also deploys production. C therefore fits only a staging Static Web App |
 | Effort | High: per-pull-request naming, state, destroy, sweep, tester assignment per pull request | Medium: staging identity, resource group and state container in the bootstrap; staging jobs in `infra.yml` | Low on top of B |
 
 All options need a separate staging identity with roles only on a staging resource group and a `tfstate-stg` container. They also need a GitHub environment `staging` and a change to the production role assignment condition, so production can't grant roles to staging principals.
