@@ -1,5 +1,7 @@
 export interface Account {
   name: string;
+  /** The sign-in name, usually the email address. Shown only to the user, never logged. */
+  username: string;
 }
 
 export type SessionState =

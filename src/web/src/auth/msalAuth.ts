@@ -24,7 +24,10 @@ export function createMsalClient(config: AuthConfig): IPublicClientApplication {
 function toSession(account: AccountInfo): SessionState {
   return {
     status: 'signedIn',
-    account: { name: account.name || account.username },
+    account: {
+      name: account.name || account.username,
+      username: account.username,
+    },
   };
 }
 

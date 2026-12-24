@@ -1,29 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createApiClient, type ApiClient } from '../api/client';
-import { RedirectingError, type Auth } from './auth';
+import { RedirectingError, type Account, type Auth } from './auth';
 
 type ViewState =
   | { status: 'loading' }
   | { status: 'signedOut' }
   | { status: 'allowed'; name: string }
-  | { status: 'denied' }
+  /** username is unknown if the identity provider refused the sign-in. */
+  | { status: 'denied'; username?: string }
   | { status: 'error' };
 
-const deniedMessage =
-  'Ihr Konto ist nicht für die Umfrageauswertung freigeschaltet. Bitte wenden Sie sich an die Administration von Zeichen gegen Mobbing.';
+// The account is the user's own sign-in name, shown only to them (never logged).
+const deniedMessage = (username?: string) =>
+  `Dein Konto ${username ? `${username} ` : ''}ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.`;
 const errorMessage =
-  'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar. Bitte versuchen Sie es später erneut.';
+  'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar. Versuche es später noch einmal.';
 
 async function checkAccess(
   client: ApiClient,
-  name: string,
+  account: Account,
 ): Promise<ViewState> {
   try {
     const { response } = await client.GET('/access');
     if (response.status === 204) {
-      return { status: 'allowed', name };
+      return { status: 'allowed', name: account.name };
     }
-    return { status: response.status === 403 ? 'denied' : 'error' };
+    return response.status === 403
+      ? { status: 'denied', username: account.username }
+      : { status: 'error' };
   } catch (error) {
     // A redirect to the sign-in page is under way: keep loading instead of flashing an error.
     return error instanceof RedirectingError
@@ -48,7 +52,7 @@ export function SignIn({ auth, client }: { auth: Auth; client?: ApiClient }) {
       const session = await auth.start();
       const next =
         session.status === 'signedIn'
-          ? await checkAccess(api, session.account.name)
+          ? await checkAccess(api, session.account)
           : session;
       if (active) {
         setView(next);
@@ -71,7 +75,7 @@ export function SignIn({ auth, client }: { auth: Auth; client?: ApiClient }) {
       {view.status === 'loading' && <p>Wird geladen …</p>}
       {view.status === 'signedOut' && (
         <>
-          <p>Bitte melden Sie sich mit Ihrem Arbeitskonto an.</p>
+          <p>Bitte melde dich mit deinem Arbeitskonto an.</p>
           <button type="button" onClick={() => void auth.signIn()}>
             Anmelden
           </button>
@@ -85,7 +89,7 @@ export function SignIn({ auth, client }: { auth: Auth; client?: ApiClient }) {
       )}
       {view.status === 'denied' && (
         <>
-          <p role="alert">{deniedMessage}</p>
+          <p role="alert">{deniedMessage(view.username)}</p>
           {signOut}
         </>
       )}
