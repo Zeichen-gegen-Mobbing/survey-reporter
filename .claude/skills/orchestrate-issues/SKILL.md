@@ -64,7 +64,7 @@ When an implementer reports "ready for review", run `git fetch origin` yourself,
 - `nfr-reviewer` with the worktree path
 - a `general-purpose` agent that runs the `security-review` skill in the worktree (verified)
 
-If one of them is not available, stop and report it. Send the findings to the implementer (SendMessage); each fix gets its own commit. Review again with fresh reviewers until nothing is open, then tell the implementer the reviews are clean. The same applies to CI fixes and review-comment fixes before each push.
+If one of them is not available, stop and report it. Send the findings to the implementer (SendMessage); related fixes share a commit. Review again with fresh reviewers until nothing is open, then tell the implementer the reviews are clean. The same applies to CI fixes and review-comment fixes before each push.
 
 ## 5. SSH unlock
 
