@@ -12,6 +12,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 - **One staging resource group**, created by the bootstrap like the production one. Each pull request automatically applies its own set of resources into it (its own state workspace) and destroys them when the pull request closes.
 - **CI** uses the ephemeral-environment pattern of [dflook/terraform-github-actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments). On `pull_request`, `tofu-new-workspace` and `tofu-apply` (with `auto_approve`) run, then the tests run against the outputs. On `pull_request: closed`, `tofu-destroy-workspace` runs. There is no manual approval.
+- **Triggers:** only `pull_request` (including `closed`), never `pull_request_target` or `workflow_run`. Only the staging jobs get `id-token: write` and `pull-requests: write`.
 - **LamaPoll** is replaced by a stub in staging, because LamaPoll offers no synthetic data. The stub replaces only the LamaPoll client in the hosting or test wiring, never the business logic (NFR-11). Staging never gets the production key.
 - **No redeploy** of `main` to staging.
 
