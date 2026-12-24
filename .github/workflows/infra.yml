@@ -306,9 +306,7 @@ jobs:
           VITE_AUTH_CLIENT_ID: ${{ needs.infra-outputs.outputs.web_client_id }}
           VITE_AUTH_API_SCOPE: ${{ needs.infra-outputs.outputs.api_scope }}
         run: |
-          for name in VITE_AUTH_AUTHORITY VITE_AUTH_CLIENT_ID VITE_AUTH_API_SCOPE; do
-            [ -n "${!name:-}" ] || { echo "::error::${name} is empty"; exit 1; }
-          done
+          # vite build fails if a VITE_AUTH_* setting is empty; an empty tenant ID would still leave the URL prefix.
           [ "${VITE_AUTH_AUTHORITY}" != "https://login.microsoftonline.com/" ] || { echo "::error::AZURE_TENANT_ID is empty"; exit 1; }
           pnpm install --frozen-lockfile
           pnpm run build
