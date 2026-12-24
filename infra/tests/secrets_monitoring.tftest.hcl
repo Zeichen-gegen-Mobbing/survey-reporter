@@ -117,6 +117,17 @@ run "secrets_and_monitoring" {
     error_message = "Key Vault must have purge protection, so the API key can't be lost by accident."
   }
 
+  # Tests can't read lifecycle arguments, so this checks the code.
+  assert {
+    condition     = local.production && strcontains(file("${path.module}/key_vault.tf"), "prevent_destroy = local.production")
+    error_message = "The production vault must have prevent_destroy."
+  }
+
+  assert {
+    condition     = azurerm_key_vault.this.soft_delete_retention_days == 90
+    error_message = "The production vault must keep a deleted vault as long as possible."
+  }
+
   assert {
     condition     = azurerm_key_vault.this.location == "germanywestcentral"
     error_message = "Key Vault must be in the configured EU region (NFR-23)."

@@ -25,6 +25,8 @@ locals {
   # Empty in production, so its names never change.
   name_suffix = var.name_suffix == "" ? "" : "-${var.name_suffix}"
 
+  production = var.environment == "prd"
+
   tags = {
     workload    = var.workload
     environment = var.environment

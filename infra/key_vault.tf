@@ -13,8 +13,8 @@ resource "azurerm_key_vault" "this" {
   sku_name            = "standard"
 
   rbac_authorization_enabled = true
-  purge_protection_enabled   = true
-  soft_delete_retention_days = 90
+  purge_protection_enabled   = local.production
+  soft_delete_retention_days = local.production ? 90 : 7
 
   # Flex Consumption without a virtual network reaches the vault over its
   # public endpoint. Access still requires an Entra ID token and an RBAC role.
@@ -23,8 +23,8 @@ resource "azurerm_key_vault" "this" {
   tags = local.tags
 
   lifecycle {
-    # Deleting the vault would lose the hand-set API key.
-    prevent_destroy = true
+    # Deleting the production vault would lose the hand-set API key.
+    prevent_destroy = local.production
   }
 }
 
