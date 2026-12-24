@@ -79,16 +79,6 @@ Before you confirm, check that the plan replaces or destroys nothing unless the 
 
 **Lost bootstrap state:** restore an older version of `bootstrap.tfstate` in the `tfstate-bootstrap` container (versions and soft delete are kept for 30 days).
 
-## Clean up staging access
-
-Access created by pull request code can outlive the pull request. When someone loses write access to the repository or a pull request looks suspicious:
-
-1. Close all pull requests that have a staging environment and cancel running staging jobs.
-2. Delete all resources in `rg-survrep-stg-gwc`, but not the group itself: the bootstrap manages it, and it holds the staging identity's roles.
-3. Delete role assignments on the group that aren't in [`bootstrap/access.tf`](bootstrap/access.tf).
-4. In Entra ID, check **all** app registrations, not only those the staging identity owns, because code can remove the owner. Keep only the production ones, the three CI identities (`github-survrep-…`) and others you can explain. Names can be copied, so compare the client IDs with the OpenTofu state.
-5. Delete the state of the deleted environments in the `tfstate-stg` container.
-
 ## Set the LamaPoll API key
 
 The key is never stored in code, state, GitHub or logs (NFR-31). Never put a secret into an app setting or any other attribute the provider doesn't mark as sensitive: such values are stored in the state and appear in the plan comment on the public pull request. Use Key Vault references.
