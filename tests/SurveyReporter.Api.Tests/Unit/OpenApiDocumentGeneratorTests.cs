@@ -187,7 +187,6 @@ public class OpenApiDocumentGeneratorTests
     private static List<string> Paths(JsonObject document) =>
         document["paths"]!.AsObject().Select(path => path.Key).ToList();
 
-
     // Sample functions for the generator. They only carry attributes and doc comments and are never called.
     internal static class SampleFunctions
     {
