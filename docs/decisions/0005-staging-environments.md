@@ -25,7 +25,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 ### Static Web App preview environments
 - **Pros**: no extra resources
-- **Cons**: frontend only; Flex Consumption has no deployment slots
+- **Cons**: frontend only; Flex Consumption has no deployment slots ([docs](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan#considerations))
 - **Why not**: the API can't be tested per pull request
 
 ### LamaPoll stub in the app
@@ -47,5 +47,5 @@ Deployments can only be tested on `main`, because `production` is the only envir
 - The bootstrap adds a staging resource group, a `tfstate-stg` container, a staging identity and GitHub environment. It must be extended, not re-run, because the state resource group name has no environment in it.
 
 ### Risks
-- Pull request code gets the staging identity without approval (forks get no OIDC token). Mitigation: Contributor and Role Based Access Control Administrator only on the staging resource group (plus `tfstate-stg`), the production ABAC condition also excludes the staging identity, a federated credential only for `environment:<staging>`, `id-token: write` only in the apply and destroy jobs, and no real data in staging.
+- Pull request code gets the staging identity without approval (forks get no OIDC token: their write permissions, including `id-token`, become read-only, [docs](https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax)). Mitigation: Contributor and Role Based Access Control Administrator only on the staging resource group (plus `tfstate-stg`), the production ABAC condition also excludes the staging identity, a federated credential only for `environment:<staging>`, `id-token: write` only in the apply and destroy jobs, and no real data in staging.
 - The dflook actions are third-party. Mitigation: SHA-pinned and on the repository's action allowlist.
