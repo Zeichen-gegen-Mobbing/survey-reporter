@@ -3,8 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const isCI = !!process.env.CI;
 
 // End-to-end tests run against the same local setup as pnpm dev: the Vite dev server, the local API, the
-// local mock token issuer instead of Entra ID (NFR-41, decision 0006) and the fake LamaPoll API with synthetic data. The dev server uses a generated
-// certificate, so HTTPS errors are ignored, only in these tests.
+// local mock token issuer instead of Entra ID (NFR-41, decision 0006) and the fake LamaPoll API with synthetic
+// data. The dev server uses a generated certificate, so HTTPS errors are ignored, only in these tests.
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: isCI,
