@@ -111,9 +111,7 @@ The tests mock Azure and GitHub. The pull request runs the same checks and posts
 
 If a pull request plan fails with an authorization error, add exactly the missing list action named in the error to the custom role in [`bootstrap/access.tf`](bootstrap/access.tf) and run the bootstrap.
 
-## Pending
-
-### Cold Start
+## Cold Start
 
 Flex Consumption has no always-ready instances (NFR-51), so the first request after an idle period starts an instance. To measure it:
 
