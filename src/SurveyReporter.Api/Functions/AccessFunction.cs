@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 
-namespace SurveyReporter.Api;
+namespace SurveyReporter.Api.Functions;
 
 public static class AccessFunction
 {

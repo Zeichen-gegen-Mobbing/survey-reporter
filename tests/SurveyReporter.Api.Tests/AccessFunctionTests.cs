@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using SurveyReporter.Api.Functions;
 using SurveyReporter.OpenApi;
 
 namespace SurveyReporter.Api.Tests;

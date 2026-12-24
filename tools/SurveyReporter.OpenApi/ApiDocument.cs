@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SurveyReporter.Api;
+using SurveyReporter.Api.Functions;
 
 namespace SurveyReporter.OpenApi;
 

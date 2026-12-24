@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using SurveyReporter.Api.Functions;
 using SurveyReporter.OpenApi;
 
 namespace SurveyReporter.Api.Tests;

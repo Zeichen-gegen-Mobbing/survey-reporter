@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace SurveyReporter.Api;
+namespace SurveyReporter.Api.Functions;
 
 public sealed class HealthFunction(HealthCheckService health)
 {
