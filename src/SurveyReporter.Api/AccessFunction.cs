@@ -6,6 +6,8 @@ namespace SurveyReporter.Api;
 
 public static class AccessFunction
 {
+    // Of little use on its own: it only lets the frontend check access right after sign-in, and the tests use it as
+    // the only protected endpoint. Remove it once real endpoints exist and the frontend can use their 403 instead.
     // AuthorizationMiddleware rejects requests without a valid Social Visionary token before this runs.
     /// <summary>Checks that the signed-in user may use the app. 204 if so; no data.</summary>
     [Function("Access")]
