@@ -79,7 +79,7 @@ The names are in the repository variables `TFSTATE_RESOURCE_GROUP` and `TFSTATE_
 
 ## Set the LamaPoll API key
 
-Only for production. Staging gets a random value instead ([decision 0005](../docs/decisions/0005-staging-environments.md)).
+Not for staging (`stg`), which gets a random value instead ([decision 0005](../docs/decisions/0005-staging-environments.md)).
 
 The key is never stored in code, state, GitHub or logs (NFR-31). Never put a secret into an app setting or any other attribute the provider doesn't mark as sensitive: such values are stored in the state and appear in the plan comment on the public pull request. Use Key Vault references.
 
