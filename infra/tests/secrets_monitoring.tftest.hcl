@@ -119,7 +119,7 @@ run "secrets_and_monitoring" {
 
   # Tests can't read lifecycle arguments, so this checks the code.
   assert {
-    condition     = !local.staging && strcontains(file("${path.module}/key_vault.tf"), "prevent_destroy = !local.staging")
+    condition     = !local.isStaging && strcontains(file("${path.module}/key_vault.tf"), "prevent_destroy = !local.isStaging")
     error_message = "The production vault must have prevent_destroy."
   }
 
@@ -192,7 +192,7 @@ run "other_environments_are_protected_like_production" {
   }
 
   assert {
-    condition     = !local.staging && azurerm_key_vault.this.purge_protection_enabled && azurerm_key_vault.this.soft_delete_retention_days == 90
+    condition     = !local.isStaging && azurerm_key_vault.this.purge_protection_enabled && azurerm_key_vault.this.soft_delete_retention_days == 90
     error_message = "Only stg may have a vault without protection."
   }
 

@@ -26,7 +26,7 @@ locals {
   name_suffix = var.name_suffix == "" ? "" : "-${var.name_suffix}"
 
   # Only stg relaxes the Key Vault protection and gets a random secret (decision 0005).
-  staging = var.environment == "stg"
+  isStaging = var.environment == "stg"
 
   tags = {
     workload    = var.workload

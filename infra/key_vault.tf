@@ -14,8 +14,8 @@ resource "azurerm_key_vault" "this" {
   sku_name            = "standard"
 
   rbac_authorization_enabled = true
-  purge_protection_enabled   = !local.staging
-  soft_delete_retention_days = local.staging ? 7 : 90
+  purge_protection_enabled   = !local.isStaging
+  soft_delete_retention_days = local.isStaging ? 7 : 90
 
   # Flex Consumption without a virtual network reaches the vault over its
   # public endpoint. Access still requires an Entra ID token and an RBAC role.
@@ -25,7 +25,7 @@ resource "azurerm_key_vault" "this" {
 
   lifecycle {
     # Deleting the vault would lose the hand-set API key.
-    prevent_destroy = !local.staging
+    prevent_destroy = !local.isStaging
   }
 }
 
@@ -37,7 +37,7 @@ resource "azurerm_role_assignment" "function_key_vault" {
 }
 
 ephemeral "random_password" "lamapoll_api_key" {
-  count = local.staging ? 1 : 0
+  count = local.isStaging ? 1 : 0
 
   length  = 32
   special = false
@@ -46,7 +46,7 @@ ephemeral "random_password" "lamapoll_api_key" {
 # Holds only a random value.
 # tflint-ignore: azurerm_resources_missing_prevent_destroy
 resource "azurerm_key_vault_secret" "lamapoll_api_key" {
-  count = local.staging ? 1 : 0
+  count = local.isStaging ? 1 : 0
 
   name         = local.lamapoll_api_key_secret_name
   key_vault_id = azurerm_key_vault.this.id
