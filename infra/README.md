@@ -81,7 +81,13 @@ Before you confirm, check that the plan replaces or destroys nothing unless the 
 
 ## Clean up staging access
 
-Access created by pull request code can outlive the pull request. When someone loses write access to the repository or a pull request looks suspicious, delete unknown app registrations owned by the staging identity (`github-survrep-stg-infra-apply`), and unknown managed identities and role assignments in `rg-survrep-stg-gwc`.
+Access created by pull request code can outlive the pull request. When someone loses write access to the repository or a pull request looks suspicious:
+
+1. Close all pull requests that have a staging environment and cancel running staging jobs.
+2. Delete all resources in `rg-survrep-stg-gwc`, but not the group itself: the bootstrap manages it, and it holds the staging identity's roles.
+3. Delete role assignments on the group that aren't in [`bootstrap/access.tf`](bootstrap/access.tf).
+4. In Entra ID, check **all** app registrations, not only those the staging identity owns, because code can remove the owner. Keep only the production ones, the three CI identities (`github-survrep-…`) and others you can explain. Names can be copied, so compare the client IDs with the OpenTofu state.
+5. Delete the state of the deleted environments in the `tfstate-stg` container.
 
 ## Set the LamaPoll API key
 
