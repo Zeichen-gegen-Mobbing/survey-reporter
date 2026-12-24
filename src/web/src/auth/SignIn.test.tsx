@@ -85,18 +85,21 @@ describe('SignIn', () => {
     );
   });
 
-  it.each([401, 500])(
-    'shows an error if the API answers %i',
-    async (status) => {
-      render(
-        <SignIn auth={fakeAuth(signedIn)} client={apiAnswering(status)} />,
-      );
+  it('says that sign-in failed if the API rejects the token (401)', async () => {
+    render(<SignIn auth={fakeAuth(signedIn)} client={apiAnswering(401)} />);
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar.',
-      );
-    },
-  );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.',
+    );
+  });
+
+  it('says that the API is unreachable if it answers 500', async () => {
+    render(<SignIn auth={fakeAuth(signedIn)} client={apiAnswering(500)} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal.',
+    );
+  });
 
   it('shows an error if the API is unreachable', async () => {
     const client = createApiClient('http://localhost/api', () =>
@@ -106,7 +109,7 @@ describe('SignIn', () => {
     render(<SignIn auth={fakeAuth(signedIn)} client={client} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar.',
+      'Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal.',
     );
   });
 
@@ -141,7 +144,7 @@ describe('SignIn', () => {
     render(<SignIn auth={fakeAuth({ status: 'error' })} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar.',
+      'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.',
     );
   });
 });
