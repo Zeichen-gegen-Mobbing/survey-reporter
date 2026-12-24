@@ -51,7 +51,6 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 ## Open questions
 
-1. App registrations: per pull request or shared staging registrations from the bootstrap?
 2. Sign-in in staging: which test accounts?
 3. Key Vault in staging: none or one without purge protection?
 4. dflook actions or the plain `tofu` commands?
