@@ -39,6 +39,39 @@ public class LamaPollClientTests
     }
 
     [Test]
+    public async Task CountsBullyingSituationsInAFullExport()
+    {
+        // Free text with everything that CSV has to quote, right before and after the needed columns.
+        const string text = "\"SYNTHETIC; \"\"free\"\" text\n1;1;\"";
+        string Rows(int count, string school, string answers) =>
+            string.Concat(Enumerable.Repeat($"9;1;1;1;{school};7;a;;{text};{answers};{text};3;\n", count));
+        var csv = "vID;vANONYM;vCOMPLETED;vFINISHED;vATTR1;vATTR2;vATTR3;vATTR4;V159;V14;V15;V178;V197;V17;V18;V19;V20;V21;V42;V93;V32;V198;V102;V140;V57;\n"
+            // More than one person, so the question about the one person was skipped, with each possible code for that.
+            + Rows(1, "schule-a", "1;2;1;2;;;;;;;1;1;1;2")
+            + Rows(1, "schule-a", "1;3;1;2;-1;-1;-1;-1;-1;-1;2;1;-1;2")
+            + Rows(1, "schule-a", "1;3;1;2;-2;-2;-2;-2;-2;-2;2;1;1;-2")
+            // One person who is older.
+            + Rows(1, "schule-a", "1;2;1;1;0;1;0;0;0;0;1;1;2;2")
+            // One person with none of the characteristics, so only four criteria are met.
+            + Rows(1, "schule-a", "1;2;1;1;0;0;0;0;0;1;1;1;1;1")
+            // Not affected: everything skipped.
+            + Rows(1, "schule-a", ";;;;;;;;;;;;;")
+            + Rows(1, "schule-a", "-1;-1;-1;-1;-1;-1;-1;-1;-1;-1;-1;-1;-1;-1")
+            + Rows(1, "schule-a", "-2;-2;-2;-2;-2;-2;-2;-2;-2;-2;-2;-2;-2;-2")
+            + Rows(4, "schule-b", "1;2;1;2;;;;;;;1;1;1;2");
+        using var lamaPoll = new FakeLamaPoll(Polls, Csv(csv));
+
+        var classes = FinishedResponses.CountByClass(
+            await lamaPoll.Client.GetResponsesAsync(FinishedResponses.Columns, BullyingCriteria.Variables));
+
+        await Assert.That(classes).IsEquivalentTo(
+        [
+            new ClassResponses("schule-a", "7", "a", 8, new BullyingCount(4, 5, 5, 4, 5, 5)),
+            new ClassResponses("schule-b", "7", "a", 4, null),
+        ]);
+    }
+
+    [Test]
     public async Task SendsTheKeyAsBearerTokenOnly()
     {
         using var lamaPoll = new FakeLamaPoll(Polls, Csv("vFINISHED\n1\n"));

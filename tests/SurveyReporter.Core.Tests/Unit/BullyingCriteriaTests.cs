@@ -58,6 +58,55 @@ public class BullyingCriteriaTests
         await Assert.That(BullyingCriteria.MetBy(new Dictionary<string, string>())).IsEmpty();
     }
 
+    // LamaPoll documents -1 and -2 as usual codes for unanswered questions. Which one it uses here isn't verified.
+    [Test]
+    [Arguments("")]
+    [Arguments("0")]
+    [Arguments("-1")]
+    [Arguments("-2")]
+    public async Task SkippedQuestionsNeverMeetACriterion(string code)
+    {
+        var response = SyntheticResponse.With([.. BullyingCriteria.Variables.Select(variable => (variable, code))]);
+
+        await Assert.That(BullyingCriteria.MetBy(response)).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("V14")]
+    [Arguments("V15")]
+    [Arguments("V197")]
+    [Arguments("V17")]
+    [Arguments("V18")]
+    [Arguments("V19")]
+    [Arguments("V20")]
+    [Arguments("V21")]
+    [Arguments("V93")]
+    [Arguments("V198")]
+    [Arguments("V102")]
+    public async Task VariableThatIsNotInTheDataIsMissing(string variable)
+    {
+        var response = SyntheticResponse.MeetingAllCriteria();
+        response.Remove(variable);
+
+        await Assert.That(BullyingCriteria.MissingVariables([SyntheticResponse.With(), response])).IsEquivalentTo([variable]);
+    }
+
+    [Test]
+    public async Task UnansweredOrUnneededVariablesAreNotMissing()
+    {
+        // V42 ("none of these") never meets a criterion.
+        var response = SyntheticResponse.With();
+        response.Remove("V42");
+
+        await Assert.That(BullyingCriteria.MissingVariables([response])).IsEmpty();
+    }
+
+    [Test]
+    public async Task NoResponsesHaveNoMissingVariables()
+    {
+        await Assert.That(BullyingCriteria.MissingVariables([])).IsEmpty();
+    }
+
     [Test]
     [Arguments("V197", "1", "V17", "1", BullyingCriterion.PowerImbalance)]
     [Arguments("V197", "2", "V17", "1", BullyingCriterion.PowerImbalance)]

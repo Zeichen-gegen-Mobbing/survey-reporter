@@ -17,14 +17,47 @@ public class ClassesFunctionTests
     private const string Survey = """[{"id":7,"name":"test-survey"}]""";
 
     [Test]
-    public async Task ReturnsTheClassesWithTheirFinishedResponses()
+    public async Task ReturnsTheClassesWithTheirCounts()
     {
-        var response = await Invoke(Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n1;schule-a;7;a\n0;schule-a;7;a\n"));
+        // Codes of a response that meets all criteria.
+        const string answers = "1;2;2;;;;;;1;1;";
+        var response = await Invoke(Survey, Results(
+            "vFINISHED;vATTR1;vATTR2;vATTR3;V14;V15;V197;V17;V18;V19;V20;V21;V93;V198;V102\n"
+            + string.Concat(Enumerable.Repeat($"1;schule-a;7;a;{answers}\n", 5))
+            + $"0;schule-a;7;a;{answers}\n"
+            + $"1;schule-b;8;b;{answers}\n"));
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
         await Assert.That(JsonNode.DeepEquals(
             JsonNode.Parse(response.Body),
-            JsonNode.Parse("""{"classes":[{"school":"schule-a","grade":"7","class":"a","finishedResponses":1}]}"""))).IsTrue().Because(response.Body);
+            JsonNode.Parse("""
+                {
+                  "classes": [
+                    {
+                      "school": "schule-a", "grade": "7", "class": "a", "finishedResponses": 5,
+                      "bullying": { "situations": 5, "frequency": 5, "duration": 5, "powerImbalance": 5, "harm": 5, "helplessness": 5 }
+                    },
+                    { "school": "schule-b", "grade": "8", "class": "b", "finishedResponses": 1, "bullying": null }
+                  ],
+                  "missingBullyingVariables": [],
+                  "minimumBullyingResponses": 5
+                }
+                """))).IsTrue().Because(response.Body);
+    }
+
+    [Test]
+    public async Task NamesMissingBullyingVariablesInsteadOfCounting()
+    {
+        // The classes stay usable without the bullying count.
+        var response = await Invoke(Survey, Results(
+            "vFINISHED;vATTR1;vATTR2;vATTR3;V14;V197;V17;V18;V19;V20;V21;V198;V102\n"
+            + string.Concat(Enumerable.Repeat("1;schule-a;7;a;1;2;;;;;;1;\n", 5))));
+
+        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
+        var body = JsonNode.Parse(response.Body)!;
+        await Assert.That(body["missingBullyingVariables"]!.ToJsonString()).IsEqualTo("""["V15","V93"]""");
+        await Assert.That(body["classes"]![0]!["finishedResponses"]!.GetValue<int>()).IsEqualTo(5);
+        await Assert.That(body["classes"]![0]!["bullying"]).IsNull();
     }
 
     [Test]

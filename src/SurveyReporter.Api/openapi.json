@@ -13,7 +13,7 @@
     "/classes": {
       "get": {
         "operationId": "getClasses",
-        "summary": "All schools and classes of the current survey with their number of finished responses.",
+        "summary": "All schools and classes of the current survey with their number of finished responses and bullying situations.",
         "responses": {
           "200": {
             "description": "OK",
@@ -85,19 +85,65 @@
                 },
                 "finishedResponses": {
                   "type": "integer"
+                },
+                "bullying": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "situations": {
+                      "type": "integer"
+                    },
+                    "frequency": {
+                      "type": "integer"
+                    },
+                    "duration": {
+                      "type": "integer"
+                    },
+                    "powerImbalance": {
+                      "type": "integer"
+                    },
+                    "harm": {
+                      "type": "integer"
+                    },
+                    "helplessness": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "situations",
+                    "frequency",
+                    "duration",
+                    "powerImbalance",
+                    "harm",
+                    "helplessness"
+                  ]
                 }
               },
               "required": [
                 "school",
                 "grade",
                 "class",
-                "finishedResponses"
+                "finishedResponses",
+                "bullying"
               ]
             }
+          },
+          "missingBullyingVariables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minimumBullyingResponses": {
+            "type": "integer"
           }
         },
         "required": [
-          "classes"
+          "classes",
+          "missingBullyingVariables",
+          "minimumBullyingResponses"
         ]
       },
       "LamaPollProblem": {

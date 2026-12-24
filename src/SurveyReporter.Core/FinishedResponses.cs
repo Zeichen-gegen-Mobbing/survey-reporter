@@ -9,19 +9,24 @@ public static class FinishedResponses
         [ResponseColumns.Finished, ResponseColumns.School, ResponseColumns.Grade, ResponseColumns.Class];
 
     /// <summary>
-    /// Counts the finished responses per school, grade and class, sorted by the same.
+    /// Counts the finished responses and bullying situations per school, grade and class, sorted by the same.
     /// Case is ignored, like in the maintainer's manual evaluation.
     /// </summary>
-    /// <param name="responses">Column name to value, with at least <see cref="Columns"/>.</param>
+    /// <param name="responses">Column name to value, with at least <see cref="Columns"/>. The bullying count also needs <see cref="BullyingCriteria.Variables"/>.</param>
     public static IReadOnlyList<ClassResponses> CountByClass(IEnumerable<IReadOnlyDictionary<string, string>> responses) =>
         responses
             .Where(response => response[ResponseColumns.Finished] == "1")
-            .Select(response => (
-                School: response[ResponseColumns.School],
-                Grade: response[ResponseColumns.Grade],
-                Class: response[ResponseColumns.Class]))
-            .GroupBy(key => (key.School.ToUpperInvariant(), key.Grade.ToUpperInvariant(), key.Class.ToUpperInvariant()))
-            .Select(group => new ClassResponses(group.First().School, group.First().Grade, group.First().Class, group.Count()))
+            .GroupBy(response => (
+                response[ResponseColumns.School].ToUpperInvariant(),
+                response[ResponseColumns.Grade].ToUpperInvariant(),
+                response[ResponseColumns.Class].ToUpperInvariant()))
+            .Select(group => group.ToList())
+            .Select(group => new ClassResponses(
+                group[0][ResponseColumns.School],
+                group[0][ResponseColumns.Grade],
+                group[0][ResponseColumns.Class],
+                group.Count,
+                BullyingCount.Of(group)))
             .OrderBy(c => c.School, StringComparer.OrdinalIgnoreCase)
             .ThenBy(c => GradeNumber(c.Grade))
             .ThenBy(c => c.Grade, StringComparer.OrdinalIgnoreCase)

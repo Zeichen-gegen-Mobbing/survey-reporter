@@ -4,7 +4,7 @@ namespace SurveyReporter.Core;
 /// Evaluates the bullying criteria for survey responses.
 /// </summary>
 /// <remarks>
-/// A response maps LamaPoll column names to answer codes. An empty code means "not answered" and never meets a criterion.
+/// A response maps LamaPoll column names to answer codes. Any other code, e.g. of a skipped question, never meets a criterion.
 /// Never log responses or their answers!
 /// </remarks>
 public static class BullyingCriteria
@@ -29,6 +29,13 @@ public static class BullyingCriteria
     /// </summary>
     public static IReadOnlyList<string> Variables { get; } =
         [.. _qualifyingAnswers.Values.SelectMany(answers => answers).Select(answer => answer.Variable).Distinct()];
+
+    /// <summary>
+    /// The <see cref="Variables"/> that at least one response doesn't contain, not even as an empty answer. If there are
+    /// any, the questionnaire may have changed. Always empty without responses.
+    /// </summary>
+    public static IReadOnlyList<string> MissingVariables(IReadOnlyCollection<IReadOnlyDictionary<string, string>> responses) =>
+        [.. Variables.Where(variable => responses.Any(response => !response.ContainsKey(variable)))];
 
     /// <summary>
     /// The criteria that a single response meets.
