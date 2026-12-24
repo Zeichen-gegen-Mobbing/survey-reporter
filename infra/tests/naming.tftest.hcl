@@ -259,6 +259,16 @@ run "rejects_too_long_name_suffix" {
   expect_failures = [var.name_suffix]
 }
 
+run "rejects_name_suffix_with_invalid_characters" {
+  command = plan
+
+  variables {
+    name_suffix = "PR-1"
+  }
+
+  expect_failures = [var.name_suffix]
+}
+
 run "rejects_too_long_workload" {
   command = plan
 
