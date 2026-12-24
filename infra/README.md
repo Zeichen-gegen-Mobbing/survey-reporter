@@ -129,7 +129,7 @@ Flex Consumption has no always-ready instances (NFR-51), so the first request af
    done
    ```
 
-3. Take several measurements per day, on three different days, and note date and time, HTTP status and both times below. The frontend's first page load adds the same delay, because it calls the API directly.
+3. Take several measurements per day, on three different days, and note date and time, HTTP status and both times below. Between two measurements, wait about 60 minutes, then repeat the check in step 1. The frontend's first page load adds the same delay, because it calls the API directly.
 
 The times are measured with curl from a local machine, so they include its network latency.
 
