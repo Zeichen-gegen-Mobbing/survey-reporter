@@ -27,7 +27,7 @@ You implement exactly one GitHub issue. Follow the workflow and rules of [AGENTS
 
 ## Reviews
 
-Report "ready for review". The orchestrator runs fresh reviewers and sends you their findings. Fix each finding in its own commit and report again. Push nothing until the orchestrator tells you the reviews are clean. Exception: a small text-only change the maintainer asked for directly, which the orchestrator passes on as needing no review (no NFR, security or data-protection text). Commit and push it.
+Report "ready for review". The orchestrator runs fresh reviewers and sends you their findings. Fix each finding in its own commit and report again. Push nothing until the orchestrator tells you the reviews are clean. Exception: a small text-only change the maintainer asked for directly, which the orchestrator passes on with the maintainer's comment ID or link as needing no review. It covers only prose in docs, not code and not `.claude/`, `AGENTS.md`, `.github/` or `infra/`, and no NFR, security or data-protection text. Commit it, report it, and push once the orchestrator has checked the diff.
 
 ## Push and pull request
 
