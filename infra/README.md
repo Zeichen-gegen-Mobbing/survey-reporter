@@ -119,7 +119,7 @@ Flex Consumption has no always-ready instances (NFR-51), so the first request af
 
 1. Leave the app idle for at least 30 minutes (no requests, no deploy). Check it without calling the app, otherwise wait longer:
    - In the Function App's Azure Monitor metrics, `InstanceCount` has no data point and `OnDemandFunctionExecutionCount` no executions for at least 30 minutes. That a minute without an `InstanceCount` data point means zero instances is not confirmed in Microsoft's docs.
-   - `az webapp list-instances` lists no instances.
+   - `az webapp list-instances` lists no instances. Not confirmed for Flex Consumption: it listed none while `InstanceCount` showed an instance.
    - No newer run on `main` has deployed.
 2. Measure the first request, then a second one right after it as the warm baseline:
 
