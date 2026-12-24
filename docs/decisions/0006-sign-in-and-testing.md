@@ -66,7 +66,7 @@ How each test level works:
 
 | Level | How |
 | --- | --- |
-| .NET unit tests | No mock issuer and no network: each test creates an RSA key and signs tokens in memory, and the key and issuer are handed to JwtBearer as a fixed configuration. They cover missing, malformed, expired, foreign and unsigned tokens, wrong audience, issuer, role, scope and client, and incomplete settings. |
+| .NET unit and integration tests | No mock issuer and no network. Integration tests (`tests/*/Integration`) create an RSA key, sign tokens in memory and hand key and issuer to the real JwtBearer handler as a fixed configuration. They cover missing, malformed, expired, foreign and unsigned tokens, wrong audience, issuer, role and scope, tokens from any client being accepted, and the startup failure without settings. Unit tests (`tests/*/Unit`) cover single rules. |
 | API tests (Bruno) | Get tokens from `/test-token` in a pre-request script and call the real Functions host, whose `local.settings.json` points `Auth__*` to the mock. CI starts the mock next to the API. |
 | Frontend unit tests (Vitest) | No mock issuer and no network: a fake `Auth` and a fake MSAL client. |
 | End-to-end (Playwright) | The real MSAL library signs in through the mock in Chromium, Firefox, WebKit and Edge. MSAL accepts only HTTPS authorities, so the Vite dev server serves HTTPS with a generated certificate (`@vitejs/plugin-basic-ssl`) and proxies `/mock-issuer` to the mock (same origin). The tests run against the same dev server and `.env.development` as local development, so there is only one local path; the production bundle is built in CI but not driven by e2e tests. Playwright ignores the certificate error. |
