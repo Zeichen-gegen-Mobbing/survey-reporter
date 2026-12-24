@@ -108,6 +108,15 @@ override_resource {
   }
 }
 
+override_resource {
+  target = azuread_application.staging
+  values = {
+    id        = "/applications/99999999-9999-9999-9999-999999999999"
+    object_id = "99999999-9999-9999-9999-999999999999"
+    client_id = "99999999-9999-9999-9999-999999999998"
+  }
+}
+
 run "github_settings" {
   command = plan
 
@@ -139,6 +148,31 @@ run "github_settings" {
   assert {
     condition     = github_actions_environment_secret.apply_client_id.secret_name == "AZURE_CLIENT_ID" && github_actions_environment_secret.apply_client_id.environment == github_repository_environment.production.environment
     error_message = "The apply identity's client ID must be a production environment secret, so only main can use it."
+  }
+
+  assert {
+    condition     = github_repository_environment.staging.environment == "staging" && github_repository_environment.staging.repository == "survey-reporter" && github_repository_environment.staging.environment != github_repository_environment.production.environment
+    error_message = "The staging jobs must have their own environment."
+  }
+
+  assert {
+    condition     = !github_repository_environment.staging.deployment_branch_policy[0].protected_branches && github_repository_environment.staging.deployment_branch_policy[0].custom_branch_policies && !github_repository_environment.staging.can_admins_bypass
+    error_message = "The staging environment must use a custom branch policy that admins can't bypass."
+  }
+
+  assert {
+    condition     = toset([for p in github_repository_environment_deployment_policy.staging : p.branch_pattern]) == toset(["refs/pull/*/merge", "main"]) && alltrue([for p in github_repository_environment_deployment_policy.staging : p.environment == github_repository_environment.staging.environment])
+    error_message = "Only pull request runs and main (closed workflow of a merged pull request) may use the staging environment."
+  }
+
+  assert {
+    condition     = length(github_repository_environment.staging.reviewers) == 0
+    error_message = "staging has no required reviewers: each pull request deploys automatically (decision 0005)."
+  }
+
+  assert {
+    condition     = github_actions_environment_secret.staging_client_id.secret_name == "AZURE_CLIENT_ID" && github_actions_environment_secret.staging_client_id.environment == github_repository_environment.staging.environment && github_actions_environment_secret.staging_client_id.value == azuread_application.staging.client_id
+    error_message = "The staging environment must get the staging identity's client ID, never the apply identity's."
   }
 
   assert {
