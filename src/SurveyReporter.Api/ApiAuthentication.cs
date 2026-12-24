@@ -34,6 +34,7 @@ public static partial class ApiAuthentication
     public static IServiceCollection AddApiAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(SectionName);
+        services.AddSingleton<IncompleteConfigurationWarning>();
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
@@ -81,8 +82,12 @@ public static partial class ApiAuthentication
         {
             // Fail closed: without a complete configuration no request gets through.
             // Log the names of the missing settings only, never values.
-            var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ApiAuthentication));
-            LogIncompleteConfiguration(logger, string.Join(", ", missing.Select(key => $"{SectionName}:{key}")));
+            if (context.RequestServices.GetRequiredService<IncompleteConfigurationWarning>().TryClaim())
+            {
+                var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ApiAuthentication));
+                LogIncompleteConfiguration(logger, string.Join(", ", missing.Select(key => $"{SectionName}:{key}")));
+            }
+
             return StatusCodes.Status500InternalServerError;
         }
 
@@ -109,4 +114,12 @@ public static partial class ApiAuthentication
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Token validation is not configured, so every protected request is rejected. Missing settings: {MissingSettings}")]
     private static partial void LogIncompleteConfiguration(ILogger logger, string missingSettings);
+
+    /// <summary>Logs the incomplete configuration once per host instead of on every request.</summary>
+    private sealed class IncompleteConfigurationWarning
+    {
+        private int _logged;
+
+        public bool TryClaim() => Interlocked.Exchange(ref _logged, 1) == 0;
+    }
 }
