@@ -18,7 +18,6 @@ public class ApiAuthenticationTests
 {
     private const string Issuer = "https://issuer.test/00000000-0000-0000-0000-000000000001/v2.0";
     private const string Audience = "00000000-0000-0000-0000-0000000000a1";
-    private const string FrontendClientId = "00000000-0000-0000-0000-0000000000b1";
 
     private static readonly RsaSecurityKey _signingKey = new(RSA.Create(2048)) { KeyId = "test-key" };
     private static readonly RsaSecurityKey _otherKey = new(RSA.Create(2048)) { KeyId = "test-key" };
@@ -155,9 +154,9 @@ public class ApiAuthenticationTests
         ["Auth:Audience"] = Audience,
     };
 
-    private static DefaultHttpContext Request(string? token, IEnumerable<KeyValuePair<string, string?>>? settings = null)
+    private static DefaultHttpContext Request(string? token)
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? Settings()).Build();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
         var services = new ServiceCollection()
             .AddLogging()
             .AddSingleton<IConfiguration>(configuration)
@@ -180,7 +179,7 @@ public class ApiAuthenticationTests
     private static string Token(
         string issuer = Issuer,
         string audience = Audience,
-        string? authorizedParty = FrontendClientId,
+        string? authorizedParty = null,
         string[]? roles = null,
         string scope = "access_as_user",
         DateTime? expires = null,
@@ -192,7 +191,7 @@ public class ApiAuthenticationTests
         RsaSecurityKey? key,
         string issuer = Issuer,
         string audience = Audience,
-        string? authorizedParty = FrontendClientId,
+        string? authorizedParty = null,
         string[]? roles = null,
         string scope = "access_as_user",
         DateTime? expires = null)
@@ -221,5 +220,4 @@ public class ApiAuthenticationTests
             SigningCredentials = key is null ? null : new SigningCredentials(key, SecurityAlgorithms.RsaSha256),
         };
     }
-
 }
