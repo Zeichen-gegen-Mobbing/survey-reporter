@@ -1,0 +1,126 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using SurveyReporter.Api.Functions;
+
+namespace SurveyReporter.Api.Tests.Integration;
+
+/// <summary>GET /api/classes with the services of AddLamaPoll and synthetic LamaPoll answers; no network.</summary>
+public class ClassesFunctionTests
+{
+    private const string Survey = """[{"id":7,"name":"test-survey"}]""";
+
+    [Test]
+    public async Task ReturnsTheClassesWithTheirFinishedResponses()
+    {
+        var response = await Invoke(Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n1;schule-a;7;a\n0;schule-a;7;a\n"));
+
+        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
+        await Assert.That(JsonNode.DeepEquals(
+            JsonNode.Parse(response.Body),
+            JsonNode.Parse("""{"classes":[{"school":"schule-a","grade":"7","class":"a","finishedResponses":1}]}"""))).IsTrue().Because(response.Body);
+    }
+
+    [Test]
+    public async Task ForbidsStoringTheAnswer()
+    {
+        // NFR-21: not even in the browser's cache.
+        var response = await Invoke(Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n"));
+
+        await Assert.That(response.Headers.CacheControl.ToString()).IsEqualTo("no-store");
+    }
+
+    [Test]
+    public async Task TellsWhyLamaPollFailed()
+    {
+        var response = await Invoke("[]");
+
+        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status502BadGateway);
+        await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(response.Body), JsonNode.Parse("""{"error":"SurveyNotFound"}""")))
+            .IsTrue().Because(response.Body);
+        await Assert.That(response.Logs).Contains(log => log.Contains("LamaPoll has no survey named 'test-survey'.", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public async Task NeverLogsAnswersOrTheKey()
+    {
+        var successful = await Invoke(Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n1;SYNTHETIC-ANSWER;7;a\n"));
+        var failed = await Invoke(Survey, Results("vFINISHED;SYNTHETIC-ANSWER\n1;SYNTHETIC-ANSWER\n"));
+
+        foreach (var response in new[] { successful, failed })
+        {
+            var logs = string.Join("\n", response.Logs);
+            await Assert.That(logs).DoesNotContain("SYNTHETIC-ANSWER");
+            await Assert.That(logs).DoesNotContain("SYNTHETIC-KEY");
+        }
+
+        await Assert.That(failed.Body).DoesNotContain("SYNTHETIC");
+    }
+
+    private static string Results(string data) => JsonSerializer.Serialize(new { success = true, data });
+
+    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(params string[] answers)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["LamaPoll:ApiKey"] = "SYNTHETIC-KEY",
+                ["LamaPoll:BaseUrl"] = "https://lamapoll.test/api/v2",
+                ["LamaPoll:SurveyName"] = "test-survey",
+            })
+            .Build();
+        var logs = new CapturingLoggerProvider();
+        var services = new ServiceCollection()
+            .AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs))
+            .AddLamaPoll(configuration);
+        services.AddMvcCore();
+        using var handler = new AnswersInOrder(answers);
+        services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => handler));
+
+        await using var provider = services.BuildServiceProvider();
+        using var body = new MemoryStream();
+        var context = new DefaultHttpContext { RequestServices = provider };
+        context.Response.Body = body;
+
+        var result = await ActivatorUtilities.CreateInstance<ClassesFunction>(provider).Run(context.Request);
+        await result.ExecuteResultAsync(new ActionContext { HttpContext = context });
+
+        return (context.Response.StatusCode, Encoding.UTF8.GetString(body.ToArray()), context.Response.Headers, logs.Messages);
+    }
+
+    private sealed class AnswersInOrder(IEnumerable<string> answers) : HttpMessageHandler
+    {
+        private readonly Queue<string> _answers = new(answers);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(_answers.Dequeue(), Encoding.UTF8, "application/json"),
+            });
+    }
+
+    private sealed class CapturingLoggerProvider : ILoggerProvider, ILogger
+    {
+        public List<string> Messages { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Add($"{formatter(state, exception)} {exception}");
+
+        public void Dispose()
+        {
+        }
+    }
+}
