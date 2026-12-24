@@ -13,12 +13,22 @@ async function signInAs(page: Page, persona: string) {
   await page.getByRole('button', { name: 'Anmelden' }).click();
 }
 
-test('a Social Visionary signs in and out (web -> API)', async ({ page }) => {
+test('a Social Visionary signs in, sees the classes and signs out (web -> API -> LamaPoll)', async ({
+  page,
+}) => {
   await signInAs(page, 'social-visionary');
 
   await expect(
     page.getByText('Angemeldet als Test Social Visionary'),
   ).toBeVisible();
+  // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs); unfinished responses don't count.
+  await expect(page.getByRole('row')).toHaveText([
+    'SchuleKlassenstufeKlasseBeendete Antworten',
+    'schule-a7a24',
+    'schule-a7b21',
+    'schule-a10a19',
+    'schule-b8ohne Angabe12',
+  ]);
 
   await page.getByRole('button', { name: 'Abmelden' }).click();
   await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();

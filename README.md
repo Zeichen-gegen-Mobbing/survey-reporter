@@ -41,8 +41,8 @@ Tests:
 
 - **Unit:** one class or function in memory. .NET in `tests/*/Unit` (TUnit), web next to the code in `src/web/src` (Vitest).
 - **Integration:** real parts together without a running host, e.g. the JWT handler in a DI container or the committed OpenAPI file. .NET in `tests/*/Integration`.
-- **API:** `api-tests/` (Bruno) against the running Functions host and the mock issuer.
-- **End-to-end:** `src/web/e2e` (Playwright) in the browser against the dev server, API and mock issuer.
+- **API:** `api-tests/` (Bruno) against the running Functions host, the mock issuer and the fake LamaPoll API.
+- **End-to-end:** `src/web/e2e` (Playwright) in the browser against the dev server, API, mock issuer and fake LamaPoll API.
 
  `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
 
@@ -76,9 +76,9 @@ pnpm install
 pnpm dev
 ```
 
-This starts a local mock token issuer instead of Entra ID (`scripts/mock-issuer.mjs`, signs you in as a synthetic test user), the API on <http://localhost:7071/api> and the web app on <https://localhost:5173>. Accept the browser's warning for the generated certificate once. Details: [decision 0006](docs/decisions/0006-sign-in-and-testing.md).
+This starts a local mock token issuer instead of Entra ID (`scripts/mock-issuer.mjs`, signs you in as a synthetic test user), a fake LamaPoll API with synthetic responses (`scripts/fake-lamapoll.mjs`), the API on <http://localhost:7071/api> and the web app on <https://localhost:5173>. Accept the browser's warning for the generated certificate once. Details: [decision 0006](docs/decisions/0006-sign-in-and-testing.md).
 
-On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json` (ignored by git: never commit secrets). If yours is older than the sample, copy the missing settings or delete the file. <http://localhost:7071/api/health> answers 200 if the API is healthy: `LamaPoll__ApiKey` is set (the sample uses the placeholder `[API_KEY]`) and the mock issuer is running. The API doesn't start without the `Auth__*` settings.
+On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json` (ignored by git: never commit secrets). If yours is older than the sample, copy the missing settings or delete the file. <http://localhost:7071/api/health> answers 200 if the API is healthy: the `LamaPoll__*` settings are set (the sample uses the placeholder `[API_KEY]` and the fake LamaPoll API) and the mock issuer is running. The API doesn't start without the `Auth__*` settings.
 
 ### Build and test
 
@@ -90,7 +90,7 @@ dotnet build SurveyReporter.slnx                         # build, analyzer warni
 dotnet test --solution SurveyReporter.slnx               # unit tests, incl. NFR-11 and OpenAPI checks
 ```
 
-API tests with [Bruno](https://www.usebruno.com/) (in the repository root, with the API and the mock issuer running, e.g. from `pnpm dev`, or `pnpm dev:issuer` and `pnpm dev:api`):
+API tests with [Bruno](https://www.usebruno.com/) (in the repository root, with the API, the mock issuer and the fake LamaPoll API running, e.g. from `pnpm dev`, or `pnpm dev:issuer`, `pnpm dev:lamapoll` and `pnpm dev:api`):
 
 ```sh
 pnpm test:api        # runs the api-tests/ collection with the local environment
@@ -111,7 +111,7 @@ pnpm test:e2e:edge   # end-to-end test in Microsoft Edge (Edge must be installed
 
 `pnpm build` fails without `VITE_AUTH_AUTHORITY`, `VITE_AUTH_CLIENT_ID` and `VITE_AUTH_API_SCOPE`; CI sets synthetic placeholders, the deploy the real values. ESLint only allows Vite's built-in values and the public settings `VITE_API_BASE_URL` and `VITE_AUTH_*` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
 
-Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests use the same setup as `pnpm dev` (Vite dev server, API, mock issuer) and start what isn't running yet.
+Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests use the same setup as `pnpm dev` (Vite dev server, API, mock issuer, fake LamaPoll API) and start what isn't running yet.
 
 Playwright traces and reports contain the pages and API responses of the tests, and CI uploads the report as an artifact when a test fails. End-to-end tests must therefore use synthetic data only, never real survey data (NFR-22).
 
@@ -130,7 +130,7 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on ev
 
 - `dotnet`: format check, build, unit tests (incl. NFR-11 and the OpenAPI check).
 - `web`: lint, format check, API client check, unit tests, build.
-- `api`: Bruno API tests against the Functions host and the mock issuer.
+- `api`: Bruno API tests against the Functions host, the mock issuer and the fake LamaPoll API.
 - `e2e`: end-to-end tests in Chromium, Firefox and WebKit on Linux, WebKit on macOS and Edge on Windows (NFR-41).
 
 ### Dependency updates

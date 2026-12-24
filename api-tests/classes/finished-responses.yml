@@ -1,0 +1,46 @@
+info:
+  name: "Classes: finished responses"
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/classes"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+  scripts:
+    - type: before-request
+      code: |-
+        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): a Social Visionary using the frontend.
+        const response = await bru.sendRequest({
+          method: "GET",
+          url: bru.interpolate("{{issuerUrl}}/test-token?persona=social-visionary"),
+        });
+        req.setHeader("Authorization", "Bearer " + response.data.access_token);
+    - type: tests
+      code: |-
+        test("returns the finished responses per class of the fake LamaPoll API", function () {
+          expect(res.getBody()).to.deep.equal({
+            classes: [
+              { school: "schule-a", grade: "7", class: "a", finishedResponses: 24 },
+              { school: "schule-a", grade: "7", class: "b", finishedResponses: 21 },
+              { school: "schule-a", grade: "10", class: "a", finishedResponses: 19 },
+              { school: "schule-b", grade: "8", class: "", finishedResponses: 12 },
+            ],
+          });
+        });
+
+        test("must not be stored", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0
+  forwardAuthorizationHeader: false
