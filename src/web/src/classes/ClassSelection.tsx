@@ -11,12 +11,16 @@ interface School {
 
 /**
  * Groups the classes by school. Case is ignored like in the API, which returns the first spelling it finds per
- * class, so classes of one school can have different spellings. Lower case, because toUpperCase turns ß into SS.
+ * class, so classes of one school can have different spellings. The key has both cases, because
+ * toUpperCase turns ß into SS and toLowerCase turns ẞ into ß, which the API keeps apart.
  */
 function groupBySchool(classes: ClassResponses[]): School[] {
   const schools = new Map<string, School>();
   for (const row of classes) {
-    const key = row.school.toLowerCase();
+    const key = JSON.stringify([
+      row.school.toLowerCase(),
+      row.school.toUpperCase(),
+    ]);
     const school = schools.get(key) ?? { name: row.school, classes: [] };
     school.classes.push(row);
     schools.set(key, school);

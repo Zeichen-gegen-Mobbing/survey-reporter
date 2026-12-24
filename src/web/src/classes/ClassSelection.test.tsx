@@ -149,12 +149,13 @@ describe('ClassSelection', () => {
     expect(details()).toEqual(['schule-a', '7B', '2']);
   });
 
-  it('keeps schools apart that only JavaScript upper-cases to the same name', () => {
+  it('keeps schools apart that the API keeps apart', () => {
     render(
       <ClassSelection
         classes={[
           { school: 'strasse', grade: '7', class: 'a', finishedResponses: 1 },
           { school: 'straße', grade: '7', class: 'a', finishedResponses: 2 },
+          { school: 'STRAẞE', grade: '7', class: 'a', finishedResponses: 3 },
         ]}
       />,
     );
@@ -163,6 +164,7 @@ describe('ClassSelection', () => {
       'Alle Schulen',
       'strasse',
       'straße',
+      'STRAẞE',
     ]);
   });
 
