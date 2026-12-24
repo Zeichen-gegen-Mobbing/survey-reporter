@@ -26,9 +26,9 @@ public static partial class ApiAuthentication
 
     public static IServiceCollection AddApiAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<AuthOptions>().Bind(configuration.GetSection(AuthOptions.SectionName));
+        // Fail early: the host doesn't start without complete settings.
+        services.AddOptions<AuthOptions>().Bind(configuration.GetSection(AuthOptions.SectionName)).ValidateOnStart();
         services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
-        services.AddSingleton<IncompleteConfigurationWarning>();
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptionsMonitor<AuthOptions>>((options, authOptions) => Configure(options, authOptions.CurrentValue));
@@ -78,13 +78,10 @@ public static partial class ApiAuthentication
         }
         catch (OptionsValidationException exception)
         {
-            // Fail closed: without a complete configuration no request gets through.
+            // Shouldn't happen: the host validates the settings on startup. Fail closed and log every time.
             // The validator names the missing settings only, never values.
-            if (context.RequestServices.GetRequiredService<IncompleteConfigurationWarning>().TryClaim())
-            {
-                var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ApiAuthentication));
-                LogIncompleteConfiguration(logger, string.Join("; ", exception.Failures));
-            }
+            var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ApiAuthentication));
+            LogIncompleteConfiguration(logger, string.Join("; ", exception.Failures));
 
             return StatusCodes.Status500InternalServerError;
         }
@@ -112,12 +109,4 @@ public static partial class ApiAuthentication
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Token validation is not configured, so every protected request is rejected. {Failures}")]
     private static partial void LogIncompleteConfiguration(ILogger logger, string failures);
-
-    /// <summary>Logs the incomplete configuration once per host instead of on every request.</summary>
-    private sealed class IncompleteConfigurationWarning
-    {
-        private int _logged;
-
-        public bool TryClaim() => Interlocked.Exchange(ref _logged, 1) == 0;
-    }
 }
