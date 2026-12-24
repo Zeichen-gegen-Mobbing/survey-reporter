@@ -12,13 +12,15 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     private const char Delimiter = ';';
 
     /// <summary>
-    /// All responses of the configured survey, finished or not, as column name to value. An unanswered column is an
-    /// empty string.
+    /// The given columns of all responses of the configured survey, finished or not, as column name to value. An
+    /// unanswered column is an empty string.
     /// </summary>
-    /// <param name="columns">
-    /// Only these columns are requested. LamaPoll documents this filter ("variables"); if an answer has other columns
-    /// anyway, it is rejected.
-    /// </param>
+    /// <remarks>
+    /// LamaPoll always returns the full export with all answers and free text: its documented parameter
+    /// <c>variables</c> has no effect (checked by the maintainer on 2026-12-24). All other columns are dropped while
+    /// the export is parsed.
+    /// </remarks>
+    /// <param name="columns">The columns the caller needs. All of them must exist.</param>
     /// <param name="cancellationToken">Cancels the requests.</param>
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, string>>> GetResponsesAsync(
@@ -26,8 +28,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     {
         var surveyId = await FindSurveyAsync(cancellationToken).ConfigureAwait(false);
         var results = await GetAsync<Results>(
-            $"polls/{surveyId}/legacyResults?variables={Uri.EscapeDataString(string.Join(';', columns))}&delimiter={Uri.EscapeDataString(Delimiter.ToString())}",
-            cancellationToken).ConfigureAwait(false);
+            $"polls/{surveyId}/legacyResults?delimiter={Uri.EscapeDataString(Delimiter.ToString())}", cancellationToken).ConfigureAwait(false);
 
         return string.IsNullOrEmpty(results.Data)
             ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no data.")
@@ -62,8 +63,9 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 
         try
         {
-            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            return JsonSerializer.Deserialize<T>(body, JsonSerializerOptions.Web) ?? throw new JsonException();
+            var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            return await JsonSerializer.DeserializeAsync<T>(body, JsonSerializerOptions.Web, cancellationToken).ConfigureAwait(false)
+                ?? throw new JsonException();
         }
         catch (JsonException)
         {
@@ -90,25 +92,22 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 
     private static List<IReadOnlyDictionary<string, string>> ReadRows(string csv, IReadOnlyCollection<string> columns)
     {
-        var lines = Csv.Parse(csv, Delimiter);
-        var header = lines.Count > 0 ? lines[0] : [];
-        var missing = columns.Where(column => !header.Contains(column)).ToList();
-        if (missing.Count > 0)
-        {
-            throw new LamaPollException(LamaPollError.UnexpectedData, $"LamaPoll's results have no column {string.Join(", ", missing)}.");
-        }
-
-        // Column names can be survey content, so the message doesn't name them. LamaPoll's lines can end with a
-        // delimiter, which gives a column without a name.
-        if (header.Exists(name => name.Length > 0 && !columns.Contains(name)))
-        {
-            throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have columns that weren't requested.");
-        }
-
-        var positions = columns.Select(column => (Column: column, Index: header.IndexOf(column))).ToList();
         var rows = new List<IReadOnlyDictionary<string, string>>();
-        foreach (var line in lines.Skip(1))
+        List<(string Column, int Index)>? positions = null;
+        foreach (var line in Csv.ReadLines(csv, Delimiter))
         {
+            if (positions is null)
+            {
+                positions = columns.Select(column => (column, line.IndexOf(column))).ToList();
+                var missing = positions.Where(position => position.Index < 0).Select(position => position.Column).ToList();
+                if (missing.Count > 0)
+                {
+                    throw new LamaPollException(LamaPollError.UnexpectedData, $"LamaPoll's results have no column {string.Join(", ", missing)}.");
+                }
+
+                continue;
+            }
+
             if (positions.Exists(position => position.Index >= line.Count))
             {
                 throw new LamaPollException(LamaPollError.UnexpectedData, "A row of LamaPoll's results has too few columns.");
@@ -117,7 +116,9 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
             rows.Add(positions.ToDictionary(position => position.Column, position => line[position.Index]));
         }
 
-        return rows;
+        return positions is null
+            ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no header.")
+            : rows;
     }
 
     private sealed record Survey(long Id, string? Name);

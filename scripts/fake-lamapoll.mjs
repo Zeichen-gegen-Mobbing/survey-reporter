@@ -7,6 +7,8 @@
 // - Covers only the endpoints and parameters the app uses. Their format follows LamaPoll's documentation
 //   (https://app.lamapoll.de/api/v2/index.html). The columns vFINISHED and vATTR1 to vATTR3 with their meaning
 //   come from the maintainer's evaluation script.
+// - Like the real API, it always returns the full export with all answers: LamaPoll documents the parameter
+//   "variables", but it has no effect (checked by the maintainer on 2026-12-24).
 // - All schools, classes and responses are synthetic. Never add real survey data.
 import { createServer } from 'node:http';
 
@@ -21,22 +23,34 @@ const classes = [
   { school: 'schule-b', grade: '9', class: 'c', finished: 0, unfinished: 3 },
 ];
 
-const responses = classes.flatMap(({ school, grade, class: name, finished, unfinished }) =>
-  Array.from({ length: finished + unfinished }, (_, index) => ({
+/** Synthetic free text with everything that CSV has to quote. */
+const freeText = 'Synthetischer Freitext; mit "Anführungszeichen"\nund Zeilenumbruch';
+
+const responses = classes
+  .flatMap(({ school, grade, class: name, finished, unfinished }) =>
+    Array.from({ length: finished + unfinished }, (_, index) => ({ school, grade, name, isFinished: index < finished })),
+  )
+  .map(({ school, grade, name, isFinished }, index) => ({
+    vID: String(index + 1),
+    vCOMPLETED: isFinished ? '1' : '0',
+    vFINISHED: isFinished ? '1' : '0',
     vATTR1: school,
     vATTR2: grade,
     vATTR3: name,
-    vFINISHED: index < finished ? '1' : '0',
-  })),
-);
+    vATTR4: '',
+    vDATE: '2026-01-01',
+    // Answer codes; -1 and -2 stand for not answered and not seen.
+    V1: String((index % 3) + 1),
+    V14: isFinished ? String((index % 4) + 1) : '-2',
+    V15: isFinished ? String((index % 3) + 1) : '-2',
+    V93: index % 5 === 0 ? '-1' : String((index % 4) + 1),
+    V57: index % 4 === 0 ? freeText : '',
+  }));
 
-/** Only the requested columns, all values quoted. Unknown columns are left out; how LamaPoll handles them is not known. */
-function csv(variables, delimiter) {
-  const columns = variables.split(';').filter((variable) => Object.hasOwn(responses[0], variable));
-  const line = (values) => values.map((value) => `"${value.replaceAll('"', '""')}"`).join(delimiter);
-  return [columns, ...responses.map((response) => columns.map((column) => response[column]))]
-    .map((values) => `${line(values)}\n`)
-    .join('');
+/** The full export, all values quoted. */
+function csv(delimiter) {
+  const line = (values) => `${values.map((value) => `"${value.replaceAll('"', '""')}"`).join(delimiter)}\n`;
+  return [Object.keys(responses[0]), ...responses.map(Object.values)].map(line).join('');
 }
 
 function answer(request) {
@@ -48,8 +62,7 @@ function answer(request) {
     return [200, survey.name.includes(url.searchParams.get('search') ?? '') ? [survey] : []];
   }
   if (request.method === 'GET' && url.pathname === `/api/v2/polls/${survey.id}/legacyResults`) {
-    const variables = url.searchParams.get('variables') ?? Object.keys(responses[0]).join(';');
-    return [200, { success: true, code: 200, data: csv(variables, url.searchParams.get('delimiter') ?? ',') }];
+    return [200, { success: true, code: 200, data: csv(url.searchParams.get('delimiter') ?? ',') }];
   }
   return [404, { message: 'Not Found' }];
 }

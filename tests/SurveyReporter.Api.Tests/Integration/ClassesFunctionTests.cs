@@ -48,19 +48,25 @@ public class ClassesFunctionTests
     }
 
     [Test]
-    public async Task NeverLogsAnswersOrTheKey()
+    public async Task NeverLogsOrReturnsAnswersOrTheKey()
     {
-        var successful = await Invoke(Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n1;SYNTHETIC-ANSWER;7;a\n"));
-        var failed = await Invoke(Survey, Results("vFINISHED;SYNTHETIC-ANSWER\n1;SYNTHETIC-ANSWER\n"));
+        // Like LamaPoll's full export: answer codes and free text with quotes, delimiters and line breaks.
+        const string answers = "SYNTHETIC-CODE;\"SYNTHETIC-TEXT; \"\"quoted\"\"\nSYNTHETIC-LINE;1\"";
+        var successful = await Invoke(Survey, Results($"vID;vFINISHED;vATTR1;vATTR2;vATTR3;V1;V57\n1;1;schule-a;7;a;{answers}\n"));
+        var missingColumn = await Invoke(Survey, Results($"vID;vFINISHED;vATTR1;vATTR2;V1;V57\n1;1;schule-a;7;{answers}\n"));
+        var brokenRow = await Invoke(Survey, Results($"V1;V57;vFINISHED;vATTR1;vATTR2;vATTR3\n{answers}\n"));
 
-        foreach (var response in new[] { successful, failed })
+        await Assert.That(successful.StatusCode).IsEqualTo(StatusCodes.Status200OK);
+        foreach (var response in new[] { successful, missingColumn, brokenRow })
         {
+            await Assert.That(response.Body).DoesNotContain("SYNTHETIC");
             var logs = string.Join("\n", response.Logs);
-            await Assert.That(logs).DoesNotContain("SYNTHETIC-ANSWER");
-            await Assert.That(logs).DoesNotContain("SYNTHETIC-KEY");
+            await Assert.That(logs).DoesNotContain("SYNTHETIC");
+            await Assert.That(logs).DoesNotContain("schule-a");
         }
 
-        await Assert.That(failed.Body).DoesNotContain("SYNTHETIC");
+        await Assert.That(missingColumn.Body).Contains("UnexpectedData");
+        await Assert.That(brokenRow.Body).Contains("UnexpectedData");
     }
 
     private static string Results(string data) => JsonSerializer.Serialize(new { success = true, data });

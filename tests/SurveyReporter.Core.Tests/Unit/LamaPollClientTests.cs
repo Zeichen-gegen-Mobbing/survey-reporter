@@ -10,7 +10,7 @@ public class LamaPollClientTests
     private const string Polls = """[{"id":6,"name":"test-survey-old"},{"id":7,"name":"test-survey"}]""";
 
     [Test]
-    public async Task ReadsOnlyTheRequestedColumnsOfTheConfiguredSurvey()
+    public async Task ReadsTheExportOfTheConfiguredSurvey()
     {
         using var lamaPoll = new FakeLamaPoll(Polls, Csv("\"vFINISHED\";\"vATTR1\"\n\"1\";\"schule-a\"\n\"0\";\"schule-b\"\n"));
 
@@ -20,8 +20,22 @@ public class LamaPollClientTests
         await Assert.That(lamaPoll.Requests.Select(request => request.RequestUri!.AbsoluteUri).ToList()).IsEquivalentTo(
         [
             "https://lamapoll.test/api/v2/polls?search=test-survey&limit=1000",
-            "https://lamapoll.test/api/v2/polls/7/legacyResults?variables=vFINISHED%3BvATTR1&delimiter=%3B",
+            "https://lamapoll.test/api/v2/polls/7/legacyResults?delimiter=%3B",
         ]);
+    }
+
+    [Test]
+    public async Task KeepsOnlyTheNeededColumnsOfTheFullExport()
+    {
+        // Free text with everything that CSV has to quote; the row after it must still be read correctly.
+        const string freeText = "\"SYNTHETIC; \"\"free\"\" text\n1;schule-x;\"";
+        using var lamaPoll = new FakeLamaPoll(
+            Polls, Csv($"vID;V1;vFINISHED;V57;vATTR1;\n1;2;1;{freeText};schule-a;\n2;3;0;{freeText};schule-b;\n"));
+
+        var responses = await lamaPoll.Client.GetResponsesAsync(["vFINISHED", "vATTR1"]);
+
+        await Assert.That(responses.Select(r => string.Join(",", r.OrderBy(p => p.Key).Select(p => $"{p.Key}={p.Value}"))).ToList())
+            .IsEquivalentTo(["vATTR1=schule-a,vFINISHED=1", "vATTR1=schule-b,vFINISHED=0"]);
     }
 
     [Test]
@@ -122,24 +136,14 @@ public class LamaPollClientTests
     }
 
     [Test]
-    public async Task RejectsColumnsThatWereNotRequested()
-    {
-        // LamaPoll ignored the column filter: the answers must not be used and not appear in logs (NFR-22).
-        using var lamaPoll = new FakeLamaPoll(Polls, Csv("vFINISHED;SYNTHETIC-COLUMN;\n1;SYNTHETIC-ANSWER;\n"));
-
-        var exception = await ExceptionOf(lamaPoll, "vFINISHED");
-
-        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData);
-        await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC");
-    }
-
-    [Test]
     [Arguments("""SYNTHETIC-ANSWER""")]
     [Arguments("""{"success":true}""")]
     [Arguments("""{"data":""}""")]
+    [Arguments("""{"data":"\n"}""")]
     [Arguments("""{"data":{"SYNTHETIC-ANSWER":1}}""")]
     [Arguments("""{"data":"vATTR1;vFINISHED\nSYNTHETIC-ANSWER\n"}""")]
     [Arguments("""{"data":"vFINISHED;vATTR1\n1;\"SYNTHETIC-ANSWER\n"}""")]
+    [Arguments("""{"data":"vFINISHED;V57\n1;SYNTHETIC-ANSWER\n"}""")]
     public async Task UnexpectedDataIsAnErrorWithoutAnyAnswer(string results)
     {
         using var lamaPoll = new FakeLamaPoll(Polls, results);

@@ -5,11 +5,12 @@ namespace SurveyReporter.Core;
 /// <summary>Reads CSV with quoted values (RFC 4180), which can contain delimiters, quotes and line breaks.</summary>
 internal static class Csv
 {
-    /// <summary>The lines with their values, without blank lines.</summary>
+    /// <summary>
+    /// The lines with their values, without blank lines. Read one by one, so that no more than one line is kept.
+    /// </summary>
     /// <exception cref="LamaPollException">A quoted value has no end.</exception>
-    public static List<List<string>> Parse(string csv, char delimiter)
+    public static IEnumerable<List<string>> ReadLines(string csv, char delimiter)
     {
-        var lines = new List<List<string>>();
         var line = new List<string>();
         var value = new StringBuilder();
         var quoted = false;
@@ -43,7 +44,13 @@ internal static class Csv
             }
             else if (character == '\n')
             {
-                EndLine();
+                EndValue();
+                if (!IsBlank(line))
+                {
+                    yield return line;
+                }
+
+                line = [];
             }
             else if (character != '\r')
             {
@@ -56,24 +63,18 @@ internal static class Csv
             throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results end within a quoted value.");
         }
 
-        EndLine();
-        return lines;
+        EndValue();
+        if (!IsBlank(line))
+        {
+            yield return line;
+        }
 
         void EndValue()
         {
             line.Add(value.ToString());
             value.Clear();
         }
-
-        void EndLine()
-        {
-            EndValue();
-            if (line.Count > 1 || line[0].Length > 0)
-            {
-                lines.Add(line);
-            }
-
-            line = [];
-        }
     }
+
+    private static bool IsBlank(List<string> line) => line.Count == 1 && line[0].Length == 0;
 }
