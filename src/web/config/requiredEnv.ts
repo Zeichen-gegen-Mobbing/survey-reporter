@@ -1,7 +1,6 @@
 import type { Plugin } from 'vite';
 
-/** The names in 
-ames that have no value (missing, empty or only whitespace) in nv. */
+/** The names in `names` that have no value (missing, empty or only whitespace) in `env`. */
 export function missingSettings(
   names: readonly string[],
   env: Record<string, string | undefined>,
