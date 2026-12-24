@@ -133,3 +133,4 @@ Before each measurement, the Azure Monitor metrics of the Function App showed no
 | Date and time (UTC) | HTTP status | Cold (first request) | Warm (second request) | Idle before (no instance / no execution) |
 | --- | --- | --- | --- | --- |
 | 2026-12-23 23:05 | 200, 200 | 2.05 s | 0.51 s | 34 min / 36 min |
+| 2026-12-24 00:51 | 200, 200 | 4.21 s | 0.57 s | 32 min / 104 min |
