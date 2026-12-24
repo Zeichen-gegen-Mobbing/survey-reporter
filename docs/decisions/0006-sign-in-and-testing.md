@@ -51,7 +51,9 @@ Trade-off: Microsoft.Identity.Web would add Entra-specific checks out of the box
 | Users without access | Not assigned (Entra ID refuses the token, AADSTS50105) or no role (API 403): German message "Ihr Konto ist nicht für die Umfrageauswertung freigeschaltet. Bitte wenden Sie sich an die Administration von Zeichen gegen Mobbing." and a sign-out button. Other failures show a German error. Whether Entra ID redirects AADSTS50105 back to the app or shows it on its own page is not verified; the app handles both. |
 | Build-time settings | `VITE_AUTH_AUTHORITY`, `VITE_AUTH_CLIENT_ID`, `VITE_AUTH_API_SCOPE` (all public, in the ESLint allowlist). The deploy builds them from the OpenTofu outputs `web_client_id` and `api_scope` and the existing `AZURE_TENANT_ID` secret (a job output containing the tenant ID would be dropped by GitHub as it matches a secret). Without them, the app says that sign-in isn't set up. |
 
-### Testing without Entra ID: a local mock issuer
+### Testing without Entra ID
+
+Unit tests need no issuer at all. Only the tests that run the real Functions host or the real MSAL redirect use a local mock issuer, because they need real OpenID Connect endpoints.
 
 `scripts/mock-issuer.mjs` is a small OpenID Connect issuer for local runs and tests only (Node.js, no dependencies, never deployed):
 
@@ -60,13 +62,13 @@ Trade-off: Microsoft.Identity.Web would add Entra-specific checks out of the box
 - Synthetic personas: `social-visionary` (role), `no-role`, `unassigned` (refuses the token like AADSTS50105). Tests choose them with a `persona` query parameter.
 - `/test-token` returns a token directly for API tests, with optional `client_id`, `audience` and `scope` to test rejections.
 
-How each level uses it:
+How each test level works:
 
 | Level | How |
 | --- | --- |
-| .NET unit tests | No issuer: the tests create an RSA key and tokens in memory and inject the test issuer's configuration into the JwtBearer options. They cover missing, malformed, expired, foreign, unsigned tokens, wrong audience, issuer, role, scope and client, and incomplete configuration. |
+| .NET unit tests | No mock issuer and no network: each test creates an RSA key and signs tokens in memory, and the key and issuer are handed to JwtBearer as a fixed configuration. They cover missing, malformed, expired, foreign and unsigned tokens, wrong audience, issuer, role, scope and client, and incomplete settings. |
 | API tests (Bruno) | Get tokens from `/test-token` in a pre-request script and call the real Functions host, whose `local.settings.json` points `Auth__*` to the mock. CI starts the mock next to the API. |
-| Frontend unit tests (Vitest) | Fake `Auth` and fake MSAL client; no network. |
+| Frontend unit tests (Vitest) | No mock issuer and no network: a fake `Auth` and a fake MSAL client. |
 | End-to-end (Playwright) | The real MSAL library signs in through the mock in Chromium, Firefox, WebKit and Edge. MSAL accepts only HTTPS authorities, so the Vite dev and preview servers serve HTTPS with a generated certificate (`@vitejs/plugin-basic-ssl`) and proxy `/mock-issuer` to the mock (same origin). Playwright ignores the certificate error. The e2e build (`vite build --mode e2e`) reads `.env.e2e`. |
 | Local development | `pnpm dev` starts the mock with the API and the web app; `.env.development` points MSAL to it. The browser shows a certificate warning once for `https://localhost:5173`. |
 
