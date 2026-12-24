@@ -22,4 +22,13 @@ public class LamaPollOptionsTests
     {
         await Assert.That(new LamaPollOptions { ApiKey = "[API_KEY]" }.IsApiKeyConfigured).IsTrue();
     }
+
+    [Test]
+    [Arguments("@Microsoft.KeyVault(VaultName=[VAULT];SecretName=[SECRET])")]
+    [Arguments("  @microsoft.keyvault(SecretUri=https://[VAULT].vault.azure.net/secrets/[SECRET])")]
+    public async Task UnresolvedKeyVaultReferenceIsNotConfigured(string apiKey)
+    {
+        // Azure keeps the reference string as the value if it can't resolve the reference.
+        await Assert.That(new LamaPollOptions { ApiKey = apiKey }.IsApiKeyConfigured).IsFalse();
+    }
 }
