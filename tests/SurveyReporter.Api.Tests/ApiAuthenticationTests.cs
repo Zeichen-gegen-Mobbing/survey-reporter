@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -199,6 +202,14 @@ public class ApiAuthenticationTests
     }
 
     [Test]
+    public async Task FunctionsMarkedAllowAnonymousAreAnonymous()
+    {
+        var anonymous = ApiAuthentication.AnonymousFunctionsIn([typeof(SampleFunctions)]);
+
+        await Assert.That(anonymous).IsEquivalentTo(["Open"]);
+    }
+
+    [Test]
     public async Task OnlyTheHealthCheckIsAnonymous()
     {
         await Assert.That(ApiAuthentication.AnonymousFunctions).IsEquivalentTo(["Health"]);
@@ -319,5 +330,18 @@ public class ApiAuthenticationTests
         public void Dispose()
         {
         }
+    }
+
+    // Sample functions; they only carry attributes and are never called.
+    internal static class SampleFunctions
+    {
+        [AllowAnonymous]
+        [Function("Open")]
+        public static IActionResult Open(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "open")] HttpRequest request) => new OkResult();
+
+        [Function("Protected")]
+        public static IActionResult Protected(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "protected")] HttpRequest request) => new OkResult();
     }
 }
