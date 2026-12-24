@@ -30,10 +30,12 @@ async function loadClasses(client: ApiClient): Promise<ViewState> {
     if (data) {
       return { status: 'loaded', classes: data.classes };
     }
-    // Only a LamaPoll problem (502) has a body.
+    // The body isn't always a LamaPollProblem, e.g. a gateway answers with an HTML page and openapi-fetch
+    // then returns its text.
+    const reason = error?.error;
     return {
       status: 'failed',
-      message: error ? lamaPollMessages[error.error] : generalMessage,
+      message: (reason && lamaPollMessages[reason]) || generalMessage,
     };
   } catch (error) {
     // A redirect to the sign-in page is under way: keep loading instead of flashing an error.

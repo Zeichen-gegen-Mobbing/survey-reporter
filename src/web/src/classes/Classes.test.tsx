@@ -91,6 +91,18 @@ describe('Classes', () => {
 
   it.each([
     ['an answer without details', apiAnswering(502)],
+    ['an unknown error', apiAnswering(502, { error: 'Other' })],
+    [
+      "a gateway's HTML page",
+      createApiClient('http://localhost/api', () =>
+        Promise.resolve(
+          new Response('<html><body>Bad Gateway</body></html>', {
+            status: 502,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        ),
+      ),
+    ],
     ['a server error', apiAnswering(500)],
     ['an expired sign-in', apiAnswering(401)],
     [
