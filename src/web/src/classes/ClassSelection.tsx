@@ -11,12 +11,12 @@ interface School {
 
 /**
  * Groups the classes by school. Case is ignored like in the API, which returns the first spelling it finds per
- * class, so classes of one school can have different spellings.
+ * class, so classes of one school can have different spellings. Lower case, because toUpperCase turns ß into SS.
  */
 function groupBySchool(classes: ClassResponses[]): School[] {
   const schools = new Map<string, School>();
   for (const row of classes) {
-    const key = row.school.toUpperCase();
+    const key = row.school.toLowerCase();
     const school = schools.get(key) ?? { name: row.school, classes: [] };
     school.classes.push(row);
     schools.set(key, school);
@@ -29,9 +29,38 @@ const none = -1;
 
 const orMissing = (value: string) => value || 'ohne Angabe';
 
+/** The text as HTML shows it: without outer whitespace and with single spaces. */
+const visible = (text: string) => text.trim().replace(/\s+/g, ' ');
+
+/** The value in quotes, with spaces that HTML doesn't collapse. */
+const quoted = (value: string) => `„${value.replace(/\s/g, '\u00a0')}“`;
+
 /** Grade and class in upper case, e.g. 7A, like in the maintainer's manual evaluation. */
-const classLabel = (row: ClassResponses) =>
-  `${row.grade}${row.class}`.toUpperCase() || 'ohne Klassenangabe';
+const shortLabel = (row: ClassResponses) =>
+  visible(`${row.grade}${row.class}`).toUpperCase() || 'ohne Klassenangabe';
+
+const longLabel = (row: ClassResponses, format: (value: string) => string) =>
+  `${shortLabel(row)} (Klassenstufe: ${format(row.grade)}, Klasse: ${format(row.class)})`;
+
+/**
+ * The labels of a school's classes. Different classes can have the same short label, e.g. grade 1 with class 1A
+ * and grade 11 with class A. Those also get their grade and class, in quotes if they differ only in whitespace.
+ */
+function classLabels(classes: ClassResponses[]): string[] {
+  const plain = (row: ClassResponses) =>
+    longLabel(row, (value) => orMissing(visible(value)));
+  const isUnique = (
+    label: (row: ClassResponses) => string,
+    row: ClassResponses,
+  ) => classes.filter((other) => label(other) === label(row)).length === 1;
+
+  return classes.map((row) => {
+    if (isUnique(shortLabel, row)) {
+      return shortLabel(row);
+    }
+    return isUnique(plain, row) ? plain(row) : longLabel(row, quoted);
+  });
+}
 
 /**
  * Selects a school and one of its classes. Shows the overview until a class is selected, then only this class.
@@ -44,6 +73,7 @@ export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
   const schools = groupBySchool(classes);
   const school = schools[schoolIndex];
   const selected = school?.classes[classIndex];
+  const labels = classLabels(school?.classes ?? []);
 
   return (
     <>
@@ -74,9 +104,9 @@ export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
           onChange={(event) => setClassIndex(Number(event.target.value))}
         >
           <option value={none}>Alle Klassen</option>
-          {school?.classes.map((row, index) => (
+          {labels.map((label, index) => (
             <option key={index} value={index}>
-              {classLabel(row)}
+              {label}
             </option>
           ))}
         </select>
@@ -90,7 +120,7 @@ export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
               <dt>Schule</dt>
               <dd>{orMissing(school.name)}</dd>
               <dt>Klasse</dt>
-              <dd>{classLabel(selected)}</dd>
+              <dd>{labels[classIndex]}</dd>
               <dt>Beendete Antworten</dt>
               <dd>{selected.finishedResponses}</dd>
             </dl>

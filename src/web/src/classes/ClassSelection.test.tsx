@@ -148,4 +148,91 @@ describe('ClassSelection', () => {
     choose(classSelect(), '7B');
     expect(details()).toEqual(['schule-a', '7B', '2']);
   });
+
+  it('keeps schools apart that only JavaScript upper-cases to the same name', () => {
+    render(
+      <ClassSelection
+        classes={[
+          { school: 'strasse', grade: '7', class: 'a', finishedResponses: 1 },
+          { school: 'straße', grade: '7', class: 'a', finishedResponses: 2 },
+        ]}
+      />,
+    );
+
+    expect(options(schoolSelect())).toEqual([
+      'Alle Schulen',
+      'strasse',
+      'straße',
+    ]);
+  });
+
+  // Each class as [grade, class]; the number of finished responses is its position, starting at 1.
+  it.each([
+    {
+      name: 'grade and class split differently',
+      keys: [
+        ['1', '1A'],
+        ['11', 'A'],
+        ['11', 'b'],
+      ],
+      labels: [
+        '11A (Klassenstufe: 1, Klasse: 1A)',
+        '11A (Klassenstufe: 11, Klasse: A)',
+        '11B',
+      ],
+    },
+    {
+      name: 'an empty grade',
+      keys: [
+        ['', '7a'],
+        ['7', 'a'],
+      ],
+      labels: [
+        '7A (Klassenstufe: ohne Angabe, Klasse: 7a)',
+        '7A (Klassenstufe: 7, Klasse: a)',
+      ],
+    },
+    {
+      name: 'only whitespace, which HTML hides',
+      keys: [
+        ['7', 'a'],
+        ['7', 'a '],
+        ['7', 'a  '],
+      ],
+      labels: [
+        '7A (Klassenstufe: „7“, Klasse: „a“)',
+        '7A (Klassenstufe: „7“, Klasse: „a\u00a0“)',
+        '7A (Klassenstufe: „7“, Klasse: „a\u00a0\u00a0“)',
+      ],
+    },
+    {
+      name: 'a blank instead of an empty class',
+      keys: [
+        ['', ''],
+        ['', ' '],
+      ],
+      labels: [
+        'ohne Klassenangabe (Klassenstufe: „“, Klasse: „“)',
+        'ohne Klassenangabe (Klassenstufe: „“, Klasse: „\u00a0“)',
+      ],
+    },
+  ])('tells classes with the same label apart: $name', ({ keys, labels }) => {
+    render(
+      <ClassSelection
+        classes={keys.map(([grade = '', name = ''], index) => ({
+          school: 'schule-a',
+          grade,
+          class: name,
+          finishedResponses: index + 1,
+        }))}
+      />,
+    );
+    choose(schoolSelect(), 'schule-a');
+
+    expect(options(classSelect())).toEqual(['Alle Klassen', ...labels]);
+    labels.forEach((label, index) => {
+      fireEvent.change(classSelect(), { target: { value: String(index) } });
+      expect(details()).toEqual(['schule-a', label, String(index + 1)]);
+    });
+  });
 });
