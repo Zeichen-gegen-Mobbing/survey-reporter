@@ -147,47 +147,6 @@ public class ApiAuthenticationTests
     }
 
     [Test]
-    [Arguments("Auth:Authority")]
-    [Arguments("Auth:Audience")]
-    [Arguments("Auth:ClientId")]
-    public async Task FailsClosedWhenTheConfigurationIsIncomplete(string missingSetting)
-    {
-        var context = Request(Token(), Settings().Where(setting => setting.Key != missingSetting));
-
-        await Assert.That(await ApiAuthentication.AuthorizeAsync(context))
-            .IsEqualTo(StatusCodes.Status500InternalServerError);
-    }
-
-    [Test]
-    public async Task LogsWhichSettingsAreMissingButNoValues()
-    {
-        var logs = new CapturingLoggerProvider();
-        var settings = Settings().Where(setting => setting.Key is not "Auth:Audience" and not "Auth:ClientId");
-        var context = Request(Token(), settings, logs);
-
-        await ApiAuthentication.AuthorizeAsync(context);
-
-        var warning = logs.Entries.SingleOrDefault(entry => entry.Level == LogLevel.Warning);
-        await Assert.That(warning).IsNotNull();
-        await Assert.That(warning!.Message).Contains("Auth:Audience").And.Contains("Auth:ClientId");
-        await Assert.That(warning.Message).DoesNotContain("Auth:Authority").And.DoesNotContain(Issuer);
-    }
-
-    [Test]
-    public async Task LogsTheIncompleteConfigurationOnEveryRequest()
-    {
-        var logs = new CapturingLoggerProvider();
-        var settings = Settings().Where(setting => setting.Key != "Auth:ClientId").ToList();
-        var first = Request(Token(), settings, logs);
-        var second = new DefaultHttpContext { RequestServices = first.RequestServices };
-
-        await ApiAuthentication.AuthorizeAsync(first);
-
-        await Assert.That(await ApiAuthentication.AuthorizeAsync(second)).IsEqualTo(StatusCodes.Status500InternalServerError);
-        await Assert.That(logs.Entries.Count(entry => entry.Level == LogLevel.Warning)).IsEqualTo(2);
-    }
-
-    [Test]
     public async Task FailsOnStartupWhenSettingsAreMissing()
     {
         var configuration = new ConfigurationBuilder()

@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -17,7 +16,7 @@ namespace SurveyReporter.Api;
 /// Validates the access token of every request in code (decision 0001) and allows only Social Visionaries
 /// who use the frontend (NFR-34). Settings: <see cref="AuthOptions"/>.
 /// </summary>
-public static partial class ApiAuthentication
+public static class ApiAuthentication
 {
     public const string RequiredRole = "SocialVisionary";
     public const string RequiredScope = "access_as_user";
@@ -86,20 +85,9 @@ public static partial class ApiAuthentication
     public static async Task<int?> AuthorizeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        AuthOptions auth;
-        try
-        {
-            auth = context.RequestServices.GetRequiredService<IOptions<AuthOptions>>().Value;
-        }
-        catch (OptionsValidationException exception)
-        {
-            // Shouldn't happen: the host validates the settings on startup. Fail closed and log every time.
-            // The validator names the missing settings only, never values.
-            var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ApiAuthentication));
-            LogIncompleteConfiguration(logger, string.Join("; ", exception.Failures));
+        // The settings are validated on startup (AddApiAuthentication).
+        var auth = context.RequestServices.GetRequiredService<IOptions<AuthOptions>>().Value;
 
-            return StatusCodes.Status500InternalServerError;
-        }
 
         var result = await context.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme).ConfigureAwait(false);
         if (!result.Succeeded || result.Principal?.Identity?.IsAuthenticated != true)
@@ -121,7 +109,4 @@ public static partial class ApiAuthentication
         string.Equals(user.FindFirst("azp")?.Value, clientId, StringComparison.Ordinal)
         && user.FindAll("roles").Any(role => role.Value == RequiredRole)
         && user.FindAll("scp").SelectMany(scope => scope.Value.Split(' ')).Contains(RequiredScope, StringComparer.Ordinal);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Token validation is not configured, so every protected request is rejected. {Failures}")]
-    private static partial void LogIncompleteConfiguration(ILogger logger, string failures);
 }
