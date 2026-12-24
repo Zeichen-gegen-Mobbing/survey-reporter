@@ -35,6 +35,7 @@ Alternatives (not proposed): a standing `stg` environment shared by all pull req
 - With per-PR app registrations, unreviewed pull request code gets the tenant-wide `Application.ReadWrite.OwnedBy`; shared staging registrations from the bootstrap avoid that. The staging identity never owns production registrations, and the production API never pre-authorizes staging clients.
 - A staging frontend could obtain a production token from a maintainer who signs in there. This needs either an `azp` check in the production API (open in #2) or staging testers without a production role.
 - A missed or failed close event leaves resources behind, which costs money and uses one of the Static Web App slots. A scheduled sweep would catch this.
+- A run can also create access outside its state (role assignments, identities, federated credentials, deployment tokens). The sweep has to remove these too, and the staging identity must not be able to assign roles outside the staging resource group.
 - The dflook actions are third-party: they must be SHA-pinned and on the repository's action allowlist, which the maintainer changes.
 
 ## Open questions
