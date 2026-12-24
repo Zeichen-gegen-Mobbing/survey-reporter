@@ -140,6 +140,29 @@ public class ApiAuthenticationTests
     }
 
     [Test]
+    [Arguments("Auth:Authority", "not-a-url")]
+    [Arguments("Auth:Authority", "")]
+    [Arguments("Auth:MetadataAddress", "not-a-url")]
+    [Arguments("Auth:Audience", "   ")]
+    public async Task FailsOnStartupWithAnInvalidSetting(string key, string value)
+    {
+        var validate = StartupValidation(new Dictionary<string, string?>(Settings()) { [key] = value });
+
+        await Assert.That(validate).Throws<OptionsValidationException>().WithMessageContaining(key["Auth:".Length..]);
+    }
+
+    [Test]
+    public async Task StartsWithValidSettings()
+    {
+        var validate = StartupValidation(new Dictionary<string, string?>(Settings())
+        {
+            ["Auth:MetadataAddress"] = "http://127.0.0.1:7072/mock-issuer/.well-known/openid-configuration",
+        });
+
+        await Assert.That(validate).ThrowsNothing();
+    }
+
+    [Test]
     public async Task OnlyTheHealthCheckIsAnonymous()
     {
         await Assert.That(ApiAuthentication.AnonymousFunctions).IsEquivalentTo(["Health"]);
@@ -153,6 +176,13 @@ public class ApiAuthenticationTests
         ["Auth:Authority"] = Issuer,
         ["Auth:Audience"] = Audience,
     };
+
+    private static Action StartupValidation(Dictionary<string, string?> settings)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        var services = new ServiceCollection().AddLogging().AddApiAuthentication(configuration).BuildServiceProvider();
+        return () => services.GetRequiredService<IStartupValidator>().Validate();
+    }
 
     private static DefaultHttpContext Request(string? token)
     {
