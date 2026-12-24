@@ -3,13 +3,15 @@ import type { ApiClient } from '../api/client';
 import type { components } from '../api/schema';
 import { RedirectingError } from '../auth/auth';
 import { deniedMessage, signInFailedMessage } from '../auth/messages';
-import { ClassSelection, type ClassResponses } from './ClassSelection';
+import { ClassSelection } from './ClassSelection';
 
 type LamaPollError = components['schemas']['LamaPollProblem']['error'];
 
+type ClassList = components['schemas']['ClassList'];
+
 type ViewState =
   | { status: 'loading' }
-  | { status: 'loaded'; classes: ClassResponses[] }
+  | { status: 'loaded'; list: ClassList }
   | { status: 'failed'; message: string };
 
 const lamaPollMessages: Record<LamaPollError, string> = {
@@ -32,7 +34,7 @@ async function loadClasses(
   try {
     const { data, error, response } = await client.GET('/classes');
     if (data) {
-      return { status: 'loaded', classes: data.classes };
+      return { status: 'loaded', list: data };
     }
     if (response.status === 403) {
       return { status: 'failed', message: deniedMessage(username) };
@@ -84,8 +86,8 @@ export function Classes({
   if (view.status === 'failed') {
     return <p role="alert">{view.message}</p>;
   }
-  if (view.classes.length === 0) {
+  if (view.list.classes.length === 0) {
     return <p>Es gibt noch keine beendeten Antworten.</p>;
   }
-  return <ClassSelection classes={view.classes} />;
+  return <ClassSelection {...view.list} />;
 }

@@ -23,14 +23,30 @@ runtime:
         req.setHeader("Authorization", "Bearer " + response.data.access_token);
     - type: tests
       code: |-
-        test("returns the finished responses per class of the fake LamaPoll API", function () {
+        test("returns the finished responses and bullying count per class of the fake LamaPoll API", function () {
           expect(res.getBody()).to.deep.equal({
             classes: [
-              { school: "schule-a", grade: "7", class: "a", finishedResponses: 24 },
-              { school: "schule-a", grade: "7", class: "b", finishedResponses: 21 },
-              { school: "schule-a", grade: "10", class: "a", finishedResponses: 19 },
-              { school: "schule-b", grade: "8", class: "", finishedResponses: 12 },
+              {
+                school: "schule-a", grade: "7", class: "a", finishedResponses: 24,
+                bullying: { situations: 6, frequency: 12, duration: 9, powerImbalance: 6, harm: 9, helplessness: 9 },
+              },
+              {
+                school: "schule-a", grade: "7", class: "b", finishedResponses: 21,
+                bullying: { situations: 6, frequency: 12, duration: 9, powerImbalance: 6, harm: 9, helplessness: 9 },
+              },
+              {
+                school: "schule-a", grade: "10", class: "a", finishedResponses: 19,
+                bullying: { situations: 6, frequency: 11, duration: 9, powerImbalance: 6, harm: 9, helplessness: 9 },
+              },
+              {
+                school: "schule-b", grade: "8", class: "", finishedResponses: 12,
+                bullying: { situations: 4, frequency: 8, duration: 6, powerImbalance: 4, harm: 6, helplessness: 6 },
+              },
+              // Too few finished responses for a bullying count.
+              { school: "schule-b", grade: "9", class: "d", finishedResponses: 3, bullying: null },
             ],
+            missingBullyingVariables: [],
+            minimumBullyingResponses: 5,
           });
         });
 

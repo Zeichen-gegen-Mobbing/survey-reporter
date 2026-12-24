@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { components } from '../api/schema';
+import { BullyingSummary } from './BullyingSummary';
 
-export type ClassResponses =
-  components['schemas']['ClassList']['classes'][number];
+type ClassList = components['schemas']['ClassList'];
+export type ClassResponses = ClassList['classes'][number];
 
 interface School {
   name: string;
@@ -66,7 +67,11 @@ function classLabels(classes: ClassResponses[]): string[] {
  * Selects a school and one of its classes. Shows the overview until a class is selected, then only this class.
  * The selection stays in memory: in the URL it would end up in the browser history.
  */
-export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
+export function ClassSelection({
+  classes,
+  missingBullyingVariables,
+  minimumBullyingResponses,
+}: ClassList) {
   // Selected by index, because school, grade and class can be empty.
   const [schoolIndex, setSchoolIndex] = useState(none);
   const [classIndex, setClassIndex] = useState(none);
@@ -127,6 +132,15 @@ export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
           </>
         )}
       </div>
+      {/* Outside the status region, so that screen readers don't read the whole table on every change. */}
+      {selected && (
+        <BullyingSummary
+          count={selected.bullying}
+          finishedResponses={selected.finishedResponses}
+          missingVariables={missingBullyingVariables}
+          minimumResponses={minimumBullyingResponses}
+        />
+      )}
       {!selected && <ClassTable classes={school?.classes ?? classes} />}
     </>
   );

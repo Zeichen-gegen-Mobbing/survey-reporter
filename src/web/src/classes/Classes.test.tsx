@@ -26,9 +26,18 @@ describe('Classes', () => {
               grade: '7',
               class: 'a',
               finishedResponses: 12,
+              bullying: null,
             },
-            { school: 'schule-b', grade: '', class: '', finishedResponses: 1 },
+            {
+              school: 'schule-b',
+              grade: '',
+              class: '',
+              finishedResponses: 1,
+              bullying: null,
+            },
           ],
+          missingBullyingVariables: [],
+          minimumBullyingResponses: 5,
         })}
         username="user@example.invalid"
       />,
@@ -50,7 +59,11 @@ describe('Classes', () => {
   it('says that there are no finished responses yet', async () => {
     render(
       <Classes
-        client={apiAnswering(200, { classes: [] })}
+        client={apiAnswering(200, {
+          classes: [],
+          missingBullyingVariables: [],
+          minimumBullyingResponses: 5,
+        })}
         username="user@example.invalid"
       />,
     );
