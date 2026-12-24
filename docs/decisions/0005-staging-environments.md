@@ -10,7 +10,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 ## Decision
 
-Each pull request automatically creates its own environment (its own state workspace) in one staging resource group with the [dflook ephemeral-environment actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments) and destroys it on close; `main` isn't redeployed to staging. LamaPoll is replaced by a fake LamaPoll API, a separate Function App whose base URL the app reads from configuration. The bootstrap creates the staging API app registration and assigns a configurable set of user IDs to its app role.
+Each pull request automatically creates its own environment (its own state workspace) in one staging resource group with the [dflook ephemeral-environment actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments) and destroys it on close; staging jobs use only the `pull_request` trigger, never `pull_request_target` or `workflow_run`, and `main` isn't redeployed to staging. LamaPoll is replaced by a fake LamaPoll API, a separate Function App whose base URL the app reads from configuration. The bootstrap creates the staging API app registration and assigns a configurable set of user IDs to its app role.
 
 ## Alternatives Considered
 
