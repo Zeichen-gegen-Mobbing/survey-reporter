@@ -42,7 +42,12 @@ public class LamaPollHealthCheckTests
     private static async Task<(HealthReportEntry Entry, List<(LogLevel Level, string Message)> Logs)> Check(string? apiKey)
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["LamaPoll:ApiKey"] = apiKey })
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["LamaPoll:ApiKey"] = apiKey,
+                ["LamaPoll:BaseUrl"] = "https://lamapoll.test/api/v2",
+                ["LamaPoll:SurveyName"] = "test-survey",
+            })
             .Build();
         var logs = new CapturingLoggerProvider();
         using var services = new ServiceCollection()

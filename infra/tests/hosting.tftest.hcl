@@ -101,6 +101,10 @@ override_resource {
 run "hosting" {
   command = plan
 
+  variables {
+    lamapoll_survey_name = "test-survey"
+  }
+
   plan_options {
     # Role assignments to the Function App's identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
@@ -193,6 +197,16 @@ run "hosting" {
   assert {
     condition     = !contains(keys(azurerm_function_app_flex_consumption.this.app_settings), "Auth__MetadataAddress")
     error_message = "In Azure the API must read the issuer's metadata from the authority, never from another address."
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__BaseUrl"] == "https://app.lamapoll.de/api/v2"
+    error_message = "The API must read the surveys from LamaPoll (LamaPoll__BaseUrl)."
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__SurveyName"] == "test-survey"
+    error_message = "The API must evaluate the configured survey (LamaPoll__SurveyName)."
   }
 
   assert {

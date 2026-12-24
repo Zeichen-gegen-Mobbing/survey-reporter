@@ -9,16 +9,18 @@ namespace SurveyReporter.Api;
 
 public static class LamaPollServiceCollectionExtensions
 {
-    /// <summary>LamaPoll settings and their health check (part of /api/health).</summary>
+    /// <summary>The LamaPoll client, its settings and their health check (part of /api/health).</summary>
     public static IServiceCollection AddLamaPoll(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<LamaPollOptions>().Bind(configuration.GetSection(LamaPollOptions.SectionName)).ValidateDataAnnotations();
+        services.AddHttpClient<LamaPollClient, LamaPollClient>(
+            (http, provider) => new LamaPollClient(http, provider.GetRequiredService<IOptions<LamaPollOptions>>().Value));
         services.AddHealthChecks().AddCheck<LamaPollHealthCheck>("lamapoll");
         return services;
     }
 }
 
-/// <summary>The LamaPoll API key is set and its Key Vault reference is resolved.</summary>
+/// <summary>The LamaPoll settings are complete and the API key's Key Vault reference is resolved.</summary>
 internal sealed partial class LamaPollHealthCheck(IOptions<LamaPollOptions> options, ILogger<LamaPollHealthCheck> logger) : IHealthCheck
 {
     public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)

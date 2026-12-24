@@ -1,11 +1,11 @@
 info:
-  name: "Access: no role"
+  name: "Classes: no scope"
   type: http
-  seq: 3
+  seq: 6
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/access"
+  url: "{{baseUrl}}/api/classes"
 
 runtime:
   assertions:
@@ -15,10 +15,10 @@ runtime:
   scripts:
     - type: before-request
       code: |-
-        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): signed in, but without the SocialVisionary role.
+        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): without the access_as_user scope.
         const response = await bru.sendRequest({
           method: "GET",
-          url: bru.interpolate("{{issuerUrl}}/test-token?persona=no-role"),
+          url: bru.interpolate("{{issuerUrl}}/test-token?persona=social-visionary&scope=other_scope"),
         });
         req.setHeader("Authorization", "Bearer " + response.data.access_token);
     - type: tests

@@ -1,30 +1,30 @@
 info:
-  name: "Access: no scope"
+  name: "Classes: other client"
   type: http
-  seq: 6
+  seq: 4
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/access"
+  url: "{{baseUrl}}/api/classes"
 
 runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "403"
+      value: "200"
   scripts:
     - type: before-request
       code: |-
-        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): without the access_as_user scope.
+        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): requested by another client than the frontend: allowed, the API checks role and scope only.
         const response = await bru.sendRequest({
           method: "GET",
-          url: bru.interpolate("{{issuerUrl}}/test-token?persona=social-visionary&scope=other_scope"),
+          url: bru.interpolate("{{issuerUrl}}/test-token?persona=social-visionary&client_id=other-client"),
         });
         req.setHeader("Authorization", "Bearer " + response.data.access_token);
     - type: tests
       code: |-
-        test("returns no data", function () {
-          expect(res.getBody() ?? "").to.equal("");
+        test("returns the classes", function () {
+          expect(res.getBody().classes).to.have.length(4);
         });
 
 settings:

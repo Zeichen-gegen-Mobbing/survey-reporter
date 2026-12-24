@@ -100,7 +100,12 @@ public class HealthFunctionTests
         Dictionary<string, string?>? authSettings = null,
         IConfigurationManager<OpenIdConnectConfiguration>? issuer = null)
     {
-        var settings = new Dictionary<string, string?>(authSettings ?? AuthSettings()) { ["LamaPoll:ApiKey"] = apiKey };
+        var settings = new Dictionary<string, string?>(authSettings ?? AuthSettings())
+        {
+            ["LamaPoll:ApiKey"] = apiKey,
+            ["LamaPoll:BaseUrl"] = "https://lamapoll.test/api/v2",
+            ["LamaPoll:SurveyName"] = "test-survey",
+        };
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var logs = new CapturingLoggerProvider();
         var services = new ServiceCollection()

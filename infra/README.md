@@ -88,6 +88,10 @@ The key is never stored in code, state, GitHub or logs (NFR-31). Never put a sec
 
 To rotate the key, add a new version of the secret and restart the Function App.
 
+## Change the survey
+
+The API evaluates the LamaPoll survey whose name is exactly `lamapoll_survey_name` ([variables.tf](variables.tf)). For a new school year, change the default in a pull request.
+
 ## Assign users
 
 Only assigned users get a token for the API (NFR-34). With Entra ID Free, users are assigned one by one.
