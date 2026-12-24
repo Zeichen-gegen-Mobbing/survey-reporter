@@ -61,4 +61,56 @@ public class BullyingCountTests
         await Assert.That(count.PerCriterion.Keys).IsEquivalentTo(Enum.GetValues<BullyingCriterion>());
         await Assert.That(count.PerCriterion.Values.Sum()).IsEqualTo(0);
     }
+
+    [Test]
+    [Arguments("V14")]
+    [Arguments("V15")]
+    [Arguments("V197")]
+    [Arguments("V17")]
+    [Arguments("V18")]
+    [Arguments("V19")]
+    [Arguments("V20")]
+    [Arguments("V21")]
+    [Arguments("V93")]
+    [Arguments("V198")]
+    [Arguments("V102")]
+    public async Task VariableThatIsNotInTheDataIsMissing(string variable)
+    {
+        var response = SyntheticResponse.MeetingAllCriteria();
+        response.Remove(variable);
+
+        await Assert.That(BullyingCount.Of([response]).MissingVariables).IsEquivalentTo([variable]);
+    }
+
+    [Test]
+    public async Task VariableThatIsNotInEveryResponseIsMissing()
+    {
+        var response = SyntheticResponse.MeetingAllCriteria();
+        response.Remove("V93");
+
+        var count = BullyingCount.Of([SyntheticResponse.MeetingAllCriteria(), response]);
+
+        await Assert.That(count.MissingVariables).IsEquivalentTo(["V93"]);
+    }
+
+    [Test]
+    public async Task UnansweredVariablesAreNotMissing()
+    {
+        await Assert.That(BullyingCount.Of([SyntheticResponse.With()]).MissingVariables).IsEmpty();
+    }
+
+    [Test]
+    public async Task VariableThatNeverMeetsACriterionIsNotNeeded()
+    {
+        var response = SyntheticResponse.MeetingAllCriteria();
+        response.Remove("V42");
+
+        await Assert.That(BullyingCount.Of([response]).MissingVariables).IsEmpty();
+    }
+
+    [Test]
+    public async Task NoResponsesHaveNoMissingVariables()
+    {
+        await Assert.That(BullyingCount.Of([]).MissingVariables).IsEmpty();
+    }
 }

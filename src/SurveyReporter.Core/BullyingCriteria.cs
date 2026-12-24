@@ -25,6 +25,12 @@ public static class BullyingCriteria
     };
 
     /// <summary>
+    /// The LamaPoll column names that the criteria need.
+    /// </summary>
+    public static IReadOnlyList<string> Variables { get; } =
+        [.. _qualifyingAnswers.Values.SelectMany(answers => answers).Select(answer => answer.Variable).Distinct()];
+
+    /// <summary>
     /// The criteria that a single response meets.
     /// </summary>
     public static IReadOnlySet<BullyingCriterion> MetBy(IReadOnlyDictionary<string, string> response) =>
