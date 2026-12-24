@@ -162,6 +162,8 @@ public class LamaPollClientTests
     [Arguments("1;SYNTHETIC;1;schule-a;7;a;t;1\n", "an unquoted delimiter before the needed columns")]
     [Arguments("1;1;schule-a;7;a;SYNTHETIC;1;1\n", "an extra column")]
     [Arguments("1;1;SYNTHETIC;7;a\n", "a row cut off after the class")]
+    [Arguments("1;1;SYNTHETIC\rx;7;a;t;1\n", "a carriage return within an unquoted value")]
+    [Arguments("1;1;\"\"\r\"SYNTHETIC\";7;a;t;1\n", "a carriage return between two quoted values")]
     public async Task MalformedRowsAreAnErrorInsteadOfWrongCounts(string rows, string reason)
     {
         using var lamaPoll = new FakeLamaPoll(Polls, Csv("vID;vFINISHED;vATTR1;vATTR2;vATTR3;V57;V1\n" + rows));
@@ -171,6 +173,17 @@ public class LamaPollClientTests
         await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData).Because(reason);
         await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC").Because(reason);
         await Assert.That(exception.ToString()).DoesNotContain("schule-a").Because(reason);
+    }
+
+    [Test]
+    public async Task LinesThatEndWithACarriageReturnOnlyAreAnErrorInsteadOfNoResponses()
+    {
+        using var lamaPoll = new FakeLamaPoll(Polls, Csv("vFINISHED;vATTR1;V1\r1;SYNTHETIC;1\r"));
+
+        var exception = await ExceptionOf(lamaPoll, "vFINISHED", "vATTR1");
+
+        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData);
+        await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC");
     }
 
     private static async Task<LamaPollError> ErrorOf(FakeLamaPoll lamaPoll) => (await ExceptionOf(lamaPoll, "vFINISHED")).Error;

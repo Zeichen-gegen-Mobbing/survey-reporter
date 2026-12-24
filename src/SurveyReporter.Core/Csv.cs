@@ -63,7 +63,15 @@ internal static class Csv
 
                 line = [];
             }
-            else if (character != '\r')
+            else if (character == '\r')
+            {
+                // Only valid as part of a line end; the line feed then ends the line.
+                if (i + 1 == csv.Length || csv[i + 1] != '\n')
+                {
+                    throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have a carriage return without a line feed.");
+                }
+            }
+            else
             {
                 if (closed)
                 {
