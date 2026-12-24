@@ -11,9 +11,7 @@ const config = readAuthConfig({
   VITE_AUTH_API_SCOPE: import.meta.env.VITE_AUTH_API_SCOPE,
   VITE_AUTH_KNOWN_AUTHORITIES: import.meta.env.VITE_AUTH_KNOWN_AUTHORITIES,
 });
-const auth = config
-  ? createMsalAuth(createMsalClient(config), config.apiScope)
-  : null;
+const auth = createMsalAuth(createMsalClient(config), config.apiScope);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

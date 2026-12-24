@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { ResolvedConfig } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { missingSettings, requireEnv } from './requiredEnv';
+import { missingSettings, requireEnv } from './requiredEnv.ts';
 
 const names = ['VITE_A', 'VITE_B'];
 

@@ -10,26 +10,25 @@ export interface AuthConfig {
 }
 
 export interface AuthEnv {
-  VITE_AUTH_AUTHORITY?: string;
-  VITE_AUTH_CLIENT_ID?: string;
-  VITE_AUTH_API_SCOPE?: string;
+  VITE_AUTH_AUTHORITY: string;
+  VITE_AUTH_CLIENT_ID: string;
+  VITE_AUTH_API_SCOPE: string;
   VITE_AUTH_KNOWN_AUTHORITIES?: string;
 }
 
 /**
- * Reads the public sign-in settings (no secrets, NFR-32). Returns null if one is missing,
- * so the app can say that sign-in isn't set up instead of failing later.
+ * Reads the public sign-in settings (no secrets, NFR-32). vite build fails if one of the required ones is
+ * missing (config/requiredEnv.ts).
  */
-export function readAuthConfig(env: AuthEnv): AuthConfig | null {
-  const authority = env.VITE_AUTH_AUTHORITY?.trim();
-  const clientId = env.VITE_AUTH_CLIENT_ID?.trim();
-  const apiScope = env.VITE_AUTH_API_SCOPE?.trim();
-  if (!authority || !clientId || !apiScope) {
-    return null;
-  }
+export function readAuthConfig(env: AuthEnv): AuthConfig {
   const knownAuthorities = (env.VITE_AUTH_KNOWN_AUTHORITIES ?? '')
     .split(',')
     .map((host) => host.trim())
     .filter(Boolean);
-  return { authority, clientId, apiScope, knownAuthorities };
+  return {
+    authority: env.VITE_AUTH_AUTHORITY.trim(),
+    clientId: env.VITE_AUTH_CLIENT_ID.trim(),
+    apiScope: env.VITE_AUTH_API_SCOPE.trim(),
+    knownAuthorities,
+  };
 }

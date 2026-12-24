@@ -62,8 +62,13 @@ jobs:
           git diff --exit-code -- src/api/schema.d.ts
       - name: Unit tests
         run: pnpm test
+      # vite build fails without the sign-in settings; CI uses synthetic placeholders (no real tenant or client).
       - name: Build
         run: pnpm run build
+        env:
+          VITE_AUTH_AUTHORITY: https://login.example.invalid/00000000-0000-0000-0000-000000000000
+          VITE_AUTH_CLIENT_ID: 00000000-0000-0000-0000-000000000000
+          VITE_AUTH_API_SCOPE: api://00000000-0000-0000-0000-000000000000/access_as_user
 
   api:
     name: API tests (Bruno)

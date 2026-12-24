@@ -104,12 +104,12 @@ Web (in `src/web/`):
 pnpm lint            # ESLint
 pnpm format:check    # Prettier (pnpm format fixes it)
 pnpm test            # unit tests (Vitest)
-pnpm build           # type check and production build
+pnpm build           # type check and production build (needs the VITE_AUTH_* settings, see below)
 pnpm test:e2e        # end-to-end tests in Chromium, Firefox and WebKit
 pnpm test:e2e:edge   # end-to-end test in Microsoft Edge (Edge must be installed)
 ```
 
-ESLint only allows Vite's built-in values and the public settings `VITE_API_BASE_URL` and `VITE_AUTH_*` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
+`pnpm build` fails without `VITE_AUTH_AUTHORITY`, `VITE_AUTH_CLIENT_ID` and `VITE_AUTH_API_SCOPE`; CI sets synthetic placeholders, the deploy the real values. ESLint only allows Vite's built-in values and the public settings `VITE_API_BASE_URL` and `VITE_AUTH_*` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
 
 Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests use the same setup as `pnpm dev` (Vite dev server, API, mock issuer) and start what isn't running yet.
 
