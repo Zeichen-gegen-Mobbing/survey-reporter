@@ -12,7 +12,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 - One staging resource group, created by the bootstrap. Each pull request automatically applies its own resources into it (its own state workspace) and destroys them when it closes.
 - CI uses the ephemeral-environment pattern of [dflook/terraform-github-actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments): `tofu-new-workspace` and `tofu-apply` (`auto_approve`) on `pull_request`, then tests against the outputs; `tofu-destroy-workspace` on `pull_request: closed`. Only `pull_request` triggers; in the staging workflow only the apply and destroy jobs get `id-token: write`.
-- LamaPoll is replaced by a stub in the hosting or test wiring, never in the business logic (NFR-11).
+- LamaPoll is replaced by a fake LamaPoll API, a separate Function App in each pull request environment. The app gets the LamaPoll base URL from configuration, so the app code doesn't change.
 - No redeploy of `main` to staging.
 
 ## Alternatives Considered
@@ -26,6 +26,11 @@ Deployments can only be tested on `main`, because `production` is the only envir
 - **Pros**: no extra resources
 - **Cons**: frontend only; Flex Consumption has no deployment slots
 - **Why not**: the API can't be tested per pull request
+
+### LamaPoll stub in the app
+- **Pros**: no extra Function App
+- **Cons**: code changes in the hosting wiring (never in the business logic, NFR-11); the real HTTP client isn't tested
+- **Why not**: the fake API needs no code changes
 
 ## Consequences
 
