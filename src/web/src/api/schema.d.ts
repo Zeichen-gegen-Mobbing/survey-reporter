@@ -28,7 +28,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Health check: 200 if the API can read the LamaPoll API key, otherwise 500. No body. */
+    /** Health check: 200 if the API is healthy, otherwise 500. No body. */
     get: operations['getHealth'];
     put?: never;
     post?: never;

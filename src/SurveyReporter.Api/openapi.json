@@ -35,7 +35,7 @@
     "/health": {
       "get": {
         "operationId": "getHealth",
-        "summary": "Health check: 200 if the API can read the LamaPoll API key, otherwise 500. No body.",
+        "summary": "Health check: 200 if the API is healthy, otherwise 500. No body.",
         "responses": {
           "200": {
             "description": "OK"
