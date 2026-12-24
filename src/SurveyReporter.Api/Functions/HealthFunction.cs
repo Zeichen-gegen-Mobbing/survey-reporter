@@ -10,9 +10,6 @@ public sealed class HealthFunction(HealthCheckService health)
 {
     public const string Name = "Health";
 
-    // Anonymous on purpose: the deploy smoke test and local readiness checks call it without a token.
-    // It runs the health checks that each service registers (e.g. AddLamaPoll, AddApiAuthentication) and
-    // returns no body, so it never returns the key or anything derived from it (NFR-31, NFR-32).
     /// <summary>Health check: 200 if the API is healthy, otherwise 500. No body.</summary>
     [AllowAnonymous]
     [Function(Name)]
