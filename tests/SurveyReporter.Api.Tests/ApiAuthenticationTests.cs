@@ -184,7 +184,6 @@ public class ApiAuthenticationTests
     {
         ["Auth:Authority"] = Issuer,
         ["Auth:Audience"] = Audience,
-        ["Auth:ClientId"] = FrontendClientId,
     };
 
     private static DefaultHttpContext Request(

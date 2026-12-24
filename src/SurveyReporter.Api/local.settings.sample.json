@@ -6,7 +6,6 @@
     "LamaPoll__ApiKey": "[API_KEY]",
     "Auth__Authority": "https://localhost/mock-issuer",
     "Auth__MetadataAddress": "http://127.0.0.1:7072/mock-issuer/.well-known/openid-configuration",
-    "Auth__Audience": "local-survey-reporter-api",
-    "Auth__ClientId": "local-survey-reporter-web"
+    "Auth__Audience": "local-survey-reporter-api"
   }
 }

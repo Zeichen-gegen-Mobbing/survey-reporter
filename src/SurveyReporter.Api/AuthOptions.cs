@@ -8,7 +8,6 @@ namespace SurveyReporter.Api;
 /// <item><c>Authority</c>: the token issuer, e.g. <c>https://login.microsoftonline.com/[TENANT_ID]/v2.0</c>.</item>
 /// <item><c>MetadataAddress</c> (optional): where to read the issuer's metadata, if not below the authority.</item>
 /// <item><c>Audience</c>: the API's client ID.</item>
-/// <item><c>ClientId</c>: the frontend's client ID. Only tokens it requested (<c>azp</c>) are accepted.</item>
 /// </list>
 /// </summary>
 public sealed class AuthOptions
@@ -20,8 +19,6 @@ public sealed class AuthOptions
     public string? MetadataAddress { get; set; }
 
     public string? Audience { get; set; }
-
-    public string? ClientId { get; set; }
 }
 
 /// <summary>Reports missing settings by name only, never with values.</summary>
@@ -33,7 +30,6 @@ internal sealed class AuthOptionsValidator : IValidateOptions<AuthOptions>
             {
                 (Key: nameof(AuthOptions.Authority), options.Authority),
                 (Key: nameof(AuthOptions.Audience), options.Audience),
-                (Key: nameof(AuthOptions.ClientId), options.ClientId),
             }
             .Where(setting => string.IsNullOrWhiteSpace(setting.Item2))
             .Select(setting => $"{AuthOptions.SectionName}:{setting.Key}")

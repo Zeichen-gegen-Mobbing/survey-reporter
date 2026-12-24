@@ -105,7 +105,6 @@ public class HealthFunctionTests
     {
         ["Auth:Authority"] = Issuer,
         ["Auth:Audience"] = "00000000-0000-0000-0000-0000000000a1",
-        ["Auth:ClientId"] = "00000000-0000-0000-0000-0000000000b1",
     };
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(

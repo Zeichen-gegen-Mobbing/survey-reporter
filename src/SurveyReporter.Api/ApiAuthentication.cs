@@ -85,9 +85,6 @@ public static class ApiAuthentication
     public static async Task<int?> AuthorizeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        // The settings are validated on startup (AddApiAuthentication).
-        var auth = context.RequestServices.GetRequiredService<IOptions<AuthOptions>>().Value;
-
 
         var result = await context.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme).ConfigureAwait(false);
         if (!result.Succeeded || result.Principal?.Identity?.IsAuthenticated != true)
@@ -96,7 +93,7 @@ public static class ApiAuthentication
             return StatusCodes.Status401Unauthorized;
         }
 
-        if (!IsAllowed(result.Principal, auth.ClientId!))
+        if (!IsAllowed(result.Principal))
         {
             return StatusCodes.Status403Forbidden;
         }
@@ -105,8 +102,7 @@ public static class ApiAuthentication
         return null;
     }
 
-    private static bool IsAllowed(ClaimsPrincipal user, string clientId) =>
-        string.Equals(user.FindFirst("azp")?.Value, clientId, StringComparison.Ordinal)
-        && user.FindAll("roles").Any(role => role.Value == RequiredRole)
+    private static bool IsAllowed(ClaimsPrincipal user) =>
+        user.FindAll("roles").Any(role => role.Value == RequiredRole)
         && user.FindAll("scp").SelectMany(scope => scope.Value.Split(' ')).Contains(RequiredScope, StringComparer.Ordinal);
 }

@@ -26,9 +26,9 @@ Everything below is proposed by the implementer; none of it is decided yet.
 | Topic | Proposal |
 | --- | --- |
 | Validation | `Microsoft.AspNetCore.Authentication.JwtBearer` (not Microsoft.Identity.Web): authority `https://login.microsoftonline.com/<tenant>/v2.0`, audience = API client ID, issuer from the metadata, lifetime, RS256 signature, `MapInboundClaims = false`. |
-| Authorization | A Functions worker middleware runs before every HTTP function. It requires the `SocialVisionary` role, the `access_as_user` scope and `azp` = the frontend's client ID. 401 without a valid token, 403 without role, scope or the right client. |
+| Authorization | A Functions worker middleware runs before every HTTP function. It requires the `SocialVisionary` role and the `access_as_user` scope. 401 without a valid token, 403 without role or scope. |
 | Secure by default | Only functions marked with `[AllowAnonymous]` (now only `Health`) run without a token; a new function is protected without extra code. A unit test fixes that list. |
-| Configuration | `AuthOptions` (section `Auth`) via `IOptions`: app settings `Auth__Authority`, `Auth__Audience`, `Auth__ClientId` (public values) set by OpenTofu. They are validated on startup: the host doesn't start if one is missing, and the error names only the missing settings. `Auth__MetadataAddress` exists only for the local mock issuer; an OpenTofu test makes sure Azure never sets it. |
+| Configuration | `AuthOptions` (section `Auth`) via `IOptions`: app settings `Auth__Authority` and `Auth__Audience` (public values) set by OpenTofu. They are validated on startup: the host doesn't start if one is missing, and the error names only the missing settings. `Auth__MetadataAddress` exists only for the local mock issuer; an OpenTofu test makes sure Azure never sets it. |
 | Health | Anonymous `GET /api/health` (maintainer's decision) runs the checks in `ApiHealth`: the LamaPoll API key (`LamaPollOptions` via `IOptions`) is set and its Key Vault reference resolved, the auth settings are complete, and the issuer's metadata with signing keys can be read (cached). 200 if healthy, otherwise 500, no body; the deploy smoke test uses it. |
 | Access check | `GET /api/access` answers 204 for an allowed user, without data. The frontend calls it after sign-in. |
 
@@ -40,7 +40,7 @@ Why JwtBearer instead of Microsoft.Identity.Web:
 
 Trade-off: Microsoft.Identity.Web would add Entra-specific checks out of the box (e.g. multi-tenant issuer validation, token decryption, Graph helpers), which this app doesn't need now.
 
-`azp` check: the scope `access_as_user` is of type `User`, so any client a user consents to could request a token for the API, and that token would carry the user's role. The API therefore accepts only tokens requested by the frontend (`azp`). **Option (not done):** set the scope to admin consent only (`type = "Admin"`); the frontend is pre-authorized and wouldn't be affected. This changes `infra/entra.tf` and is left to the maintainer.
+Calling client: the API doesn't check which client app requested the token (`azp`). Other frontends may call the API for a signed-in Social Visionary (maintainer's decision in the review of #35); role and scope decide.
 
 ### Frontend
 
@@ -83,7 +83,7 @@ The mock's issuer is `https://localhost/mock-issuer` (no port) so that the API a
 
 ## Consequences
 
-- **Not tested automatically:** the real Entra ID flow (tenant authority, consent, AADSTS50105 page, token contents of Entra ID such as `azp` and `roles` in v2 tokens). Test it by hand after the deploy with an assigned and an unassigned account.
+- **Not tested automatically:** the real Entra ID flow (tenant authority, consent, AADSTS50105 page, token contents of Entra ID such as `roles` and `scp` in v2 tokens). Test it by hand after the deploy with an assigned and an unassigned account.
 - MSAL runs in Entra ID mode against the mock (the mock returns `client_info` like Entra ID); differences to Entra ID can still exist.
 - Contributors with an existing `src/SurveyReporter.Api/local.settings.json` must add the new `Auth__*` and `LamaPoll__ApiKey` settings or delete the file.
 - `pnpm dev` now serves `https://localhost:5173`.

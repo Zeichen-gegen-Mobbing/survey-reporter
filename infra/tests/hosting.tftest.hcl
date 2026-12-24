@@ -186,8 +186,8 @@ run "hosting" {
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.this.app_settings["Auth__Audience"] == azuread_application.api.client_id && azurerm_function_app_flex_consumption.this.app_settings["Auth__ClientId"] == azuread_application.web.client_id
-    error_message = "The API must accept only tokens for itself (Auth__Audience) requested by the frontend (Auth__ClientId)."
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["Auth__Audience"] == azuread_application.api.client_id
+    error_message = "The API must accept only tokens for itself (Auth__Audience)."
   }
 
   assert {
