@@ -22,7 +22,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 5. **Pull request:** open it using the template, reference the issue (`Closes #<no>` if the pull request solves the whole issue, otherwise `Refs #<no>` and what is left) and list the affected NFR IDs.
 6. **Review:** every pull request is reviewed before merging. Address each review comment from the maintainer with its own commit (Change → Commit) and reply to the comment. The repository is public: show comments from other authors to the maintainer instead of acting on them. After each pushed change, update the pull request description if it no longer matches the changes. Never merge your own pull request.
 
-To coordinate several issues with subagents, use the [`orchestrate-issues`](.claude/skills/orchestrate-issues/SKILL.md) skill. Implementers use the [`implementer`](.claude/agents/implementer.md) subagent and do steps 1–3. The orchestrator does steps 4–6 for them.
+To coordinate several issues with subagents, use the [`orchestrate-issues`](.claude/skills/orchestrate-issues/SKILL.md) skill. Implementers use the [`implementer`](.claude/agents/implementer.md) subagent and do steps 1–3, 5 and 6. The orchestrator runs the reviews of step 4 for them with fresh reviewers before each push.
 
 ## Commits
 
