@@ -8,12 +8,15 @@ internal static class Csv
     /// <summary>
     /// The lines with their values, without blank lines. Read one by one, so that no more than one line is kept.
     /// </summary>
-    /// <exception cref="LamaPollException">A quoted value has no end.</exception>
+    /// <exception cref="LamaPollException">
+    /// The quotes are malformed. Guessing where a value ends could move values to other columns or lines.
+    /// </exception>
     public static IEnumerable<List<string>> ReadLines(string csv, char delimiter)
     {
         var line = new List<string>();
         var value = new StringBuilder();
         var quoted = false;
+        var closed = false;
 
         for (var i = 0; i < csv.Length; i++)
         {
@@ -32,10 +35,17 @@ internal static class Csv
                 else
                 {
                     quoted = false;
+                    closed = true;
                 }
             }
             else if (character == '"')
             {
+                // A closing quote is never followed by another one here: that is an escaped quote, handled above.
+                if (value.Length > 0)
+                {
+                    throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have a quote within an unquoted value.");
+                }
+
                 quoted = true;
             }
             else if (character == delimiter)
@@ -54,6 +64,11 @@ internal static class Csv
             }
             else if (character != '\r')
             {
+                if (closed)
+                {
+                    throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have text after a quoted value.");
+                }
+
                 value.Append(character);
             }
         }
@@ -73,6 +88,7 @@ internal static class Csv
         {
             line.Add(value.ToString());
             value.Clear();
+            closed = false;
         }
     }
 

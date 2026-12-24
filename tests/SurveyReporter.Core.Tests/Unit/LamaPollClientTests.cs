@@ -155,6 +155,24 @@ public class LamaPollClientTests
         await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC-ANSWER");
     }
 
+    [Test]
+    [Arguments("1;1;schule-a;7;a;SYNTHETIC\nSYNTHETIC;1;t;8;b;1\n", "an unquoted line break")]
+    [Arguments("1;1;schule-a;7;a;SYNTHETIC\"x;1\n2;1;schule-a;7;a;SYNTHETIC\"x;1\n3;1;schule-a;7;a;;1\n", "stray quotes in unquoted text")]
+    [Arguments("1;1;schule-a;7;a;\"SYNTHETIC\"x;1\n", "text after a closing quote")]
+    [Arguments("1;SYNTHETIC;1;schule-a;7;a;t;1\n", "an unquoted delimiter before the needed columns")]
+    [Arguments("1;1;schule-a;7;a;SYNTHETIC;1;1\n", "an extra column")]
+    [Arguments("1;1;SYNTHETIC;7;a\n", "a row cut off after the class")]
+    public async Task MalformedRowsAreAnErrorInsteadOfWrongCounts(string rows, string reason)
+    {
+        using var lamaPoll = new FakeLamaPoll(Polls, Csv("vID;vFINISHED;vATTR1;vATTR2;vATTR3;V57;V1\n" + rows));
+
+        var exception = await ExceptionOf(lamaPoll, [.. FinishedResponses.Columns]);
+
+        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData).Because(reason);
+        await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC").Because(reason);
+        await Assert.That(exception.ToString()).DoesNotContain("schule-a").Because(reason);
+    }
+
     private static async Task<LamaPollError> ErrorOf(FakeLamaPoll lamaPoll) => (await ExceptionOf(lamaPoll, "vFINISHED")).Error;
 
     private static async Task<LamaPollException> ExceptionOf(FakeLamaPoll lamaPoll, params string[] columns)

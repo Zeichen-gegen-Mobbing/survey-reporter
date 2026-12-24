@@ -94,6 +94,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     {
         var rows = new List<IReadOnlyDictionary<string, string>>();
         List<(string Column, int Index)>? positions = null;
+        var headerCount = 0;
         foreach (var line in Csv.ReadLines(csv, Delimiter))
         {
             if (positions is null)
@@ -105,12 +106,14 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
                     throw new LamaPollException(LamaPollError.UnexpectedData, $"LamaPoll's results have no column {string.Join(", ", missing)}.");
                 }
 
+                headerCount = line.Count;
                 continue;
             }
 
-            if (positions.Exists(position => position.Index >= line.Count))
+            // Otherwise the values could belong to other columns, which would give wrong counts.
+            if (line.Count != headerCount)
             {
-                throw new LamaPollException(LamaPollError.UnexpectedData, "A row of LamaPoll's results has too few columns.");
+                throw new LamaPollException(LamaPollError.UnexpectedData, "A row of LamaPoll's results has another number of columns than the header.");
             }
 
             rows.Add(positions.ToDictionary(position => position.Column, position => line[position.Index]));
