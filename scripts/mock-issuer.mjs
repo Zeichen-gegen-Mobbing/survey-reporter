@@ -118,14 +118,13 @@ function tokenResponse(grant) {
   };
 }
 
-/** Only the local frontend may receive codes and logout redirects. */
-function isLocalRedirect(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && url.hostname === 'localhost';
-  } catch {
-    return false;
-  }
+// Only the local frontend may receive codes and logout redirects: the Vite dev server (pnpm dev) and
+// the preview server of the end-to-end tests. MSAL uses the origin followed by "/".
+const allowedRedirectUris = ['https://localhost:5173/', 'https://localhost:4173/'];
+
+/** The allowed redirect URI equal to the value, or undefined. Redirects use the allowlist entry, never the value. */
+function allowedRedirect(value) {
+  return allowedRedirectUris.find((uri) => uri === value);
 }
 
 function send(response, status, body, headers = {}) {
@@ -180,9 +179,9 @@ function createMockIssuer({ host = '127.0.0.1', port = 7072 } = {}) {
     }
 
     if (request.method === 'GET' && path === '/authorize') {
-      const redirectUri = url.searchParams.get('redirect_uri') ?? '';
-      if (!isLocalRedirect(redirectUri)) {
-        return send(response, 400, { error: 'invalid_request', error_description: 'redirect_uri must be https://localhost' }, json);
+      const redirectUri = allowedRedirect(url.searchParams.get('redirect_uri'));
+      if (!redirectUri) {
+        return send(response, 400, { error: 'invalid_request', error_description: 'redirect_uri is not a local frontend' }, json);
       }
       const persona = url.searchParams.get('persona') ?? 'social-visionary';
       if (!Object.hasOwn(personas, persona)) {
@@ -233,12 +232,16 @@ function createMockIssuer({ host = '127.0.0.1', port = 7072 } = {}) {
     }
 
     if (request.method === 'GET' && path === '/logout') {
-      const target = url.searchParams.get('post_logout_redirect_uri');
-      if (target && isLocalRedirect(target)) {
-        response.writeHead(302, { Location: target, 'Cache-Control': 'no-store' });
-        return response.end();
+      const requested = url.searchParams.get('post_logout_redirect_uri');
+      if (requested === null) {
+        return send(response, 200, { signedOut: true }, json);
       }
-      return send(response, 200, { signedOut: true }, json);
+      const target = allowedRedirect(requested);
+      if (!target) {
+        return send(response, 400, { error: 'invalid_request', error_description: 'post_logout_redirect_uri is not a local frontend' }, json);
+      }
+      response.writeHead(302, { Location: target, 'Cache-Control': 'no-store' });
+      return response.end();
     }
 
     // API tests (Bruno): a token without the browser flow. Parameters choose the test case.
