@@ -71,7 +71,7 @@ pnpm dev
 
 This starts a local mock token issuer instead of Entra ID (`scripts/mock-issuer.mjs`, signs you in as a synthetic test user), the API on <http://localhost:7071/api> and the web app on <https://localhost:5173>. Accept the browser's warning for the generated certificate once. Details: [decision 0006](docs/decisions/0006-sign-in-and-testing.md).
 
-On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json` (ignored by git: never commit secrets). If yours is older than the sample, copy the missing settings or delete the file. <http://localhost:7071/api/health> answers 200 if `LamaPoll__ApiKey` is set (the sample uses the placeholder `[API_KEY]`), otherwise 500.
+On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json` (ignored by git: never commit secrets). If yours is older than the sample, copy the missing settings or delete the file. <http://localhost:7071/api/health> answers 200 if the API is healthy: `LamaPoll__ApiKey` is set (the sample uses the placeholder `[API_KEY]`) and the mock issuer is running. The API doesn't start without the `Auth__*` settings.
 
 ### Build and test
 

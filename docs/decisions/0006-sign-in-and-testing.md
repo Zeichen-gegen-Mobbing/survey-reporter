@@ -15,7 +15,7 @@ Constraints for #2:
 - **No Entra ID in CI and for most contributors:** CI has no test tenant and no test users, and contributors should run the app without tenant access. Real tokens, tenant IDs or user data must never be in the repository.
 - **NFR-41:** sign-in must work in Chromium, Firefox and WebKit, tested end to end.
 - **NFR-31/32:** no secret reaches the client; the frontend gets only public settings.
-- Maintainer's decisions in #2: `/api/hello` is removed; an anonymous `/api/health` answers 200 if the API can read the LamaPoll API key and 500 if not, and never returns the key; the deploy smoke test uses it. The test strategy was left to the implementer to propose (this record).
+- Maintainer's decisions in #2: `/api/hello` is removed; an anonymous `/api/health` answers 200 if the API is healthy and 500 if not (first: the LamaPoll API key is readable; in the review of #35: also the authorization and other things that can go wrong), and never returns the key; the deploy smoke test uses it. The test strategy was left to the implementer to propose (this record).
 
 ## Proposal
 
@@ -26,9 +26,10 @@ Everything below is proposed by the implementer; none of it is decided yet.
 | Topic | Proposal |
 | --- | --- |
 | Validation | `Microsoft.AspNetCore.Authentication.JwtBearer` (not Microsoft.Identity.Web): authority `https://login.microsoftonline.com/<tenant>/v2.0`, audience = API client ID, issuer from the metadata, lifetime, RS256 signature, `MapInboundClaims = false`. |
-| Authorization | A Functions worker middleware runs before every HTTP function. It requires the `SocialVisionary` role, the `access_as_user` scope and `azp` = the frontend's client ID. 401 without a valid token, 403 without role, scope or the right client, 500 (fail closed) if the configuration is incomplete. |
-| Secure by default | Only functions listed in `ApiAuthentication.AnonymousFunctions` (now only `Health`) run without a token; a new function is protected without extra code. A unit test fixes that list. |
-| Configuration | App settings `Auth__Authority`, `Auth__Audience`, `Auth__ClientId` (public values) set by OpenTofu. `Auth__MetadataAddress` exists only for the local mock issuer; an OpenTofu test makes sure Azure never sets it. |
+| Authorization | A Functions worker middleware runs before every HTTP function. It requires the `SocialVisionary` role, the `access_as_user` scope and `azp` = the frontend's client ID. 401 without a valid token, 403 without role, scope or the right client. |
+| Secure by default | Only functions marked with `[AllowAnonymous]` (now only `Health`) run without a token; a new function is protected without extra code. A unit test fixes that list. |
+| Configuration | `AuthOptions` (section `Auth`) via `IOptions`: app settings `Auth__Authority`, `Auth__Audience`, `Auth__ClientId` (public values) set by OpenTofu. They are validated on startup: the host doesn't start if one is missing, and the error names only the missing settings. `Auth__MetadataAddress` exists only for the local mock issuer; an OpenTofu test makes sure Azure never sets it. |
+| Health | Anonymous `GET /api/health` (maintainer's decision) runs the checks in `ApiHealth`: the LamaPoll API key (`LamaPollOptions` via `IOptions`) is set and its Key Vault reference resolved, the auth settings are complete, and the issuer's metadata with signing keys can be read (cached). 200 if healthy, otherwise 500, no body; the deploy smoke test uses it. |
 | Access check | `GET /api/access` answers 204 for an allowed user, without data. The frontend calls it after sign-in. |
 
 Why JwtBearer instead of Microsoft.Identity.Web:
