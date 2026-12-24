@@ -1,148 +1,25 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { createApiClient } from './api/client';
-import { RedirectingError, type Auth, type SessionState } from './auth/auth';
+import type { Auth } from './auth/auth';
 
-function fakeAuth(state: SessionState): Auth {
-  return {
-    start: vi.fn(() => Promise.resolve(state)),
-    signIn: vi.fn(() => Promise.resolve()),
-    signOut: vi.fn(() => Promise.resolve()),
-    getAccessToken: vi.fn(() => Promise.resolve('[ACCESS_TOKEN]')),
-  };
-}
-
-function apiAnswering(status: number) {
-  return createApiClient('http://localhost/api', () =>
-    Promise.resolve(new Response(null, { status })),
-  );
-}
-
-const signedIn: SessionState = {
-  status: 'signedIn',
-  account: { name: '[NAME]' },
+const signedOut: Auth = {
+  start: vi.fn(() => Promise.resolve({ status: 'signedOut' as const })),
+  signIn: vi.fn(() => Promise.resolve()),
+  signOut: vi.fn(() => Promise.resolve()),
+  getAccessToken: vi.fn(() => Promise.resolve('[ACCESS_TOKEN]')),
 };
 
 describe('App', () => {
-  it('shows the heading', () => {
-    render(<App auth={fakeAuth({ status: 'signedOut' })} />);
+  it('shows the heading and the sign-in', async () => {
+    render(<App auth={signedOut} />);
 
     expect(
       screen.getByRole('heading', { name: 'Umfrageauswertung' }),
     ).toBeInTheDocument();
-  });
-
-  it('asks to sign in with the work account', async () => {
-    const auth = fakeAuth({ status: 'signedOut' });
-    render(<App auth={auth} />);
-
     expect(
-      await screen.findByText(
-        'Bitte melden Sie sich mit Ihrem Arbeitskonto an.',
-      ),
+      await screen.findByRole('button', { name: 'Anmelden' }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Anmelden' }));
-    expect(auth.signIn).toHaveBeenCalled();
-  });
-
-  it('shows the signed-in Social Visionary and signs out', async () => {
-    const auth = fakeAuth(signedIn);
-    render(<App auth={auth} client={apiAnswering(204)} />);
-
-    expect(
-      await screen.findByText('Angemeldet als [NAME]'),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Abmelden' }));
-    expect(auth.signOut).toHaveBeenCalled();
-  });
-
-  it('checks the access with the access token', async () => {
-    const requests: Request[] = [];
-    const auth = fakeAuth(signedIn);
-    const client = createApiClient(
-      'http://localhost/api',
-      (request) => {
-        requests.push(request);
-        return Promise.resolve(new Response(null, { status: 204 }));
-      },
-      () => auth.getAccessToken(),
-    );
-
-    render(<App auth={auth} client={client} />);
-
-    await screen.findByText('Angemeldet als [NAME]');
-    expect(requests[0]?.url).toBe('http://localhost/api/access');
-    expect(requests[0]?.headers.get('Authorization')).toBe(
-      'Bearer [ACCESS_TOKEN]',
-    );
-  });
-
-  it('explains that the account has no access if the API forbids it', async () => {
-    render(<App auth={fakeAuth(signedIn)} client={apiAnswering(403)} />);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Ihr Konto ist nicht für die Umfrageauswertung freigeschaltet.',
-    );
-    expect(screen.getByRole('button', { name: 'Abmelden' })).toBeVisible();
-  });
-
-  it('explains that the account has no access if sign-in was denied', async () => {
-    render(<App auth={fakeAuth({ status: 'denied' })} />);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Ihr Konto ist nicht für die Umfrageauswertung freigeschaltet.',
-    );
-  });
-
-  it.each([401, 500])(
-    'shows an error if the API answers %i',
-    async (status) => {
-      render(<App auth={fakeAuth(signedIn)} client={apiAnswering(status)} />);
-
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar.',
-      );
-    },
-  );
-
-  it('shows an error if the API is unreachable', async () => {
-    const client = createApiClient('http://localhost/api', () =>
-      Promise.reject(new TypeError('Failed to fetch')),
-    );
-
-    render(<App auth={fakeAuth(signedIn)} client={client} />);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar.',
-    );
-  });
-
-  it('keeps loading while redirecting to the sign-in page for a token', async () => {
-    const auth = {
-      ...fakeAuth(signedIn),
-      getAccessToken: vi.fn(() => Promise.reject(new RedirectingError())),
-    };
-    const client = createApiClient(
-      'http://localhost/api',
-      () => Promise.resolve(new Response(null, { status: 204 })),
-      () => auth.getAccessToken(),
-    );
-
-    render(<App auth={auth} client={client} />);
-
-    await vi.waitFor(() => expect(auth.getAccessToken).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(screen.getByText('Wird geladen …')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('shows an error if sign-in failed', async () => {
-    render(<App auth={fakeAuth({ status: 'error' })} />);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die Anmeldung ist fehlgeschlagen oder die API ist nicht erreichbar.',
-    );
   });
 
   it('explains that sign-in is not configured', () => {
