@@ -11,7 +11,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 ## Decision
 
 - One staging resource group, created by the bootstrap. Each pull request automatically applies its own resources into it (its own state workspace) and destroys them when it closes.
-- CI uses the ephemeral-environment pattern of [dflook/terraform-github-actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments): `tofu-new-workspace` and `tofu-apply` (`auto_approve`) on `pull_request`, then tests against the outputs; `tofu-destroy-workspace` on `pull_request: closed`. Only `pull_request` triggers; in the staging workflow only the apply and destroy jobs get `id-token: write`.
+- CI uses the ephemeral-environment pattern of [dflook/terraform-github-actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments): `tofu-new-workspace` and `tofu-apply` (`auto_approve`) on `pull_request`, then tests against the outputs; `tofu-destroy-workspace` on `pull_request: closed`. Only `pull_request` triggers; in the staging workflow only the apply and destroy jobs get `id-token: write`. The existing infrastructure workflow switches to the dflook actions too (a later change).
 - LamaPoll is replaced by a fake LamaPoll API, a separate Function App in each pull request environment. The app gets the LamaPoll base URL from configuration, so the app code doesn't change.
 - A configurable set of user IDs is assigned to the staging API's app role in each pull request environment.
 - No redeploy of `main` to staging.
@@ -52,5 +52,4 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 ## Open questions
 
-4. dflook actions or the plain `tofu` commands?
 5. Cleanup of leftovers: a scheduled sweep, or by hand?
