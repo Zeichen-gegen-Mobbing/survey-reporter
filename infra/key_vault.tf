@@ -1,7 +1,7 @@
-# Holds the LamaPoll API key (NFR-31). In production, the secret value is set
-# by hand and never appears in code or state: OpenTofu creates the vault and
-# the access, not the secret. See infra/README.md.
-# Other environments never get the LamaPoll key, only a random value (decision 0005).
+# Holds the LamaPoll API key (NFR-31). The secret value is set by hand and
+# never appears in code or state: OpenTofu creates the vault and the access,
+# not the secret. See infra/README.md.
+# Exception: stg never gets the LamaPoll key, only a random value (decision 0005).
 
 data "azurerm_client_config" "current" {}
 
@@ -14,8 +14,8 @@ resource "azurerm_key_vault" "this" {
   sku_name            = "standard"
 
   rbac_authorization_enabled = true
-  purge_protection_enabled   = local.production
-  soft_delete_retention_days = local.production ? 90 : 7
+  purge_protection_enabled   = !local.staging
+  soft_delete_retention_days = local.staging ? 7 : 90
 
   # Flex Consumption without a virtual network reaches the vault over its
   # public endpoint. Access still requires an Entra ID token and an RBAC role.
@@ -24,8 +24,8 @@ resource "azurerm_key_vault" "this" {
   tags = local.tags
 
   lifecycle {
-    # Deleting the production vault would lose the hand-set API key.
-    prevent_destroy = local.production
+    # Deleting the vault would lose the hand-set API key.
+    prevent_destroy = !local.staging
   }
 }
 
@@ -37,7 +37,7 @@ resource "azurerm_role_assignment" "function_key_vault" {
 }
 
 ephemeral "random_password" "lamapoll_api_key" {
-  count = local.production ? 0 : 1
+  count = local.staging ? 1 : 0
 
   length  = 32
   special = false
@@ -46,7 +46,7 @@ ephemeral "random_password" "lamapoll_api_key" {
 # Holds only a random value.
 # tflint-ignore: azurerm_resources_missing_prevent_destroy
 resource "azurerm_key_vault_secret" "lamapoll_api_key" {
-  count = local.production ? 0 : 1
+  count = local.staging ? 1 : 0
 
   name         = local.lamapoll_api_key_secret_name
   key_vault_id = azurerm_key_vault.this.id

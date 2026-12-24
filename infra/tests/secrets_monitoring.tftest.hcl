@@ -119,7 +119,7 @@ run "secrets_and_monitoring" {
 
   # Tests can't read lifecycle arguments, so this checks the code.
   assert {
-    condition     = local.production && strcontains(file("${path.module}/key_vault.tf"), "prevent_destroy = local.production")
+    condition     = !local.staging && strcontains(file("${path.module}/key_vault.tf"), "prevent_destroy = !local.staging")
     error_message = "The production vault must have prevent_destroy."
   }
 
@@ -176,5 +176,28 @@ run "secrets_and_monitoring" {
   assert {
     condition     = azurerm_function_app_flex_consumption.this.app_settings["Logging__LogLevel__Default"] == "Warning"
     error_message = "The isolated worker's logs must default to Warning as well (NFR-22)."
+  }
+}
+
+# Only stg relaxes the protection, so a new or mistyped environment name is protected too.
+run "other_environments_are_protected_like_production" {
+  command = plan
+
+  plan_options {
+    target = [azurerm_key_vault.this, azurerm_key_vault_secret.lamapoll_api_key]
+  }
+
+  variables {
+    environment = "prod"
+  }
+
+  assert {
+    condition     = !local.staging && azurerm_key_vault.this.purge_protection_enabled && azurerm_key_vault.this.soft_delete_retention_days == 90
+    error_message = "Only stg may have a vault without protection."
+  }
+
+  assert {
+    condition     = length(azurerm_key_vault_secret.lamapoll_api_key) == 0
+    error_message = "Only stg may get a random secret in place of the LamaPoll API key."
   }
 }

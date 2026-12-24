@@ -25,7 +25,8 @@ locals {
   # Empty in production, so its names never change.
   name_suffix = var.name_suffix == "" ? "" : "-${var.name_suffix}"
 
-  production = var.environment == "prd"
+  # Only stg relaxes the Key Vault protection and gets a random secret (decision 0005).
+  staging = var.environment == "stg"
 
   tags = {
     workload    = var.workload
@@ -33,6 +34,6 @@ locals {
     managed-by  = "opentofu"
   }
 
-  # Key Vault secret with the LamaPoll API key. In production, its value is set by hand.
+  # Key Vault secret with the LamaPoll API key. Its value is set by hand, except in stg.
   lamapoll_api_key_secret_name = "lamapoll-api-key"
 }
