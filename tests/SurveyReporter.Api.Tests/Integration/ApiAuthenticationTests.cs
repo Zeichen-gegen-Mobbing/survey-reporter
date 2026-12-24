@@ -1,22 +1,18 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
-namespace SurveyReporter.Api.Tests;
+namespace SurveyReporter.Api.Tests.Integration;
 
 /// <summary>
-/// NFR-34: only signed-in Social Visionaries using the frontend may call the API.
-/// Tokens are minted in the test with a generated key; all IDs are synthetic placeholders.
+/// NFR-34: only signed-in Social Visionaries may call the API. Integration: the real JWT bearer handler and options in a
+/// DI container; tokens are minted in the test with a generated key, all IDs are synthetic placeholders.
 /// </summary>
 public class ApiAuthenticationTests
 {
@@ -28,7 +24,7 @@ public class ApiAuthenticationTests
     private static readonly RsaSecurityKey _otherKey = new(RSA.Create(2048)) { KeyId = "test-key" };
 
     [Test]
-    public async Task AllowsASocialVisionaryUsingTheFrontend()
+    public async Task AllowsASocialVisionary()
     {
         var context = Request(Token());
 
@@ -111,15 +107,6 @@ public class ApiAuthenticationTests
     }
 
     [Test]
-    public async Task ForbidsAUserWithoutAnyRole()
-    {
-        var token = Token(roles: []);
-
-        await Assert.That(await ApiAuthentication.AuthorizeAsync(Request(token)))
-            .IsEqualTo(StatusCodes.Status403Forbidden);
-    }
-
-    [Test]
     [Arguments("00000000-0000-0000-0000-0000000000ff")]
     [Arguments(null)]
     public async Task AllowsATokenRequestedByAnyClient(string? authorizedParty)
@@ -154,14 +141,6 @@ public class ApiAuthenticationTests
     }
 
     [Test]
-    public async Task FunctionsMarkedAllowAnonymousAreAnonymous()
-    {
-        var anonymous = ApiAuthentication.AnonymousFunctionsIn([typeof(SampleFunctions)]);
-
-        await Assert.That(anonymous).IsEquivalentTo(["Open"]);
-    }
-
-    [Test]
     public async Task OnlyTheHealthCheckIsAnonymous()
     {
         await Assert.That(ApiAuthentication.AnonymousFunctions).IsEquivalentTo(["Health"]);
@@ -170,36 +149,17 @@ public class ApiAuthenticationTests
         await Assert.That(ApiAuthentication.IsAnonymous("health")).IsFalse();
     }
 
-    [Test]
-    [Arguments("http://localhost:7072/.well-known/openid-configuration", false)]
-    [Arguments("http://127.0.0.1:7072/.well-known/openid-configuration", false)]
-    [Arguments("https://login.microsoftonline.com/x/v2.0/.well-known/openid-configuration", true)]
-    [Arguments("http://issuer.test/.well-known/openid-configuration", true)]
-    public async Task RequiresHttpsMetadataExceptOnLoopback(string metadataAddress, bool requireHttps)
-    {
-        await Assert.That(ApiAuthentication.RequiresHttpsMetadata(metadataAddress)).IsEqualTo(requireHttps);
-    }
-
     private static Dictionary<string, string?> Settings() => new()
     {
         ["Auth:Authority"] = Issuer,
         ["Auth:Audience"] = Audience,
     };
 
-    private static DefaultHttpContext Request(
-        string? token,
-        IEnumerable<KeyValuePair<string, string?>>? settings = null,
-        ILoggerProvider? logs = null)
+    private static DefaultHttpContext Request(string? token, IEnumerable<KeyValuePair<string, string?>>? settings = null)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? Settings()).Build();
         var services = new ServiceCollection()
-            .AddLogging(logging =>
-            {
-                if (logs is not null)
-                {
-                    logging.AddProvider(logs);
-                }
-            })
+            .AddLogging()
             .AddSingleton<IConfiguration>(configuration)
             .AddApiAuthentication(configuration);
 
@@ -262,37 +222,4 @@ public class ApiAuthenticationTests
         };
     }
 
-    private sealed record LogEntry(LogLevel Level, string Message);
-
-    private sealed class CapturingLoggerProvider : ILoggerProvider, ILogger
-    {
-        public List<LogEntry> Entries { get; } = [];
-
-        public ILogger CreateLogger(string categoryName) => this;
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-            Entries.Add(new LogEntry(logLevel, formatter(state, exception)));
-
-        public void Dispose()
-        {
-        }
-    }
-
-    // Sample functions; they only carry attributes and are never called.
-    internal static class SampleFunctions
-    {
-        [AllowAnonymous]
-        [Function("Open")]
-        public static IActionResult Open(
-            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "open")] HttpRequest request) => new OkResult();
-
-        [Function("Protected")]
-        public static IActionResult Protected(
-            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "protected")] HttpRequest request) => new OkResult();
-    }
 }

@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
 
-namespace SurveyReporter.Core.Tests;
+namespace SurveyReporter.Core.Tests.Unit;
 
 /// <summary>
 /// NFR-11: the core (business logic) must not depend on hosting, so hosting can be replaced.

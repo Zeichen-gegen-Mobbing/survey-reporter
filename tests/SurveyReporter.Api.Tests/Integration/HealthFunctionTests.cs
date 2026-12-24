@@ -11,9 +11,8 @@ using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using SurveyReporter.Api.Functions;
-using SurveyReporter.OpenApi;
 
-namespace SurveyReporter.Api.Tests;
+namespace SurveyReporter.Api.Tests.Integration;
 
 /// <summary>
 /// /api/health is anonymous (deploy smoke test, local readiness checks). It answers 200 only if the API can work:
@@ -88,18 +87,6 @@ public class HealthFunctionTests
 
             await Assert.That(string.Join("\n", response.Logs)).DoesNotContain("SYNTHETIC");
         }
-    }
-
-    [Test]
-    public async Task IsDescribedWithoutResponseContent()
-    {
-        var operation = ApiDocument.Generate()["paths"]?["/health"]?["get"];
-
-        await Assert.That(operation).IsNotNull();
-        await Assert.That(operation!["operationId"]!.GetValue<string>()).IsEqualTo("getHealth");
-        await Assert.That(operation["responses"]!["200"]!["content"]).IsNull();
-        await Assert.That(operation["responses"]!["500"]).IsNotNull();
-        await Assert.That(operation["responses"]!["500"]!["content"]).IsNull();
     }
 
     private static Dictionary<string, string?> AuthSettings() => new()

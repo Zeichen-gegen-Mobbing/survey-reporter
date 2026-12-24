@@ -37,7 +37,14 @@ The repository has three parts:
 | `src/SurveyReporter.Api` | HTTP API on Azure Functions | Azure Functions 4.x, isolated worker |
 | `src/web` | German web UI | React, TypeScript, Vite |
 
-Tests live in `tests/` (.NET, TUnit), `src/web/src` and `src/web/scripts` (Vitest), `src/web/e2e` (Playwright) and `api-tests/` (Bruno collection for the HTTP API). `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
+Tests:
+
+- **Unit:** one class or function in memory. .NET in `tests/*/Unit` (TUnit), web next to the code in `src/web/src` (Vitest).
+- **Integration:** real parts together without a running host, e.g. the JWT handler in a DI container or the committed OpenAPI file. .NET in `tests/*/Integration`.
+- **API:** `api-tests/` (Bruno) against the running Functions host and the mock issuer.
+- **End-to-end:** `src/web/e2e` (Playwright) in the browser against the dev server, API and mock issuer.
+
+ `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
 
 ### Prerequisites
 

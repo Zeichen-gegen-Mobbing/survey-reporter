@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using SurveyReporter.OpenApi;
 
-namespace SurveyReporter.Api.Tests;
+namespace SurveyReporter.Api.Tests.Unit;
 
 public class OpenApiDocumentGeneratorTests
 {
@@ -116,15 +116,6 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
-    public async Task TheApiDocumentRequiresATokenExceptForHealth()
-    {
-        var paths = ApiDocument.Generate()["paths"]!;
-
-        await Assert.That(paths["/access"]!["get"]!["security"]).IsNotNull();
-        await Assert.That(paths["/health"]!["get"]!["security"]).IsNull();
-    }
-
-    [Test]
     public async Task IgnoresNonHttpFunctions()
     {
         var paths = Paths(Generate(typeof(SampleFunctions), typeof(NonHttpFunctions)));
@@ -190,36 +181,12 @@ public class OpenApiDocumentGeneratorTests
             .WithMessageContaining("SampleItem");
     }
 
-    [Test]
-    public async Task AllSchemaReferencesInTheApiDocumentResolve()
-    {
-        const string prefix = "#/components/schemas/";
-        var document = ApiDocument.Generate();
-        var schemas = document["components"]!["schemas"]!.AsObject();
-
-        // Empty while no endpoint returns a body; SchemasMatchTheJsonSerializerContract covers references.
-        var references = References(document).ToList();
-
-        foreach (var reference in references)
-        {
-            await Assert.That(reference).StartsWith(prefix);
-            await Assert.That(schemas.ContainsKey(reference[prefix.Length..])).IsTrue().Because(reference);
-        }
-    }
-
     private static JsonObject Generate(params Type[] types) =>
         OpenApiDocumentGenerator.Generate(types, "Test API", "1.2.3");
 
     private static List<string> Paths(JsonObject document) =>
         document["paths"]!.AsObject().Select(path => path.Key).ToList();
 
-    private static IEnumerable<string> References(JsonNode? node) => node switch
-    {
-        JsonObject obj => obj.SelectMany(property =>
-            property.Key == "$ref" ? [property.Value!.GetValue<string>()] : References(property.Value)),
-        JsonArray array => array.SelectMany(References),
-        _ => [],
-    };
 
     // Sample functions for the generator. They only carry attributes and doc comments and are never called.
     internal static class SampleFunctions

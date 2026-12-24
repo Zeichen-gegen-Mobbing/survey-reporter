@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace SurveyReporter.Core.Tests;
+namespace SurveyReporter.Core.Tests.Unit;
 
 public class LamaPollOptionsTests
 {
