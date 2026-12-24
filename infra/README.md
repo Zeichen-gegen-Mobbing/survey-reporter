@@ -131,15 +131,15 @@ Flex Consumption has no always-ready instances (NFR-51), so the first request af
 
 3. Take several measurements per day, on three different days (by UTC date), and note date and time, HTTP status and both times below. Between two measurements, wait about 60 minutes, then repeat the check in step 1. The frontend's first page load adds the same delay, because it calls the API directly.
 
-The times are measured with curl from a local machine, so they include its network latency. The rows below call the anonymous `/api/hello`. Once #2 changes the API, re-check which anonymous endpoint to measure. "Idle before" is how long `InstanceCount` had no data point and `OnDemandFunctionExecutionCount` no executions before the cold request.
+The times are measured with curl from a local machine, so they include its network latency. The rows with `/api/hello` were measured before #2 replaced it with `/api/health`, which also reads the Entra ID metadata, so the times of the two endpoints are not directly comparable. "Idle before" is how long `InstanceCount` had no data point and `OnDemandFunctionExecutionCount` no executions before the cold request.
 
-| Date and time (UTC) | HTTP status | Cold (first request) | Warm (second request) | Idle before (no `InstanceCount` / no execution) |
-| --- | --- | --- | --- | --- |
-| 2026-12-23 23:05 | 200, 200 | 2.05 s | 0.51 s | 34 min / 36 min |
-| 2026-12-24 00:51 | 200, 200 | 4.21 s | 0.57 s | 32 min / 104 min |
-| 2026-12-24 09:08 | 200, 200 | 7.92 s | 1.36 s | 493 min / 496 min |
-| 2026-12-24 12:29 | 200, 200 | 1.68 s | 0.18 s | 171 min / 199 min |
-| 2026-12-24 13:30 | 200, 200 | 2.21 s | 1.56 s | 33 min / 59 min |
-| 2026-12-24 14:42 | 200, 200 | 3.75 s | 2.64 s | 33 min / 71 min |
-| 2026-12-24 15:43 | 200, 200 | 1.88 s | 0.41 s | 57 min / 59 min |
-| 2026-12-24 16:55 | 200, 200 | 5.13 s | 0.52 s | 32 min / 33 min |
+| Date and time (UTC) | Endpoint | HTTP status | Cold (first request) | Warm (second request) | Idle before (no `InstanceCount` / no execution) |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-23 23:05 | `/api/hello` | 200, 200 | 2.05 s | 0.51 s | 34 min / 36 min |
+| 2026-12-24 00:51 | `/api/hello` | 200, 200 | 4.21 s | 0.57 s | 32 min / 104 min |
+| 2026-12-24 09:08 | `/api/hello` | 200, 200 | 7.92 s | 1.36 s | 493 min / 496 min |
+| 2026-12-24 12:29 | `/api/hello` | 200, 200 | 1.68 s | 0.18 s | 171 min / 199 min |
+| 2026-12-24 13:30 | `/api/hello` | 200, 200 | 2.21 s | 1.56 s | 33 min / 59 min |
+| 2026-12-24 14:42 | `/api/hello` | 200, 200 | 3.75 s | 2.64 s | 33 min / 71 min |
+| 2026-12-24 15:43 | `/api/hello` | 200, 200 | 1.88 s | 0.41 s | 57 min / 59 min |
+| 2026-12-24 16:55 | `/api/hello` | 200, 200 | 5.13 s | 0.52 s | 32 min / 33 min |
