@@ -1,44 +1,43 @@
 # 0005: Staging environments for pull requests
 
 - **Status:** proposed
-- **Date:** 2026-12-23
+- **Date:** 2026-12-24
 - **Issue:** #24
 
 ## Context
 
-Deployments can only be tested on `main`, because `production` is the only environment ([0004](0004-infrastructure-access.md)). #24 asks for deployments from pull requests. These run **unreviewed code**, so staging must never hold real survey data, the production LamaPoll key or any access to production.
+Deployments can only be tested on `main`, because `production` is the only environment ([0004](0004-infrastructure-access.md)). #24 asks for deployments from pull requests, so infrastructure and app can be tested on real Azure resources before the merge.
 
-Verified constraints:
-- Flex Consumption has no deployment slots, so a second API version needs a second Function App ([docs](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan#considerations)).
-- Static Web Apps Free allows 3 preview environments per app and 10 apps per subscription ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)), and preview URLs are public ([limitations](https://learn.microsoft.com/azure/static-web-apps/review-publish-pull-requests#limitations)).
+## Proposal (maintainer's suggestion in the review of this record)
 
-## Options
+- **One staging resource group**, created by the bootstrap like the production one. Each pull request automatically applies its own set of resources into it (its own state workspace) and destroys them when the pull request closes.
+- **CI** uses the ephemeral-environment pattern of [dflook/terraform-github-actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments). On `pull_request`, `tofu-new-workspace` and `tofu-apply` (with `auto_approve`) run, then the tests run against the outputs. On `pull_request: closed`, `tofu-destroy-workspace` runs. There is no manual approval.
+- **LamaPoll** is replaced by a stub in staging, because LamaPoll offers no synthetic data. The stub replaces only the LamaPoll client in the hosting or test wiring, never the business logic (NFR-11). Staging never gets the production key.
+- **No redeploy** of `main` to staging.
 
-| | A: Ephemeral environment per pull request | B: Standing `stg` environment | C: Static Web App previews |
-| --- | --- | --- | --- |
-| What | CI creates a full environment per pull request and destroys it on close | One permanent copy of production; each pull request deploys over it | A frontend URL per pull request; the API comes from A or B |
-| Parallel | Yes | One pull request at a time | Up to 3 frontends |
-| Cost (NFR-51) | Scales to zero, but one Static Web App, Function App and log workspace per open pull request | One more idle set of resources | No extra resources |
-| Security | CI needs a tenant-wide right to create app registrations; leftover resources need a destroy job and a sweep | Fixed app registrations, created outside CI | A Static Web App has one deployment token ([az staticwebapp secrets](https://learn.microsoft.com/cli/azure/staticwebapp/secrets)), so on the production app, pull request jobs would likely deploy with the token that also deploys production. C therefore fits only a staging Static Web App |
-| Effort | High: per-pull-request naming, state, destroy, sweep, tester assignment per pull request | Medium: staging identity, resource group and state container in the bootstrap; staging jobs in `infra.yml` | Low on top of B |
+Dropped: a standing `stg` environment shared by all pull requests (one at a time, leftovers between pull requests) and Static Web App preview environments (frontend only, because Flex Consumption has no deployment slots).
 
-All options need a separate staging identity whose only federated credential is for `environment:staging`, with roles only on a staging resource group and a `tfstate-stg` container. They also need a GitHub environment `staging` and a change to the production role assignment condition, so production can't grant roles to staging principals.
+## What `infra/` needs to run several times side by side
 
-## Proposal
+- **Resource group:** `main.tf` derives the group from `environment`. A per-PR environment needs a variable for the shared staging group.
+- **Names:** global names (storage, Key Vault, Function App) have a random suffix. The others (`asp-`, `log-`, `appi-`, `stapp-`, app registration names) differ only by `environment`, which allows 2–4 characters, so `p` plus the pull request number works up to #999.
+- **Key Vault:** `prevent_destroy` and purge protection block or delay the destroy. With the stub, staging needs no vault, or one without these settings.
+- **App registrations:** created per environment (`entra.tf`), so CI needs `Application.ReadWrite.OwnedBy` (tenant-wide right to create app registrations). The alternative is shared staging registrations from the bootstrap, but each pull request's frontend URL still has to be added as a redirect URI.
+- **Static Web Apps Free:** 10 apps per subscription, including production ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)), so at most 9 pull request environments at once.
+- **Bootstrap:** staging resource group, a `tfstate-stg` container, a staging identity and GitHub environment, and the production role assignment condition extended to exclude it. The state resource group name has no environment in it, so the bootstrap must be extended, not re-run with `stg`.
 
-Proposal (not decided): **option B**.
-- Every deployment waits for a maintainer's approval (required reviewers on `staging`).
-- Staging jobs use only the `pull_request` trigger, never `pull_request_target` or `workflow_run`, and the approver checks the run's head SHA.
-- Staging gets no production LamaPoll key: either no key, or a separate key limited to synthetic surveys, if LamaPoll offers one (open question 2).
+## Risks and open points
+
+- Automatic runs give pull request code the staging identity without approval. Forks get no OIDC token. Branches in this repository get one, and so does Dependabot if the job doesn't exclude it.
+- So the staging identity may hold roles only on the staging resource group and `tfstate-stg`, never on production, and staging must never hold real data.
 - A staging frontend could obtain a production token from a maintainer who signs in there. This needs either an `azp` check in the production API (open in #2) or staging testers without a production role.
-- Option C on a staging Static Web App later, if parallel frontend reviews are needed.
-
-Still to work out: the exact role assignment conditions and how to remove resources created outside the staging state. That includes how to stop one approved run from leaving lasting access behind: managed identities it creates, role or Key Vault access-policy grants, and the staging deployment token, which has to be rotated from outside the pull request's workflow.
+- A missed or failed close event leaves resources behind, which costs money and uses one of the Static Web App slots. A scheduled sweep would catch this.
+- The dflook actions are third-party: they must be SHA-pinned and on the repository's action allowlist, which the maintainer changes.
 
 ## Open questions
 
-1. Which option: A, B, B + C?
-2. LamaPoll in staging: no key, a separate test key, or a stub? (Not verified: whether LamaPoll offers a test user with only test surveys.)
-3. Who approves staging deployments, given that agents open most pull requests for the maintainer?
-4. Deploy every pull request automatically after approval, or only on request?
-5. Should merges to `main` also redeploy `main` to `stg`?
+1. App registrations: per pull request (CI gets `Application.ReadWrite.OwnedBy`) or shared staging registrations from the bootstrap?
+2. Sign-in in staging: which test accounts, and the `azp` check or testers without a production role?
+3. Key Vault in staging: none (stub) or a vault without purge protection?
+4. dflook actions (allowlist) or the plain `tofu` commands the repository already uses?
+5. Cleanup of leftovers: a scheduled sweep, or by hand?
