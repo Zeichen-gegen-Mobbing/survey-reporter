@@ -10,11 +10,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 
 ## Decision
 
-- Each pull request automatically applies its own environment (own state workspace) into one staging resource group and destroys it on close. At most three exist at a time; a CI check before creating a workspace enforces this (not designed yet).
-- CI uses the [dflook ephemeral-environment actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments) (`tofu-new-workspace`, `tofu-apply`, `tofu-destroy-workspace`), triggered only by `pull_request`. The existing infrastructure workflow switches to them too (a later change).
-- LamaPoll is replaced by a fake LamaPoll API, a separate Function App in each pull request environment; the app gets the LamaPoll base URL from configuration.
-- The bootstrap creates one staging API app registration, assigns a configurable set of user IDs to its app role and makes the staging identity an owner. Each pull request creates only its frontend registration and pre-authorizes it on that API.
-- No redeploy of `main` to staging.
+Each pull request automatically creates its own environment in one staging resource group with the [dflook ephemeral-environment actions](https://github.com/dflook/terraform-github-actions#ephemeral-test-environments) and destroys it on close; `main` isn't redeployed to staging. LamaPoll is replaced by a fake LamaPoll API, a separate Function App whose base URL the app reads from configuration. The bootstrap creates the staging API app registration and assigns a configurable set of user IDs to it.
 
 ## Alternatives Considered
 
@@ -39,6 +35,9 @@ Deployments can only be tested on `main`, because `production` is the only envir
 - Infrastructure and app are tested on real Azure resources before the merge, in the same EU regions as production (NFR-23).
 
 ### Negative
+- At most three environments exist at a time; a CI check before creating a workspace enforces this (not designed yet).
+- The existing infrastructure workflow switches to the dflook actions too (a later change).
+- The staging identity owns the staging API registration; each pull request creates its frontend registration and pre-authorizes it on that API.
 - Cost (NFR-51): up to three environments with two Flex Consumption Function Apps each (API and fake API). These scale to zero and share the subscription's free grant. Storage, Key Vault and logs (0.1 GB daily cap each) are billed per use; exact prices are not verified.
 - `infra/` must run several times side by side:
   - `environment` stays `stg`; a new optional name suffix (the pull request number) goes into every resource name and the frontend registration name. In staging, `entra.tf` uses the bootstrap's API registration instead of creating one (not designed yet). The Key Vault name already has 23 of its 24 characters (`kv-survrep-stg-gwc-` plus the random suffix), so it needs a shorter scheme;
