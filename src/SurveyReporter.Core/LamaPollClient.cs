@@ -21,10 +21,13 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     /// is parsed.
     /// </remarks>
     /// <param name="columns">The columns the caller needs. All of them must exist.</param>
+    /// <param name="optionalColumns">Columns that are left out of every response if they don't exist.</param>
     /// <param name="cancellationToken">Cancels the requests.</param>
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, string>>> GetResponsesAsync(
-        IReadOnlyCollection<string> columns, CancellationToken cancellationToken = default)
+        IReadOnlyCollection<string> columns,
+        IReadOnlyCollection<string>? optionalColumns = null,
+        CancellationToken cancellationToken = default)
     {
         var surveyId = await FindSurveyAsync(cancellationToken).ConfigureAwait(false);
         var results = await GetAsync<Results>(
@@ -32,7 +35,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 
         return string.IsNullOrEmpty(results.Data)
             ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no data.")
-            : ReadRows(results.Data, columns);
+            : ReadRows(results.Data, columns, optionalColumns ?? []);
     }
 
     private async Task<long> FindSurveyAsync(CancellationToken cancellationToken)
@@ -90,7 +93,8 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         }
     }
 
-    private static List<IReadOnlyDictionary<string, string>> ReadRows(string csv, IReadOnlyCollection<string> columns)
+    private static List<IReadOnlyDictionary<string, string>> ReadRows(
+        string csv, IReadOnlyCollection<string> columns, IReadOnlyCollection<string> optionalColumns)
     {
         var rows = new List<IReadOnlyDictionary<string, string>>();
         List<(string Column, int Index)>? positions = null;
@@ -106,6 +110,9 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
                     throw new LamaPollException(LamaPollError.UnexpectedData, $"LamaPoll's results have no column {string.Join(", ", missing)}.");
                 }
 
+                positions.AddRange(optionalColumns
+                    .Select(column => (column, line.IndexOf(column)))
+                    .Where(position => position.Item2 >= 0));
                 headerCount = line.Count;
                 continue;
             }

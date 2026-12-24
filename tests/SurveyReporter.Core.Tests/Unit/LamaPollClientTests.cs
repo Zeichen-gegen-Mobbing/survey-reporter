@@ -120,7 +120,7 @@ public class LamaPollClientTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.That(async () => await lamaPoll.Client.GetResponsesAsync(["vFINISHED"], cancelled.Token))
+        await Assert.That(async () => await lamaPoll.Client.GetResponsesAsync(["vFINISHED"], cancellationToken: cancelled.Token))
             .Throws<OperationCanceledException>();
     }
 
@@ -133,6 +133,16 @@ public class LamaPollClientTests
 
         await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData);
         await Assert.That(exception.Message).Contains("vATTR1, vATTR2");
+    }
+
+    [Test]
+    public async Task LeavesOutOptionalColumnsThatDoNotExist()
+    {
+        using var lamaPoll = new FakeLamaPoll(Polls, Csv("vFINISHED;V14;OTHER\n1;2;SYNTHETIC-ANSWER\n"));
+
+        var response = (await lamaPoll.Client.GetResponsesAsync(["vFINISHED"], ["V14", "V15"])).Single();
+
+        await Assert.That(response.Select(p => $"{p.Key}={p.Value}").ToList()).IsEquivalentTo(["vFINISHED=1", "V14=2"]);
     }
 
     [Test]
