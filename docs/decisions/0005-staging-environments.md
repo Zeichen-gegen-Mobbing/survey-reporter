@@ -36,9 +36,10 @@ Deployments can only be tested on `main`, because `production` is the only envir
 ## Consequences
 
 ### Positive
-- Infrastructure and app are tested on real Azure resources before the merge.
+- Infrastructure and app are tested on real Azure resources before the merge, in the same EU regions as production (NFR-23).
 
 ### Negative
+- Cost (NFR-51): up to three environments with two Flex Consumption Function Apps each (API and fake API). These scale to zero and share the subscription's free grant. Storage, Key Vault and logs (0.1 GB daily cap each) are billed per use; exact prices are not verified.
 - `infra/` must run several times side by side:
   - `environment` stays `stg`; a new optional name suffix (the pull request number) goes into every resource and app registration name. The Key Vault name already has 23 of its 24 characters (`kv-survrep-stg-gwc-` plus the random suffix), so it needs a shorter scheme;
   - each pull request environment gets a Key Vault with a random secret in place of the LamaPoll key, so the Key Vault access is tested like in production. In staging, the vault has no purge protection and no `prevent_destroy`; how to switch `prevent_destroy` per environment is not verified. Soft delete can't be turned off, so each closed pull request leaves a soft-deleted vault for the retention period (at least 7 days, [docs](https://learn.microsoft.com/azure/key-vault/general/soft-delete-overview));
