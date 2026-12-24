@@ -16,6 +16,7 @@ public static class LamaPollServiceCollectionExtensions
         return services;
     }
 }
+
 /// <summary>The LamaPoll API key is set and its Key Vault reference is resolved.</summary>
 internal sealed class LamaPollHealthCheck(IOptions<LamaPollOptions> options) : IHealthCheck
 {
