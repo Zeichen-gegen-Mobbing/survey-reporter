@@ -40,7 +40,7 @@ Deployments can only be tested on `main`, because `production` is the only envir
 ### Negative
 - `infra/` must run several times side by side:
   - `main.tf` derives the resource group from `environment`;
-  - names other than storage, Key Vault and Function App differ only by `environment` (2–4 characters, `p` plus the pull request number up to #999);
+  - `environment` stays `stg`; a new optional name suffix (the pull request number) goes into every resource and app registration name. The Key Vault name already has 23 of its 24 characters (`kv-survrep-stg-gwc-` plus the random suffix), so it needs a shorter scheme;
   - the Key Vault has `prevent_destroy` and purge protection with `purge_soft_delete_on_destroy = false`, so each closed pull request would leave a soft-deleted vault for 90 days;
   - app registrations are created per environment, so CI needs `Application.ReadWrite.OwnedBy`;
   - Static Web Apps Free allows 10 apps per subscription, including production ([quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)).
