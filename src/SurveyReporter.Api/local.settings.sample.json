@@ -4,6 +4,8 @@
     "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
     "AzureWebJobsStorage": "",
     "LamaPoll__ApiKey": "[API_KEY]",
+    "LamaPoll__BaseUrl": "http://127.0.0.1:7073/api/v2",
+    "LamaPoll__SurveyName": "local-survey",
     "Auth__Authority": "https://localhost/mock-issuer",
     "Auth__MetadataAddress": "http://127.0.0.1:7072/mock-issuer/.well-known/openid-configuration",
     "Auth__Audience": "local-survey-reporter-api"

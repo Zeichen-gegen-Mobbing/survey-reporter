@@ -63,3 +63,9 @@ variable "function_maximum_instance_count" {
     error_message = "function_maximum_instance_count must be between 1 and 1000."
   }
 }
+
+variable "lamapoll_survey_name" {
+  description = "Exact name of the current school year's survey in LamaPoll."
+  type        = string
+  default     = "zgm-v"
+}

@@ -10,19 +10,36 @@
     }
   ],
   "paths": {
-    "/access": {
+    "/classes": {
       "get": {
-        "operationId": "getAccess",
-        "summary": "Checks that the signed-in user may use the app. 204 if so; no data.",
+        "operationId": "getClasses",
+        "summary": "All schools and classes of the current survey with their number of finished responses and bullying situations.",
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassList"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LamaPollProblem"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -48,7 +65,100 @@
     }
   },
   "components": {
-    "schemas": {},
+    "schemas": {
+      "ClassList": {
+        "type": "object",
+        "properties": {
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "school": {
+                  "type": "string"
+                },
+                "grade": {
+                  "type": "string"
+                },
+                "class": {
+                  "type": "string"
+                },
+                "finishedResponses": {
+                  "type": "integer"
+                },
+                "bullying": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "situations": {
+                      "type": "integer"
+                    },
+                    "frequency": {
+                      "type": "integer"
+                    },
+                    "duration": {
+                      "type": "integer"
+                    },
+                    "powerImbalance": {
+                      "type": "integer"
+                    },
+                    "harm": {
+                      "type": "integer"
+                    },
+                    "helplessness": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "situations",
+                    "frequency",
+                    "duration",
+                    "powerImbalance",
+                    "harm",
+                    "helplessness"
+                  ]
+                }
+              },
+              "required": [
+                "school",
+                "grade",
+                "class",
+                "finishedResponses",
+                "bullying"
+              ]
+            }
+          },
+          "missingBullyingVariables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "classes",
+          "missingBullyingVariables"
+        ]
+      },
+      "LamaPollProblem": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "enum": [
+              "Unavailable",
+              "AccessDenied",
+              "SurveyNotFound",
+              "UnexpectedData"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    },
     "securitySchemes": {
       "bearer": {
         "type": "http",

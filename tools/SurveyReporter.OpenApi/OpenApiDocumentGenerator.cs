@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -19,6 +20,10 @@ public static partial class OpenApiDocumentGenerator
 {
     private const string SchemaReferencePrefix = "#/components/schemas/";
     private const string BearerScheme = "bearer";
+
+    // The web defaults also read numbers from strings, but only responses are described and they contain numbers.
+    private static readonly JsonSerializerOptions _responseOptions =
+        new(JsonSerializerOptions.Web) { NumberHandling = JsonNumberHandling.Strict };
 
     private static readonly JsonSchemaExporterOptions _schemaOptions = new() { TreatNullObliviousAsNonNullable = true };
 
@@ -174,7 +179,7 @@ public static partial class OpenApiDocumentGenerator
                     $"Schema name '{type.Name}' is used by '{existing.Type.FullName}' and '{type.FullName}'. Rename one of the types.");
         }
 
-        schemas[type.Name] = (type, JsonSerializerOptions.Web.GetJsonSchemaAsNode(type, _schemaOptions));
+        schemas[type.Name] = (type, _responseOptions.GetJsonSchemaAsNode(type, _schemaOptions));
         return type.Name;
     }
 

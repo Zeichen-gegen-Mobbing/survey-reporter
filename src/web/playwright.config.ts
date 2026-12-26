@@ -2,9 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 const isCI = !!process.env.CI;
 
-// End-to-end tests run against the same local setup as pnpm dev: the Vite dev server, the local API and the
-// local mock token issuer instead of Entra ID (NFR-41, decision 0006). The dev server uses a generated
-// certificate, so HTTPS errors are ignored, only in these tests.
+// End-to-end tests run against the same local setup as pnpm dev: the Vite dev server, the local API, the
+// local mock token issuer instead of Entra ID (NFR-41, decision 0006) and the fake LamaPoll API with synthetic
+// data. The dev server uses a generated certificate, so HTTPS errors are ignored, only in these tests.
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: isCI,
@@ -28,6 +28,12 @@ export default defineConfig({
     {
       command: 'pnpm --dir ../.. run dev:issuer',
       url: 'http://127.0.0.1:7072/mock-issuer/keys',
+      reuseExistingServer: !isCI,
+    },
+    {
+      // Answers 401 without a token, which Playwright accepts as ready.
+      command: 'pnpm --dir ../.. run dev:lamapoll',
+      url: 'http://127.0.0.1:7073/api/v2/polls',
       reuseExistingServer: !isCI,
     },
     {

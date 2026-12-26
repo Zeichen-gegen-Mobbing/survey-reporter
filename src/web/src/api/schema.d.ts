@@ -4,15 +4,15 @@
  */
 
 export interface paths {
-  '/access': {
+  '/classes': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Checks that the signed-in user may use the app. 204 if so; no data. */
-    get: operations['getAccess'];
+    /** All schools and classes of the current survey with their number of finished responses and bullying situations. */
+    get: operations['getClasses'];
     put?: never;
     post?: never;
     delete?: never;
@@ -41,7 +41,30 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: never;
+  schemas: {
+    ClassList: {
+      classes: {
+        school: string;
+        grade: string;
+        class: string;
+        finishedResponses: number;
+        bullying: {
+          situations: number;
+          frequency: number;
+          duration: number;
+          powerImbalance: number;
+          harm: number;
+          helplessness: number;
+        } | null;
+      }[];
+      missingBullyingVariables: string[];
+    };
+    LamaPollProblem: {
+      /** @enum {unknown} */
+      error:
+        'Unavailable' | 'AccessDenied' | 'SurveyNotFound' | 'UnexpectedData';
+    };
+  };
   responses: never;
   parameters: never;
   requestBodies: never;
@@ -50,7 +73,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  getAccess: {
+  getClasses: {
     parameters: {
       query?: never;
       header?: never;
@@ -59,12 +82,14 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description No Content */
-      204: {
+      /** @description OK */
+      200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['ClassList'];
+        };
       };
       /** @description Unauthorized */
       401: {
@@ -79,6 +104,15 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LamaPollProblem'];
+        };
       };
     };
   };
