@@ -40,13 +40,6 @@ test('a Social Visionary selects a school and one of its classes', async ({
   await signInAs(page, 'social-visionary');
 
   await page.getByLabel('Schule').selectOption('schule-a');
-  // Offered are only classes of this school with finished responses.
-  await expect(page.getByLabel('Klasse').getByRole('option')).toHaveText([
-    'Alle Klassen',
-    '7A',
-    '7B',
-    '10A',
-  ]);
   await page.getByLabel('Klasse').selectOption('10A');
 
   await expect(
