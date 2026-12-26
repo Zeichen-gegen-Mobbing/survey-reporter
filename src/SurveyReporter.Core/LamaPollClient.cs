@@ -76,7 +76,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
             throw response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
                 ? new LamaPollException(
                     LamaPollError.AccessDenied,
-                    $"LamaPoll rejects the API key (status {status}). After a rotation, the app may still use the old key: see \"Set the LamaPoll API key\" in infra/README.md.")
+                    $"LamaPoll denies access with this API key (status {status}). After a rotation, the app may still use the old key: see \"Set the LamaPoll API key\" in infra/README.md.")
                 : new LamaPollException(LamaPollError.Unavailable, $"LamaPoll answered with status {status}.");
         }
 

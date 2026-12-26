@@ -21,7 +21,7 @@ public class LamaPollHealthCheckTests
     [Test]
     [Arguments(null, "", "LamaPoll can't be reached.")]
     [Arguments(HttpStatusCode.ServiceUnavailable, "", "LamaPoll answered with status 503.")]
-    [Arguments(HttpStatusCode.Unauthorized, "", "LamaPoll rejects the API key (status 401).")]
+    [Arguments(HttpStatusCode.Unauthorized, "", "LamaPoll denies access with this API key (status 401).")]
     [Arguments(HttpStatusCode.OK, "[]", "LamaPoll has no survey named 'test-survey'.")]
     public async Task IsUnhealthyIfLamaPollCannotBeUsed(HttpStatusCode? status, string answer, string reason)
     {

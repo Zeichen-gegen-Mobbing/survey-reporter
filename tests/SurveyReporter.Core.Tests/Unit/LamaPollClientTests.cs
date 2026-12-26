@@ -108,13 +108,13 @@ public class LamaPollClientTests
     [Test]
     [Arguments(HttpStatusCode.Unauthorized, "status 401")]
     [Arguments(HttpStatusCode.Forbidden, "status 403")]
-    public async Task ExplainsARejectedKey(HttpStatusCode status, string statusText)
+    public async Task ExplainsDeniedAccess(HttpStatusCode status, string statusText)
     {
         using var lamaPoll = new FakeLamaPoll((status, "SYNTHETIC-ANSWER"));
 
         var exception = await ExceptionOf(lamaPoll);
 
-        await Assert.That(exception.Message).Contains("rejects the API key").And.Contains(statusText).And.Contains("infra/README.md");
+        await Assert.That(exception.Message).Contains("denies access with this API key").And.Contains(statusText);
         await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC-ANSWER").And.DoesNotContain("[API_KEY]");
     }
 
