@@ -101,20 +101,15 @@ In the [Entra admin center](https://entra.microsoft.com) ([docs](https://learn.m
 
 ### Let project coordination assign users
 
-Done once per person and app by an admin with the role *Privileged Role Administrator* ([docs](https://learn.microsoft.com/entra/identity/role-based-access-control/custom-enterprise-apps#assignment-tips)).
+An owner of an enterprise application can assign users to it, without an admin role. An admin with at least the role *Cloud Application Administrator* adds the owner, once per person and app ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/assign-app-owners)):
 
-**Not tried yet:** limiting this built-in role to one application. If the role isn't offered in step 2 or a check in step 3 fails, stop. Never assign it under *Entra ID* → *Roles & admins*, where it applies to all applications.
+1. Open **Survey Reporter API (prd)** as above → *Owners* → *Add* → select the person → *Select*.
+2. The person signs in to the admin center and checks that *Users and groups* → *Add user/group* is enabled.
+3. Repeat this for the other app, but only if its enterprise application has no application permissions, Entra roles or Azure roles: an owner can act as the application, with all permissions it has. If code manages that app's owners, its next deployment may remove the person.
 
-1. Open **Survey Reporter API (prd)** as above → *Roles and administrators*.
-2. **Cloud Application Administrator** → *Add assignments* → select the person → *Add*.
-3. The person signs in and checks *Users and groups*:
-   - In this application, *Add user/group* must be enabled.
-   - In an enterprise application the person has no role for and doesn't own, it must be disabled. If it is enabled, remove the assignment under *Entra ID* → *Roles & admins* → **Cloud Application Administrator**.
-4. Repeat this for the other app, but only if its enterprise application has no application permissions, Entra roles or Azure roles.
+Owners can also change or delete the application and add other owners. The admin center also makes the person an owner of the app registration ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/overview-assign-app-owners)).
 
-The person can also change the settings of the enterprise application, delete it, and add a credential to act as the application, with all permissions it has. That is why step 4 has a condition.
-
-To take the right away, remove the assignment in the same place. Don't add owners instead: OpenTofu removes them at the next apply, and their user IDs would get into the state.
+To take the right away, remove the person under *Owners* in both the enterprise application and the app registration. Never remove the deploy identity there: it can only change applications it owns.
 
 ## Change the infrastructure
 
