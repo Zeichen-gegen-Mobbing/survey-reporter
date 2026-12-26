@@ -1,23 +1,4 @@
-# Resource groups and the remote state storage. The state lives in its own
-# resource group, so the main configuration can't delete it.
-
-resource "azurerm_resource_group" "workload" {
-  name     = "rg-${var.workload}-${var.environment}-${local.region}"
-  location = var.location
-  tags     = local.tags
-
-  lifecycle {
-    # Holds the Key Vault with the API key and all app resources.
-    prevent_destroy = true
-  }
-}
-
-# Shared by all pull request environments (decision 0005).
-resource "azurerm_resource_group" "staging" {
-  name     = "rg-${var.workload}-${local.staging_environment}-${local.region}"
-  location = var.location
-  tags     = merge(local.tags, { environment = local.staging_environment })
-}
+# Remote state storage. The state lives in its own resource group, so the main configuration can't delete it.
 
 resource "azurerm_resource_group" "state" {
   name     = "rg-${var.workload}-tfstate-${local.region}"
