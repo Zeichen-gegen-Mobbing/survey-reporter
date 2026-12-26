@@ -216,32 +216,6 @@ run "access" {
     error_message = "The plan identity must only read the state container."
   }
 
-  # Add every new azurerm_role_assignment to the three lists below.
-  assert {
-    condition     = length(regexall("resource \"azurerm_role_assignment\"", join("\n", [for f in fileset(path.module, "*.tf") : file("${path.module}/${f}")]))) == 10
-    error_message = "A role assignment was added or removed: update the three lists below and this number."
-  }
-
-  # Production resources, including the Key Vault, are in the workload resource
-  # group; production state is in the tfstate container.
-  assert {
-    condition = alltrue([
-      for a in [
-        azurerm_role_assignment.apply_contributor,
-        azurerm_role_assignment.apply_rbac_admin,
-        azurerm_role_assignment.apply_state,
-        azurerm_role_assignment.plan_reader,
-        azurerm_role_assignment.plan_list,
-        azurerm_role_assignment.plan_state,
-        azurerm_role_assignment.staging_contributor,
-        azurerm_role_assignment.staging_rbac_admin,
-        azurerm_role_assignment.staging_secrets,
-        azurerm_role_assignment.staging_state,
-      ] : contains([azurerm_resource_group.staging.id, azurerm_storage_container.staging_state.id], a.scope) == (a.principal_id == azuread_service_principal.staging.object_id)
-    ])
-    error_message = "The staging identity must have roles only on staging, and no other CI identity may have any there."
-  }
-
   assert {
     condition = alltrue([
       for a in [

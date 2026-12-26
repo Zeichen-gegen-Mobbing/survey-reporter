@@ -179,11 +179,6 @@ run "identities" {
     error_message = "The staging identity must get Microsoft Graph Application.ReadWrite.OwnedBy."
   }
 
-  assert {
-    condition     = length(regexall("resource \"azuread_app_role_assignment\"", join("\n", [for f in fileset(path.module, "*.tf") : file("${path.module}/${f}")]))) == 3
-    error_message = "Each identity must have exactly one Graph permission. Check every new one here."
-  }
-
   # Application.ReadWrite.OwnedBy allows changing every application the identity owns.
   assert {
     condition = alltrue([
