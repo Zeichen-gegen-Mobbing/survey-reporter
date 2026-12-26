@@ -88,9 +88,17 @@ The key is never stored in code, state, GitHub or logs (NFR-31). Never put a sec
 1. Assign yourself **Key Vault Secrets Officer** on the Key Vault (`key_vault_name` output).
 2. Portal → Key Vault → *Secrets* → *Generate/Import*: name `lamapoll-api-key`, paste the key. Use the portal, not the CLI, so the key isn't in the shell history.
 3. Remove your role assignment.
-4. Restart the Function App (otherwise it reloads the key within 24 hours).
+4. Make the Function App load the key ([docs](https://learn.microsoft.com/azure/app-service/app-service-key-vault-references#understand-rotation)). A restart is not enough: Azure caches the key for up to 24 hours. After `az login`, in PowerShell or bash, with the outputs `resource_group_name` and `function_app_name`:
 
-To rotate the key, add a new version of the secret and restart the Function App.
+   ```bash
+   az account set --subscription "[SUBSCRIPTION_ID]"
+   az rest --method post --url "https://management.azure.com/subscriptions/{subscriptionId}/resourceGroups/[RESOURCE_GROUP]/providers/Microsoft.Web/sites/[FUNCTION_APP]/config/configreferences/appsettings/refresh?api-version=2022-03-01"
+   ```
+
+   Keep `{subscriptionId}` as it is: `az rest` fills it in.
+5. Check that `<function_app_url>/api/health` answers 200. If LamaPoll rejects the key, it answers 500 and the reason is in the logs. While the old key is still valid, 200 does not prove that the new one is used.
+
+To rotate the key, add a new version of the secret in step 2 and follow all steps.
 
 ## Change the survey
 
