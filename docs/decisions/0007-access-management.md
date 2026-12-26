@@ -1,7 +1,7 @@
 # ADR-0007: Manage access for all Social Visionary apps in one place
 
 **Date**: 2026-12-25
-**Status**: proposed
+**Status**: accepted
 **Deciders**: maintainer
 
 ## Context
