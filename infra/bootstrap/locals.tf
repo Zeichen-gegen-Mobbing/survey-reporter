@@ -23,8 +23,14 @@ locals {
     managed-by  = "opentofu-bootstrap"
   }
 
+  # Environment name of all pull request environments (decision 0005).
+  staging_environment = "stg"
+
   # Must match the environment of the Apply job in ../../.github/workflows/infra.yml.
   github_environment = "production"
+
+  # Must match the environment of the staging jobs.
+  github_staging_environment = "staging"
 
   # Immutable OIDC subject prefix (owner and repository IDs, see identities.tf).
   github_subject_prefix = "repo:${var.github_owner}@${data.github_organization.this.id}/${var.github_repository}@${data.github_repository.this.repo_id}"

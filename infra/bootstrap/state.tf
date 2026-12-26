@@ -1,16 +1,4 @@
-# Resource groups and the remote state storage. The state lives in its own
-# resource group, so the main configuration can't delete it.
-
-resource "azurerm_resource_group" "workload" {
-  name     = "rg-${var.workload}-${var.environment}-${local.region}"
-  location = var.location
-  tags     = local.tags
-
-  lifecycle {
-    # Holds the Key Vault with the API key and all app resources.
-    prevent_destroy = true
-  }
-}
+# Remote state storage. The state lives in its own resource group, so the main configuration can't delete it.
 
 resource "azurerm_resource_group" "state" {
   name     = "rg-${var.workload}-tfstate-${local.region}"
@@ -57,9 +45,19 @@ resource "azurerm_storage_account" "this" {
   }
 }
 
-# State of the main configuration. The CI identities can access it (access.tf).
+# Production state of the main configuration. The plan and apply identities can access it (access.tf).
 resource "azurerm_storage_container" "state" {
   name                  = "tfstate"
+  storage_account_id    = azurerm_storage_account.this.id
+  container_access_type = "private"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "azurerm_storage_container" "staging_state" {
+  name                  = "tfstate-stg"
   storage_account_id    = azurerm_storage_account.this.id
   container_access_type = "private"
 

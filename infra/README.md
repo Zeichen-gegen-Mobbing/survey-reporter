@@ -4,7 +4,7 @@ Azure, Entra ID and GitHub settings as [OpenTofu](https://opentofu.org/) code. W
 
 | Folder | What | Applied by |
 | --- | --- | --- |
-| [`bootstrap/`](bootstrap/) | State storage, workload resource group, CI identities, GitHub environment, secrets, variables and the "Required CI checks" ruleset | An admin, by hand |
+| [`bootstrap/`](bootstrap/) | State storage, production and staging resource groups, staging budget alert, CI identities, GitHub environments, secrets, variables and the "Required CI checks" ruleset | An admin, by hand |
 | `infra/` (this folder) | Static Web App, Function App, Key Vault, monitoring, Entra ID app registrations | The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) on `main` |
 
 ## Bootstrap
@@ -12,7 +12,7 @@ Azure, Entra ID and GitHub settings as [OpenTofu](https://opentofu.org/) code. W
 Needed rights:
 
 - **Azure:** Owner on the subscription.
-- **Entra ID:** Privileged Role Administrator (grants the Graph permission `Application.ReadWrite.OwnedBy` to the apply identity).
+- **Entra ID:** Privileged Role Administrator (grants Graph permissions to the CI identities).
 - **GitHub:** repository admin, logged in with `gh auth login` (the GitHub provider uses its token if `GITHUB_TOKEN` is not set).
 
 ### First run
@@ -74,6 +74,8 @@ tofu apply
 ```
 
 The names are in the repository variables `TFSTATE_RESOURCE_GROUP` and `TFSTATE_STORAGE_ACCOUNT`.
+
+Before you confirm, check that the plan replaces or destroys nothing unless the pull request says so: a mistake here affects the production state and access.
 
 **Lost bootstrap state:** restore an older version of `bootstrap.tfstate` in the `tfstate-bootstrap` container (versions and soft delete are kept for 30 days).
 

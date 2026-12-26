@@ -4,7 +4,7 @@
 
 output "workload_resource_group_name" {
   description = "Resource group the main configuration deploys into."
-  value       = azurerm_resource_group.workload.name
+  value       = azurerm_resource_group.production.name
 }
 
 output "state_resource_group_name" {
@@ -18,7 +18,7 @@ output "state_storage_account_name" {
 }
 
 output "state_container_name" {
-  description = "Blob container that holds the state of the main configuration. The CI identities can access it."
+  description = "Blob container that holds the production state of the main configuration. The plan and apply identities can access it."
   value       = azurerm_storage_container.state.name
 }
 
