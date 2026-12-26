@@ -96,7 +96,7 @@ The key is never stored in code, state, GitHub or logs (NFR-31). Never put a sec
    ```
 
    Keep `{subscriptionId}` as it is: `az rest` fills it in.
-5. Check that `<function_app_url>/api/health` answers 200. If LamaPoll rejects the key, it answers 500 and the reason is in the logs. While the old key is still valid, 200 does not prove that the new one is used.
+5. Check that `<function_app_url>/api/health` answers 200. If LamaPoll rejects the key, it answers 500 and the reason is in the logs. While the old key is still valid, 200 does not prove that the new one is used. If LamaPoll still rejects the key, add any app setting to the Function App, because that restarts the app and reloads the key, and remove the setting again afterwards.
 
 To rotate the key, add a new version of the secret in step 2 and follow all steps.
 
