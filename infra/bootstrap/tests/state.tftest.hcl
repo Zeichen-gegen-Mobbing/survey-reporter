@@ -38,6 +38,12 @@ mock_provider "azurerm" {
     }
   }
 
+  mock_resource "azurerm_monitor_action_group" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Insights/actionGroups/ag-test"
+    }
+  }
+
   mock_resource "azurerm_role_definition" {
     defaults = {
       role_definition_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/55555555-5555-5555-5555-555555555555"
@@ -173,6 +179,40 @@ run "state_storage_names_and_regions" {
       ) : entry[0] => entry[1]
     }
     error_message = "The EU region map must be the same as in ../locals.tf, so both configurations derive the same workload resource group name."
+  }
+}
+
+run "staging_budget" {
+  command = plan
+
+  assert {
+    condition     = azurerm_consumption_budget_subscription.this.time_grain == "Monthly" && azurerm_consumption_budget_subscription.this.amount == 10
+    error_message = "Staging must have a monthly budget with a low default amount."
+  }
+
+  assert {
+    condition     = one(one(azurerm_consumption_budget_subscription.this.filter).dimension).name == "ResourceGroupName" && toset(one(one(azurerm_consumption_budget_subscription.this.filter).dimension).values) == toset(["rg-survrep-stg-gwc"])
+    error_message = "The budget must count only the staging resource group."
+  }
+
+  assert {
+    condition     = one(azurerm_consumption_budget_subscription.this.time_period).start_date == formatdate("YYYY-MM-01'T'00:00:00'Z'", plantimestamp())
+    error_message = "Azure accepts only the first day of the current month as start date of a new monthly budget."
+  }
+
+  assert {
+    condition     = one(azurerm_consumption_budget_subscription.this.notification).enabled != false && one(azurerm_consumption_budget_subscription.this.notification).threshold <= 100 && one(azurerm_consumption_budget_subscription.this.notification).contact_groups == tolist([azurerm_monitor_action_group.this.id])
+    error_message = "The budget must notify the action group at the latest when the amount is reached."
+  }
+
+  assert {
+    condition     = one(azurerm_monitor_action_group.this.arm_role_receiver).role_id == "8e3af657-a8ff-443c-a75c-2fe8c4bcb635" && length(azurerm_monitor_action_group.this.email_receiver) == 0 && length(coalesce(one(azurerm_consumption_budget_subscription.this.notification).contact_emails, [])) == 0
+    error_message = "The budget must notify the Owner role, without an email address in the code or the state."
+  }
+
+  assert {
+    condition     = azurerm_monitor_action_group.this.resource_group_name == azurerm_resource_group.state.name && azurerm_monitor_action_group.this.location == "germanywestcentral"
+    error_message = "The action group must be outside the staging resource group, where pull request code could change it, and in the configured EU region."
   }
 }
 
