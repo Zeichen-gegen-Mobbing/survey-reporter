@@ -28,7 +28,7 @@ For this, an admin makes project coordination an owner of the enterprise applica
 
 ### Alternative 3: Project coordination as owner in OpenTofu
 - **Pros**: the code is the single point of truth for the owners, and an apply removes everyone else
-- **Cons**: the deploy identity would need more permissions: at least reading the whole directory, possibly changing all applications. Microsoft's docs contradict each other here ([app registration](https://learn.microsoft.com/graph/api/application-post-owners#permissions), [enterprise application](https://learn.microsoft.com/graph/api/serviceprincipal-post-owners#permissions)), and it isn't tested. The user IDs would also have to be in the pipeline.
+- **Cons**: the deploy identity would need more permissions: at least reading the whole directory, possibly changing all applications. The permission tables ([app registration](https://learn.microsoft.com/graph/api/application-post-owners#permissions), [enterprise application](https://learn.microsoft.com/graph/api/serviceprincipal-post-owners#permissions)) and a note on the first page contradict each other, and it isn't tested. The user IDs would also have to be in the pipeline.
 - **Why not**: more permissions and personal data in the pipeline for a change that is rarely needed
 
 ### Alternative 4: Entra ID P1 (role for a single application, or groups)
