@@ -111,13 +111,16 @@ The tests mock Azure and GitHub. The pull request runs the same checks and posts
 
 If a pull request plan fails with an authorization error, add exactly the missing list action named in the error to the custom role in [`bootstrap/access.tf`](bootstrap/access.tf) and run the bootstrap.
 
-## Pending
-
-### Cold Start
+## Cold Start
 
 Flex Consumption has no always-ready instances (NFR-51), so the first request after an idle period starts an instance. To measure it:
 
-1. Leave the app idle for at least 30 minutes (no requests, no deploy).
+1. Leave the app idle for at least 30 minutes (no requests, no deploy). Check it without calling the app, otherwise wait longer:
+   - In the Function App's Azure Monitor metrics, `InstanceCount` has no data point and `OnDemandFunctionExecutionCount` no executions for at least 30 minutes. That a minute without an `InstanceCount` data point means zero instances is not confirmed in Microsoft's docs.
+   - No newer run on `main` has deployed.
+
+   Don't rely on `az webapp list-instances`: on Flex Consumption it listed no instances while `InstanceCount` showed one.
+
 2. Measure the first request, then a second one right after it as the warm baseline:
 
    ```bash
@@ -126,8 +129,18 @@ Flex Consumption has no always-ready instances (NFR-51), so the first request af
    done
    ```
 
-3. Repeat on three different days and note date, HTTP status and both times below. The frontend's first page load adds the same delay, because it calls the API directly.
+3. Take several measurements per day, on three different days (by UTC date), and note date and time, HTTP status and both times below. Between two measurements, wait about 60 minutes, then repeat the check in step 1. The frontend's first page load adds the same delay, because it calls the API directly.
 
-| Date | Cold (first request) | Warm (second request) |
-| --- | --- | --- |
-| *not measured yet* | | |
+The times are measured with curl from a local machine, so they include its network latency. The rows with `/api/hello` were measured before #2 replaced it with `/api/health`, which also reads the Entra ID metadata, so the times of the two endpoints are not directly comparable. "Idle before" is how long `InstanceCount` had no data point and `OnDemandFunctionExecutionCount` no executions before the cold request.
+
+| Date and time (UTC) | Endpoint | HTTP status | Cold (first request) | Warm (second request) | Idle before (no `InstanceCount` / no execution) |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-23 23:05 | `/api/hello` | 200, 200 | 2.05 s | 0.51 s | 34 min / 36 min |
+| 2026-12-24 00:51 | `/api/hello` | 200, 200 | 4.21 s | 0.57 s | 32 min / 104 min |
+| 2026-12-24 09:08 | `/api/hello` | 200, 200 | 7.92 s | 1.36 s | 493 min / 496 min |
+| 2026-12-24 12:29 | `/api/hello` | 200, 200 | 1.68 s | 0.18 s | 171 min / 199 min |
+| 2026-12-24 13:30 | `/api/hello` | 200, 200 | 2.21 s | 1.56 s | 33 min / 59 min |
+| 2026-12-24 14:42 | `/api/hello` | 200, 200 | 3.75 s | 2.64 s | 33 min / 71 min |
+| 2026-12-24 15:43 | `/api/hello` | 200, 200 | 1.88 s | 0.41 s | 57 min / 59 min |
+| 2026-12-24 16:55 | `/api/hello` | 200, 200 | 5.13 s | 0.52 s | 32 min / 33 min |
+| 2026-12-25 13:47 | `/api/health` | 200, 200 | 2.26 s | 0.35 s | 815 min / 906 min |
