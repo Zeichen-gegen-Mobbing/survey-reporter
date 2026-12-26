@@ -28,7 +28,6 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     /// <c>variables</c> set (checked by the maintainer on 2026-12-24). Only the columns of
     /// <see cref="SurveyResponse"/> are kept.
     /// </remarks>
-    /// <param name="cancellationToken">Cancels the requests.</param>
     /// <returns>One item per response, in LamaPoll's order.</returns>
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<IReadOnlyList<SurveyResponse>> GetResponsesAsync(CancellationToken cancellationToken = default)
@@ -39,12 +38,10 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 
         return string.IsNullOrEmpty(results.Data)
             ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no data.")
-            : ReadResponses(results.Data);
+            : ConvertCsvToResponses(results.Data);
     }
 
-    /// <summary>Checks that LamaPoll answers, accepts the API key and has the configured survey. Reads no responses.</summary>
-    /// <param name="cancellationToken">Cancels the request.</param>
-    /// <exception cref="LamaPollException">LamaPoll can't be used.</exception>
+    /// <inheritdoc cref="SurveyService.CheckAsync"/>
     public Task CheckAsync(CancellationToken cancellationToken = default) => FindSurveyAsync(cancellationToken);
 
     /// <summary>
@@ -110,7 +107,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         }
     }
 
-    private static List<SurveyResponse> ReadResponses(string csv)
+    private static List<SurveyResponse> ConvertCsvToResponses(string csv)
     {
         using var reader = CsvReader.FromText(csv, _csvOptions);
         try

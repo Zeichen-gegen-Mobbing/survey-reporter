@@ -28,7 +28,6 @@ internal sealed partial class LamaPollHealthCheck(IServiceProvider services, ILo
     {
         try
         {
-            // Not injected, because creating the client already fails if the settings are invalid.
             await services.GetRequiredService<SurveyService>().CheckAsync(cancellationToken).ConfigureAwait(false);
             return HealthCheckResult.Healthy();
         }

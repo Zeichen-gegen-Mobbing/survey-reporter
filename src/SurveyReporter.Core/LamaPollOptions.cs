@@ -6,8 +6,7 @@ namespace SurveyReporter.Core;
 /// LamaPoll settings (section <c>LamaPoll</c>).
 /// </summary>
 /// <remarks>
-/// Never return or log the API key! As in the API's other options, <c>required</c> makes code set the values and
-/// <see cref="RequiredAttribute"/> rejects settings that are missing in the configuration.
+/// Never return or log the API key!
 /// </remarks>
 public sealed class LamaPollOptions
 {

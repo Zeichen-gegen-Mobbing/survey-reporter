@@ -65,7 +65,6 @@ resource "azurerm_function_app_flex_consumption" "this" {
     # Key Vault reference without a version, so it always resolves the latest secret.
     "LamaPoll__ApiKey" = "@Microsoft.KeyVault(VaultName=${azurerm_key_vault.this.name};SecretName=${local.lamapoll_api_key_secret_name})"
 
-    # The survey the API evaluates.
     "LamaPoll__BaseUrl"    = "https://app.lamapoll.de/api/v2"
     "LamaPoll__SurveyName" = var.lamapoll_survey_name
 
