@@ -75,7 +75,6 @@ resource "azurerm_storage_container" "state" {
   }
 }
 
-# State of the pull request environments. Only the staging identity can access it (access.tf).
 resource "azurerm_storage_container" "staging_state" {
   name                  = "tfstate-stg"
   storage_account_id    = azurerm_storage_account.this.id
