@@ -58,6 +58,7 @@ public class LamaPollOptionsTests
 
     [Test]
     [Arguments(null)]
+    [Arguments("")]
     [Arguments("lamapoll.test")]
     [Arguments("http://lamapoll.test/api/v2")]
     [Arguments("http://localhost.lamapoll.test/api/v2")]
@@ -65,6 +66,17 @@ public class LamaPollOptionsTests
     {
         // The API key is sent there, so it must be HTTPS except on this machine.
         await Assert.That(IsValid(Options(baseUrl: baseUrl!))).IsFalse();
+    }
+
+    [Test]
+    public async Task SettingsHaveNoDefault()
+    {
+        // The options binder creates the options without values, so a missing setting must stay null, not "".
+        var options = Activator.CreateInstance<LamaPollOptions>();
+
+        await Assert.That(options.ApiKey).IsNull();
+        await Assert.That(options.BaseUrl).IsNull();
+        await Assert.That(options.SurveyName).IsNull();
     }
 
     private static LamaPollOptions Options(
