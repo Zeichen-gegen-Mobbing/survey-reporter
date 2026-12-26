@@ -42,14 +42,22 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
             : ReadResponses(results.Data);
     }
 
+    /// <summary>
+    /// Finds the ID of the survey with exactly the configured name. LamaPoll's search also returns surveys whose name
+    /// only contains it. No survey or several surveys with this name are an error, because the counts could belong to
+    /// the wrong survey.
+    /// </summary>
     private async Task<long> FindSurveyAsync(CancellationToken cancellationToken)
     {
-        // The search also finds surveys whose name only contains the text. If several have the same name, the first wins.
-        var surveys = await GetAsync<List<Survey>>(
+        var found = await GetAsync<List<Survey>>(
             $"polls?search={Uri.EscapeDataString(options.SurveyName)}&limit=1000", cancellationToken).ConfigureAwait(false);
 
-        return surveys.Find(survey => survey.Name == options.SurveyName)?.Id
-            ?? throw new LamaPollException(LamaPollError.SurveyNotFound, $"LamaPoll has no survey named '{options.SurveyName}'.");
+        return found.FindAll(survey => survey.Name == options.SurveyName) switch
+        {
+            [var survey] => survey.Id,
+            [] => throw new LamaPollException(LamaPollError.SurveyNotFound, $"LamaPoll has no survey named '{options.SurveyName}'."),
+            _ => throw new LamaPollException(LamaPollError.SurveyNotUnique, $"LamaPoll has several surveys named '{options.SurveyName}'."),
+        };
     }
 
     private async Task<T> GetAsync<T>(string path, CancellationToken cancellationToken)

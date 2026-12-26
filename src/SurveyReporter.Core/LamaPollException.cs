@@ -15,6 +15,9 @@ public enum LamaPollError
     /// <summary>No survey has the configured name.</summary>
     SurveyNotFound,
 
+    /// <summary>Several surveys have the configured name.</summary>
+    SurveyNotUnique,
+
     /// <summary>LamaPoll's answer has another format, e.g. columns are missing.</summary>
     UnexpectedData,
 }

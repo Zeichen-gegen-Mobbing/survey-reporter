@@ -53,7 +53,11 @@ export interface components {
     LamaPollProblem: {
       /** @enum {unknown} */
       error:
-        'Unavailable' | 'AccessDenied' | 'SurveyNotFound' | 'UnexpectedData';
+        | 'Unavailable'
+        | 'AccessDenied'
+        | 'SurveyNotFound'
+        | 'SurveyNotUnique'
+        | 'UnexpectedData';
     };
   };
   responses: never;

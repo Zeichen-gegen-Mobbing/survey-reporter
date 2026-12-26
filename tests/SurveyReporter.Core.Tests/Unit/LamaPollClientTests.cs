@@ -86,6 +86,15 @@ public class LamaPollClientTests
     }
 
     [Test]
+    public async Task FailsIfSeveralSurveysHaveTheConfiguredName()
+    {
+        using var lamaPoll = new FakeLamaPoll("""[{"id":7,"name":"test-survey"},{"id":8,"name":"test-survey"}]""");
+
+        await Assert.That(await ErrorOf(lamaPoll)).IsEqualTo(LamaPollError.SurveyNotUnique);
+        await Assert.That(lamaPoll.Requests).HasSingleItem();
+    }
+
+    [Test]
     [Arguments(HttpStatusCode.Unauthorized, LamaPollError.AccessDenied)]
     [Arguments(HttpStatusCode.Forbidden, LamaPollError.AccessDenied)]
     [Arguments(HttpStatusCode.TooManyRequests, LamaPollError.Unavailable)]

@@ -19,6 +19,8 @@ const lamaPollMessages: Record<LamaPollError, string> = {
     'LamaPoll verweigert der Umfrageauswertung den Zugriff. Wende dich an die IT.',
   SurveyNotFound:
     'Die Umfrage wurde in LamaPoll nicht gefunden. Wende dich an die IT.',
+  SurveyNotUnique:
+    'In LamaPoll gibt es mehrere Umfragen mit dem gesuchten Namen. Wende dich an die IT.',
   UnexpectedData:
     'Die Antworten aus LamaPoll haben ein unerwartetes Format. Wende dich an die IT.',
 };
