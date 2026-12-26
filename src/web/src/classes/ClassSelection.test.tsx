@@ -42,7 +42,6 @@ describe('ClassSelection', () => {
 
   it('shows and announces exactly the selected class', () => {
     render(<ClassSelection classes={classes} />);
-    // Screen readers announce only changes in a region that already exists.
     const status = screen.getByRole('status');
 
     choose(schoolSelect(), 'schule-b');
