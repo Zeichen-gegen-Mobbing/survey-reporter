@@ -1,12 +1,10 @@
 # Monthly cost alert for staging. It only notifies, it doesn't stop anything.
-# Budget and action group are outside the staging resource group, because the
-# staging identity could change them there.
 
 # Mails the users and groups with the Owner role directly on the subscription,
 # so no email address is in the code or the state.
 resource "azurerm_monitor_action_group" "this" {
   name                = "ag-${var.workload}-${local.staging_environment}-budget"
-  resource_group_name = azurerm_resource_group.state.name
+  resource_group_name = azurerm_resource_group.staging.name
   location            = var.location
   short_name          = "${var.workload}-${local.staging_environment}"
   tags                = merge(local.tags, { environment = local.staging_environment })
@@ -18,21 +16,14 @@ resource "azurerm_monitor_action_group" "this" {
   }
 }
 
-resource "azurerm_consumption_budget_subscription" "this" {
-  name            = "budget-${var.workload}-${local.staging_environment}"
-  subscription_id = "/subscriptions/${data.azurerm_client_config.current.subscription_id}"
-  amount          = var.staging_budget_amount
-  time_grain      = "Monthly"
+resource "azurerm_consumption_budget_resource_group" "this" {
+  name              = "budget-${var.workload}-${local.staging_environment}"
+  resource_group_id = azurerm_resource_group.staging.id
+  amount            = var.staging_budget_amount
+  time_grain        = "Monthly"
 
   time_period {
     start_date = formatdate("YYYY-MM-01'T'00:00:00'Z'", plantimestamp())
-  }
-
-  filter {
-    dimension {
-      name   = "ResourceGroupName"
-      values = [azurerm_resource_group.staging.name]
-    }
   }
 
   notification {
