@@ -41,7 +41,8 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
             : ConvertCsvToResponses(results.Data);
     }
 
-    /// <inheritdoc cref="SurveyService.CheckAsync"/>
+    /// <summary>Checks that LamaPoll answers, accepts the API key and has the configured survey. Reads no responses.</summary>
+    /// <exception cref="LamaPollException">LamaPoll can't be used.</exception>
     public Task CheckAsync(CancellationToken cancellationToken = default) => FindSurveyAsync(cancellationToken);
 
     /// <summary>

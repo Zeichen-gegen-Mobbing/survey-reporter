@@ -24,8 +24,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
             .ToList();
     }
 
-    /// <summary>Checks that LamaPoll answers, accepts the API key and has the configured survey. Reads no responses.</summary>
-    /// <exception cref="LamaPollException">LamaPoll can't be used.</exception>
+    /// <inheritdoc cref="LamaPollClient.CheckAsync"/>
     public Task CheckAsync(CancellationToken cancellationToken = default) => lamaPoll.CheckAsync(cancellationToken);
 
     /// <summary>Sorts grade 9 before 10. Grades that are no number come first.</summary>
