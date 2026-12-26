@@ -19,8 +19,6 @@ Constraints for #2:
 
 ## Proposal
 
-Everything below is proposed by the implementer; none of it is decided yet.
-
 ### API
 
 | Topic | Proposal |
