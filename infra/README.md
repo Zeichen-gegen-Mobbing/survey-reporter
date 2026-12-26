@@ -90,9 +90,31 @@ To rotate the key, add a new version of the secret and restart the Function App.
 
 ## Assign users
 
-Only assigned users get a token for the API (NFR-34). With Entra ID Free, users are assigned one by one.
+Only assigned users get a token for the API (NFR-34). With Entra ID Free, users are assigned one by one. Project coordination does this for each Social Visionary app ([decision 0007](../docs/decisions/0007-access-management.md)).
 
-Portal → *Microsoft Entra ID* → *Enterprise applications* → **Survey Reporter API (prd)** → *Users and groups* → *Add user/group* → role **Social Visionary**. This needs an owner of the application or the role *Application Administrator*.
+In the [Entra admin center](https://entra.microsoft.com) ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/assign-user-or-group-access-portal)):
+
+1. *Entra ID* → *Enterprise apps* → *All applications* → set the filter *Application Type* to *All applications* ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/view-applications-portal)) → search for **Survey Reporter API (prd)** → *Users and groups*.
+2. **Give access:** *Add user/group* → select the users → role **Social Visionary** → *Assign*.
+3. **Remove access:** select the user → *Remove*.
+4. Repeat this in the enterprise application of the other app, with its role.
+
+### Let project coordination assign users
+
+Done once per person and app by an admin with the role *Privileged Role Administrator* ([docs](https://learn.microsoft.com/entra/identity/role-based-access-control/custom-enterprise-apps#assignment-tips)).
+
+**Not tried yet:** limiting this built-in role to one application. If the role isn't offered in step 2 or a check in step 3 fails, stop. Never assign it under *Entra ID* → *Roles & admins*, where it applies to all applications.
+
+1. Open **Survey Reporter API (prd)** as above → *Roles and administrators*.
+2. **Cloud Application Administrator** → *Add assignments* → select the person → *Add*.
+3. The person signs in and checks *Users and groups*:
+   - In this application, *Add user/group* must be enabled.
+   - In an enterprise application the person has no role for and doesn't own, it must be disabled. If it is enabled, remove the assignment under *Entra ID* → *Roles & admins* → **Cloud Application Administrator**.
+4. Repeat this for the other app, but only if its enterprise application has no application permissions, Entra roles or Azure roles.
+
+The person can also change the settings of the enterprise application, delete it, and add a credential to act as the application, with all permissions it has. That is why step 4 has a condition.
+
+To take the right away, remove the assignment in the same place. Don't add owners instead: OpenTofu removes them at the next apply, and their user IDs would get into the state.
 
 ## Change the infrastructure
 
