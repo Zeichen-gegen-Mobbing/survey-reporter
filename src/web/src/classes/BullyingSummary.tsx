@@ -37,31 +37,24 @@ const criteria: {
   },
 ];
 
-/** The bullying count of a class, or why there is none. */
+/** The bullying count of a class, or a warning if the survey lacks variables. */
 export function BullyingSummary({
   count,
   finishedResponses,
   missingVariables,
-  minimumResponses,
 }: {
   count: BullyingCount | null;
   finishedResponses: number;
   missingVariables: string[];
-  minimumResponses: number;
 }) {
   return (
     <section aria-labelledby="bullying">
       <h2 id="bullying">Mobbing-Situationen</h2>
-      {missingVariables.length > 0 ? (
+      {count === null ? (
         <p>
           <strong>Achtung:</strong> Die Mobbing-Situationen können nicht gezählt
           werden, weil in der Umfrage Fragen fehlen (
           {missingVariables.join(', ')}). Wende dich an die IT.
-        </p>
-      ) : count === null ? (
-        <p>
-          Bei weniger als {minimumResponses} beendeten Antworten wird keine Zahl
-          angezeigt, damit niemand erkennbar wird.
         </p>
       ) : (
         <>

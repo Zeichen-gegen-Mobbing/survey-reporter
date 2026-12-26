@@ -135,15 +135,11 @@
             "items": {
               "type": "string"
             }
-          },
-          "minimumBullyingResponses": {
-            "type": "integer"
           }
         },
         "required": [
           "classes",
-          "missingBullyingVariables",
-          "minimumBullyingResponses"
+          "missingBullyingVariables"
         ]
       },
       "LamaPollProblem": {

@@ -24,7 +24,6 @@ const selection = (rows: Row[], missingBullyingVariables: string[] = []) => (
   <ClassSelection
     classes={rows.map((row) => ({ bullying: null, ...row }))}
     missingBullyingVariables={missingBullyingVariables}
-    minimumBullyingResponses={5}
   />
 );
 
@@ -163,23 +162,6 @@ describe('ClassSelection', () => {
     ).toHaveTextContent(
       '1 von 24 beendeten Antworten erfüllt alle fünf Kriterien.',
     );
-  });
-
-  it('says that a small class has no bullying count', () => {
-    render(
-      selection([
-        { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 4 },
-      ]),
-    );
-    choose(schoolSelect(), 'schule-a');
-    choose(classSelect(), '7A');
-
-    expect(
-      screen.getByRole('region', { name: 'Mobbing-Situationen' }),
-    ).toHaveTextContent(
-      'Bei weniger als 5 beendeten Antworten wird keine Zahl angezeigt, damit niemand erkennbar wird.',
-    );
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('warns if the survey lacks variables instead of showing a count', () => {

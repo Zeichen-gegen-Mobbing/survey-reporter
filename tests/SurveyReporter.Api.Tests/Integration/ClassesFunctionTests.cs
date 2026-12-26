@@ -37,10 +37,12 @@ public class ClassesFunctionTests
                       "school": "schule-a", "grade": "7", "class": "a", "finishedResponses": 5,
                       "bullying": { "situations": 5, "frequency": 5, "duration": 5, "powerImbalance": 5, "harm": 5, "helplessness": 5 }
                     },
-                    { "school": "schule-b", "grade": "8", "class": "b", "finishedResponses": 1, "bullying": null }
+                    {
+                      "school": "schule-b", "grade": "8", "class": "b", "finishedResponses": 1,
+                      "bullying": { "situations": 1, "frequency": 1, "duration": 1, "powerImbalance": 1, "harm": 1, "helplessness": 1 }
+                    }
                   ],
-                  "missingBullyingVariables": [],
-                  "minimumBullyingResponses": 5
+                  "missingBullyingVariables": []
                 }
                 """))).IsTrue().Because(response.Body);
     }

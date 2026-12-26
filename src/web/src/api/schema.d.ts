@@ -58,7 +58,6 @@ export interface components {
         } | null;
       }[];
       missingBullyingVariables: string[];
-      minimumBullyingResponses: number;
     };
     LamaPollProblem: {
       /** @enum {unknown} */

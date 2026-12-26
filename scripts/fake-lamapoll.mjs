@@ -21,8 +21,6 @@ const classes = [
   { school: 'schule-a', grade: '10', class: 'a', finished: 19, unfinished: 1 },
   { school: 'schule-b', grade: '8', class: '', finished: 12, unfinished: 0 },
   { school: 'schule-b', grade: '9', class: 'c', finished: 0, unfinished: 3 },
-  // Too few finished responses for a bullying count.
-  { school: 'schule-b', grade: '9', class: 'd', finished: 3, unfinished: 0 },
 ];
 
 /**

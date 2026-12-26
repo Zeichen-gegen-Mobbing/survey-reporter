@@ -37,7 +37,6 @@ describe('Classes', () => {
             },
           ],
           missingBullyingVariables: [],
-          minimumBullyingResponses: 5,
         })}
         username="user@example.invalid"
       />,
@@ -62,7 +61,6 @@ describe('Classes', () => {
         client={apiAnswering(200, {
           classes: [],
           missingBullyingVariables: [],
-          minimumBullyingResponses: 5,
         })}
         username="user@example.invalid"
       />,

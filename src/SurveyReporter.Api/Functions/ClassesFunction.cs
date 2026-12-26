@@ -26,7 +26,7 @@ public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<Cla
             var responses = await lamaPoll.GetResponsesAsync(
                 FinishedResponses.Columns, BullyingCriteria.Variables, request.HttpContext.RequestAborted).ConfigureAwait(false);
             return new OkObjectResult(new ClassList(
-                FinishedResponses.CountByClass(responses), BullyingCriteria.MissingVariables(responses), BullyingCount.MinimumResponses));
+                FinishedResponses.CountByClass(responses), BullyingCriteria.MissingVariables(responses)));
         }
         catch (LamaPollException exception)
         {
@@ -43,9 +43,7 @@ public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<Cla
 /// <param name="MissingBullyingVariables">
 /// Survey variables that the bullying count needs, but LamaPoll doesn't have. If there are any, no class has a count.
 /// </param>
-/// <param name="MinimumBullyingResponses">Classes with fewer finished responses have no bullying count.</param>
-public sealed record ClassList(
-    IReadOnlyList<ClassResponses> Classes, IReadOnlyList<string> MissingBullyingVariables, int MinimumBullyingResponses);
+public sealed record ClassList(IReadOnlyList<ClassResponses> Classes, IReadOnlyList<string> MissingBullyingVariables);
 
 /// <summary>Why the API got no usable answer from LamaPoll.</summary>
 public sealed record LamaPollProblem(LamaPollError Error);

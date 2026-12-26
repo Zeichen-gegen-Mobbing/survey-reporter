@@ -8,7 +8,7 @@ public class BullyingCountTests
     [Test]
     public async Task OnlyResponsesMeetingAllCriteriaAreSituations()
     {
-        var count = CountWithUnanswered(
+        var count = Count(
             SyntheticResponse.MeetingAllCriteria(),
             SyntheticResponse.MeetingAllCriteria(("V197", "1"), ("V18", "1"), ("V198", "2"), ("V102", "2")),
             SyntheticResponse.MeetingAllCriteria(("V93", "3")));
@@ -24,7 +24,7 @@ public class BullyingCountTests
     [Arguments("V198")]
     public async Task ResponseMissingOneCriterionIsNoSituation(string unansweredVariable)
     {
-        var count = CountWithUnanswered(SyntheticResponse.MeetingAllCriteria((unansweredVariable, string.Empty)));
+        var count = Count(SyntheticResponse.MeetingAllCriteria((unansweredVariable, string.Empty)));
 
         await Assert.That(count.Situations).IsEqualTo(0);
         await Assert.That(count.Frequency + count.Duration + count.PowerImbalance + count.Harm + count.Helplessness).IsEqualTo(4);
@@ -33,7 +33,7 @@ public class BullyingCountTests
     [Test]
     public async Task EachCriterionIsCountedOnItsOwn()
     {
-        var count = CountWithUnanswered(
+        var count = Count(
             SyntheticResponse.MeetingAllCriteria(),
             SyntheticResponse.With(("V14", "1"), ("V15", "3"), ("V17", "1"), ("V18", "1"), ("V93", "2")),
             SyntheticResponse.With(("V14", "1"), ("V15", "2"), ("V20", "1")),
@@ -45,26 +45,21 @@ public class BullyingCountTests
     }
 
     [Test]
-    public async Task TooFewResponsesAreNotCounted()
+    public async Task ASingleResponseIsCounted()
     {
-        var responses = Enumerable.Repeat(SyntheticResponse.MeetingAllCriteria(), BullyingCount.MinimumResponses).ToList();
-
-        await Assert.That(BullyingCount.Of(responses)?.Situations).IsEqualTo(BullyingCount.MinimumResponses);
-        await Assert.That(BullyingCount.Of(responses.Skip(1).ToList())).IsNull();
-        await Assert.That(BullyingCount.Of([])).IsNull();
+        // Maintainer's decision in #11: no minimum class size.
+        await Assert.That(Count(SyntheticResponse.MeetingAllCriteria())).IsEqualTo(new BullyingCount(1, 1, 1, 1, 1, 1));
     }
 
     [Test]
     public async Task ResponsesWithoutAllVariablesAreNotCounted()
     {
         // The questionnaire may have changed, so a count could be wrong without anybody noticing.
-        var responses = Enumerable.Range(0, BullyingCount.MinimumResponses).Select(_ => SyntheticResponse.MeetingAllCriteria()).ToList();
-        responses.ForEach(response => response.Remove("V93"));
+        var response = SyntheticResponse.MeetingAllCriteria();
+        response.Remove("V93");
 
-        await Assert.That(BullyingCount.Of(responses)).IsNull();
+        await Assert.That(BullyingCount.Of([SyntheticResponse.MeetingAllCriteria(), response])).IsNull();
     }
 
-    /// <summary>Counts the responses together with enough unanswered ones.</summary>
-    private static BullyingCount CountWithUnanswered(params Dictionary<string, string>[] responses) =>
-        BullyingCount.Of([.. responses, .. Enumerable.Repeat(SyntheticResponse.With(), BullyingCount.MinimumResponses)])!;
+    private static BullyingCount Count(params Dictionary<string, string>[] responses) => BullyingCount.Of(responses)!;
 }

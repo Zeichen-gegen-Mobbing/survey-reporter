@@ -67,7 +67,7 @@ public class LamaPollClientTests
         await Assert.That(classes).IsEquivalentTo(
         [
             new ClassResponses("schule-a", "7", "a", 8, new BullyingCount(4, 5, 5, 4, 5, 5)),
-            new ClassResponses("schule-b", "7", "a", 4, null),
+            new ClassResponses("schule-b", "7", "a", 4, new BullyingCount(4, 4, 4, 4, 4, 4)),
         ]);
     }
 

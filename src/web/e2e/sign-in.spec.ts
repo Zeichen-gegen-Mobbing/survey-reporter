@@ -28,7 +28,6 @@ test('a Social Visionary signs in, sees the classes and signs out (web -> API ->
     'schule-a7b21',
     'schule-a10a19',
     'schule-b8ohne Angabe12',
-    'schule-b9d3',
   ]);
 
   await page.getByRole('button', { name: 'Abmelden' }).click();
@@ -69,18 +68,6 @@ test('a Social Visionary selects a school and one of its classes', async ({
     '9 von 19',
     '9 von 19',
   ]);
-});
-
-test('a small class has no bullying count', async ({ page }) => {
-  await signInAs(page, 'social-visionary');
-
-  await page.getByLabel('Schule').selectOption('schule-b');
-  await page.getByLabel('Klasse').selectOption('9D');
-
-  await expect(
-    page.getByRole('region', { name: 'Mobbing-Situationen' }),
-  ).toContainText('Bei weniger als 5 beendeten Antworten');
-  await expect(page.getByRole('table')).toHaveCount(0);
 });
 
 test('a user without the role sees that the account has no access', async ({

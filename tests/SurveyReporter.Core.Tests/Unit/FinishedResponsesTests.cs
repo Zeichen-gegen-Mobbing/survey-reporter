@@ -92,7 +92,7 @@ public class FinishedResponsesTests
         await Assert.That(classes).IsEquivalentTo(
         [
             new ClassResponses("schule-a", "7", "a", 5, new BullyingCount(2, 5, 2, 2, 2, 2)),
-            new ClassResponses("schule-a", "7", "b", 4, null),
+            new ClassResponses("schule-a", "7", "b", 4, new BullyingCount(4, 4, 4, 4, 4, 4)),
         ]);
     }
 

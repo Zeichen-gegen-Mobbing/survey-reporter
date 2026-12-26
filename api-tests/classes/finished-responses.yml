@@ -42,11 +42,8 @@ runtime:
                 school: "schule-b", grade: "8", class: "", finishedResponses: 12,
                 bullying: { situations: 4, frequency: 8, duration: 6, powerImbalance: 4, harm: 6, helplessness: 6 },
               },
-              // Too few finished responses for a bullying count.
-              { school: "schule-b", grade: "9", class: "d", finishedResponses: 3, bullying: null },
             ],
             missingBullyingVariables: [],
-            minimumBullyingResponses: 5,
           });
         });
 

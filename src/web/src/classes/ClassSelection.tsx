@@ -74,7 +74,6 @@ function classLabels(classes: ClassResponses[]): string[] {
 export function ClassSelection({
   classes,
   missingBullyingVariables,
-  minimumBullyingResponses,
 }: ClassList) {
   // Selected by index, because school, grade and class can be empty.
   const [schoolIndex, setSchoolIndex] = useState(none);
@@ -142,7 +141,6 @@ export function ClassSelection({
           count={selected.bullying}
           finishedResponses={selected.finishedResponses}
           missingVariables={missingBullyingVariables}
-          minimumResponses={minimumBullyingResponses}
         />
       )}
       {!selected && <ClassTable classes={school?.classes ?? classes} />}

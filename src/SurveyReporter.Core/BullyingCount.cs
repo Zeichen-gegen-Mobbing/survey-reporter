@@ -9,17 +9,11 @@ namespace SurveyReporter.Core;
 /// <param name="Helplessness">See <paramref name="Frequency"/>.</param>
 public sealed record BullyingCount(int Situations, int Frequency, int Duration, int PowerImbalance, int Harm, int Helplessness)
 {
-    /// <summary>
-    /// With fewer finished responses a class gets no count, because it could tell who is affected.
-    /// Proposed, not decided by the maintainer: the same limit as for reports in #10.
-    /// </summary>
-    public const int MinimumResponses = 5;
-
     /// <summary>Counts the finished responses of a class, see <see cref="BullyingCriteria"/>.</summary>
-    /// <returns><c>null</c> if there are too few responses or variables are missing, so that no wrong count is shown.</returns>
+    /// <returns><c>null</c> if variables are missing, so that no wrong count is shown.</returns>
     public static BullyingCount? Of(IReadOnlyCollection<IReadOnlyDictionary<string, string>> finishedResponses)
     {
-        if (finishedResponses.Count < MinimumResponses || BullyingCriteria.MissingVariables(finishedResponses).Count > 0)
+        if (BullyingCriteria.MissingVariables(finishedResponses).Count > 0)
         {
             return null;
         }
