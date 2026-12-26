@@ -10,7 +10,7 @@ public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<Cla
 {
     /// <summary>All schools and classes of the current survey with their number of finished responses.</summary>
     [Function("Classes")]
-    [ProducesResponseType<ClassList>(StatusCodes.Status200OK)]
+    [ProducesResponseType<IReadOnlyList<ClassResponses>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<LamaPollProblem>(StatusCodes.Status502BadGateway)]
@@ -24,7 +24,7 @@ public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<Cla
         try
         {
             var responses = await lamaPoll.GetResponsesAsync(request.HttpContext.RequestAborted).ConfigureAwait(false);
-            return new OkObjectResult(new ClassList(FinishedResponses.CountByClass(responses)));
+            return new OkObjectResult(FinishedResponses.CountByClass(responses));
         }
         catch (LamaPollException exception)
         {
@@ -36,8 +36,6 @@ public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<Cla
     [LoggerMessage(Level = LogLevel.Error, Message = "The responses can't be read from LamaPoll: {Error}")]
     private static partial void LogLamaPollFailed(ILogger logger, LamaPollError error, Exception exception);
 }
-
-public sealed record ClassList(IReadOnlyList<ClassResponses> Classes);
 
 /// <summary>Why the API got no usable answer from LamaPoll.</summary>
 public sealed record LamaPollProblem(LamaPollError Error);

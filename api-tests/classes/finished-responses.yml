@@ -24,14 +24,12 @@ runtime:
     - type: tests
       code: |-
         test("returns the finished responses per class of the fake LamaPoll API", function () {
-          expect(res.getBody()).to.deep.equal({
-            classes: [
-              { school: "schule-a", grade: "7", class: "a", finishedResponses: 24 },
-              { school: "schule-a", grade: "7", class: "b", finishedResponses: 21 },
-              { school: "schule-a", grade: "10", class: "a", finishedResponses: 19 },
-              { school: "schule-b", grade: "8", class: "", finishedResponses: 12 },
-            ],
-          });
+          expect(res.getBody()).to.deep.equal([
+            { school: "schule-a", grade: "7", class: "a", finishedResponses: 24 },
+            { school: "schule-a", grade: "7", class: "b", finishedResponses: 21 },
+            { school: "schule-a", grade: "10", class: "a", finishedResponses: 19 },
+            { school: "schule-b", grade: "8", class: "", finishedResponses: 12 },
+          ]);
         });
 
         test("must not be stored", function () {

@@ -151,7 +151,7 @@ public static partial class OpenApiDocumentGenerator
                 {
                     ["application/json"] = new JsonObject
                     {
-                        ["schema"] = new JsonObject { ["$ref"] = SchemaReferencePrefix + Register(type, schemas) },
+                        ["schema"] = Schema(type, schemas),
                     },
                 };
             }
@@ -168,6 +168,12 @@ public static partial class OpenApiDocumentGenerator
 
         return operation;
     }
+
+    /// <summary>A reference to the type's schema, or an array of such references for an <see cref="IReadOnlyList{T}"/>.</summary>
+    private static JsonObject Schema(Type type, SortedDictionary<string, (Type Type, JsonNode Schema)> schemas) =>
+        type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)
+            ? new JsonObject { ["type"] = "array", ["items"] = Schema(type.GetGenericArguments()[0], schemas) }
+            : new JsonObject { ["$ref"] = SchemaReferencePrefix + Register(type, schemas) };
 
     private static string Register(Type type, SortedDictionary<string, (Type Type, JsonNode Schema)> schemas)
     {

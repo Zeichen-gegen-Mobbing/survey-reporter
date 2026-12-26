@@ -19,17 +19,15 @@ describe('Classes', () => {
   it('shows the finished responses per school and class', async () => {
     render(
       <Classes
-        client={apiAnswering(200, {
-          classes: [
-            {
-              school: 'schule-a',
-              grade: '7',
-              class: 'a',
-              finishedResponses: 12,
-            },
-            { school: 'schule-b', grade: '', class: '', finishedResponses: 1 },
-          ],
-        })}
+        client={apiAnswering(200, [
+          {
+            school: 'schule-a',
+            grade: '7',
+            class: 'a',
+            finishedResponses: 12,
+          },
+          { school: 'schule-b', grade: '', class: '', finishedResponses: 1 },
+        ])}
         username="user@example.invalid"
       />,
     );
@@ -50,7 +48,7 @@ describe('Classes', () => {
   it('says that there are no finished responses yet', async () => {
     render(
       <Classes
-        client={apiAnswering(200, { classes: [] })}
+        client={apiAnswering(200, [])}
         username="user@example.invalid"
       />,
     );
@@ -156,7 +154,7 @@ describe('Classes', () => {
   it('keeps loading while redirecting to the sign-in page', async () => {
     const client = createApiClient(
       'http://localhost/api',
-      () => Promise.resolve(Response.json({ classes: [] })),
+      () => Promise.resolve(Response.json([])),
       () => Promise.reject(new RedirectingError()),
     );
 

@@ -24,7 +24,7 @@ public class ClassesFunctionTests
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
         await Assert.That(JsonNode.DeepEquals(
             JsonNode.Parse(response.Body),
-            JsonNode.Parse("""{"classes":[{"school":"schule-a","grade":"7","class":"a","finishedResponses":1}]}"""))).IsTrue().Because(response.Body);
+            JsonNode.Parse("""[{"school":"schule-a","grade":"7","class":"a","finishedResponses":1}]"""))).IsTrue().Because(response.Body);
     }
 
     [Test]

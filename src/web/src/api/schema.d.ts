@@ -42,13 +42,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    ClassList: {
-      classes: {
-        school: string;
-        grade: string;
-        class: string;
-        finishedResponses: number;
-      }[];
+    ClassResponses: {
+      school: string;
+      grade: string;
+      class: string;
+      finishedResponses: number;
     };
     LamaPollProblem: {
       /** @enum {unknown} */
@@ -83,7 +81,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ClassList'];
+          'application/json': components['schemas']['ClassResponses'][];
         };
       };
       /** @description Unauthorized */

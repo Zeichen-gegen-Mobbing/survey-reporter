@@ -4,7 +4,7 @@ import type { components } from '../api/schema';
 import { RedirectingError } from '../auth/auth';
 import { deniedMessage, signInFailedMessage } from '../auth/messages';
 
-type ClassResponses = components['schemas']['ClassList']['classes'][number];
+type ClassResponses = components['schemas']['ClassResponses'];
 type LamaPollError = components['schemas']['LamaPollProblem']['error'];
 
 type ViewState =
@@ -34,7 +34,7 @@ async function loadClasses(
   try {
     const { data, error, response } = await client.GET('/classes');
     if (data) {
-      return { status: 'loaded', classes: data.classes };
+      return { status: 'loaded', classes: data };
     }
     if (response.status === 403) {
       return { status: 'failed', message: deniedMessage(username) };

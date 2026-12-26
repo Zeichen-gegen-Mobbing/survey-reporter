@@ -24,7 +24,7 @@ runtime:
     - type: tests
       code: |-
         test("returns the classes", function () {
-          expect(res.getBody().classes).to.have.length(4);
+          expect(res.getBody()).to.have.length(4);
         });
 
 settings:
