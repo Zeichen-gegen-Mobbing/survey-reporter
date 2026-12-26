@@ -23,7 +23,7 @@ public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<Cla
         request.HttpContext.Response.Headers.CacheControl = "no-store";
         try
         {
-            var responses = await lamaPoll.GetResponsesAsync(FinishedResponses.Columns, request.HttpContext.RequestAborted).ConfigureAwait(false);
+            var responses = await lamaPoll.GetResponsesAsync(request.HttpContext.RequestAborted).ConfigureAwait(false);
             return new OkObjectResult(new ClassList(FinishedResponses.CountByClass(responses)));
         }
         catch (LamaPollException exception)

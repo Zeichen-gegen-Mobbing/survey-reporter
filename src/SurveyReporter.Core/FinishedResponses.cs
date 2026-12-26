@@ -4,23 +4,14 @@ namespace SurveyReporter.Core;
 
 public static class FinishedResponses
 {
-    /// <summary>The columns a response needs to be counted.</summary>
-    public static IReadOnlyList<string> Columns { get; } =
-        [ResponseColumns.Finished, ResponseColumns.School, ResponseColumns.Grade, ResponseColumns.Class];
-
     /// <summary>
     /// Counts the finished responses per school, grade and class, sorted by the same.
     /// Case is ignored, like in the maintainer's manual evaluation.
     /// </summary>
-    /// <param name="responses">Column name to value, with at least <see cref="Columns"/>.</param>
-    public static IReadOnlyList<ClassResponses> CountByClass(IEnumerable<IReadOnlyDictionary<string, string>> responses) =>
+    public static IReadOnlyList<ClassResponses> CountByClass(IEnumerable<SurveyResponse> responses) =>
         responses
-            .Where(response => response[ResponseColumns.Finished] == "1")
-            .Select(response => (
-                School: response[ResponseColumns.School],
-                Grade: response[ResponseColumns.Grade],
-                Class: response[ResponseColumns.Class]))
-            .GroupBy(key => (key.School.ToUpperInvariant(), key.Grade.ToUpperInvariant(), key.Class.ToUpperInvariant()))
+            .Where(response => response.IsFinished)
+            .GroupBy(response => (response.School.ToUpperInvariant(), response.Grade.ToUpperInvariant(), response.Class.ToUpperInvariant()))
             .Select(group => new ClassResponses(group.First().School, group.First().Grade, group.First().Class, group.Count()))
             .OrderBy(c => c.School, StringComparer.OrdinalIgnoreCase)
             .ThenBy(c => GradeNumber(c.Grade))

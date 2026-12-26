@@ -83,11 +83,6 @@ public class FinishedResponsesTests
         await Assert.That(FinishedResponses.CountByClass([])).IsEmpty();
     }
 
-    private static Dictionary<string, string> Response(string school, string grade, string schoolClass, string finished = "1") => new()
-    {
-        ["vFINISHED"] = finished,
-        ["vATTR1"] = school,
-        ["vATTR2"] = grade,
-        ["vATTR3"] = schoolClass,
-    };
+    private static SurveyResponse Response(string school, string grade, string schoolClass, string finished = "1") =>
+        new(finished, school, grade, schoolClass);
 }
