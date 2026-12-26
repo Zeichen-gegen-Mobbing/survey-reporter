@@ -404,11 +404,7 @@ jobs:
           skip_app_build: true
           skip_api_build: true
 
-      # Smoke test: the anonymous health endpoint answers 200 only if the API is healthy (LamaPoll API key
-      # readable from Key Vault, token validation configured, Entra ID metadata readable), and the API allows
-      # the Static Web App origin (CORS).
-      # The endpoint returns no body, so nothing about the key reaches the log.
-      - name: Check the API, the API key and CORS
+      - name: Check Health Endpoint
         run: |
           for attempt in $(seq 1 10); do
             if headers=$(curl --silent --show-error --fail --max-time 20 --output /dev/null --dump-header - \
@@ -421,7 +417,7 @@ jobs:
             fi
             if [ "${attempt}" -lt 10 ]; then sleep 15; fi
           done
-          echo "::error::/api/health did not answer 200 with CORS for ${STATIC_WEB_APP_URL}. A 500 means the API is unhealthy: LamaPoll API key, token validation settings or Entra ID metadata (see the Function App's logs)."
+          echo "::error::/api/health did not answer 200 with CORS for ${STATIC_WEB_APP_URL}. See the Function App's logs."
           exit 1
 
       # Smoke test: the Static Web App answers.

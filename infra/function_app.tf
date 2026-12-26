@@ -65,6 +65,9 @@ resource "azurerm_function_app_flex_consumption" "this" {
     # Key Vault reference without a version, so it always resolves the latest secret.
     "LamaPoll__ApiKey" = "@Microsoft.KeyVault(VaultName=${azurerm_key_vault.this.name};SecretName=${local.lamapoll_api_key_secret_name})"
 
+    "LamaPoll__BaseUrl"    = "https://app.lamapoll.de/api/v2"
+    "LamaPoll__SurveyName" = var.lamapoll_survey_name
+
     # Token validation in the API (decision 0006), public values only: v2 tokens of this
     # tenant, for the API.
     "Auth__Authority" = "https://login.microsoftonline.com/${data.azuread_client_config.current.tenant_id}/v2.0"

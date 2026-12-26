@@ -6,8 +6,9 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "concurrently --kill-others --names issuer,api,web --prefix-colors magenta,blue,green \"pnpm:dev:issuer\" \"pnpm:dev:api\" \"pnpm:dev:web\"",
+    "dev": "concurrently --kill-others --names issuer,lamapoll,api,web --prefix-colors magenta,yellow,blue,green \"pnpm:dev:issuer\" \"pnpm:dev:lamapoll\" \"pnpm:dev:api\" \"pnpm:dev:web\"",
     "dev:issuer": "node scripts/mock-issuer.mjs",
+    "dev:lamapoll": "node scripts/fake-lamapoll.mjs",
     "dev:api": "node scripts/ensure-local-settings.mjs && cd src/SurveyReporter.Api && func start --port 7071",
     "dev:web": "pnpm --filter web dev",
     "generate:openapi": "dotnet run --project tools/SurveyReporter.OpenApi -- src/SurveyReporter.Api/openapi.json",

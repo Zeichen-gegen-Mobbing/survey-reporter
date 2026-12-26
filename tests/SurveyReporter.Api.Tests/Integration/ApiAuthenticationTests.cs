@@ -167,7 +167,7 @@ public class ApiAuthenticationTests
     {
         await Assert.That(ApiAuthentication.AnonymousFunctions).IsEquivalentTo(["Health"]);
         await Assert.That(ApiAuthentication.IsAnonymous("Health")).IsTrue();
-        await Assert.That(ApiAuthentication.IsAnonymous("Access")).IsFalse();
+        await Assert.That(ApiAuthentication.IsAnonymous("Classes")).IsFalse();
         await Assert.That(ApiAuthentication.IsAnonymous("health")).IsFalse();
     }
 

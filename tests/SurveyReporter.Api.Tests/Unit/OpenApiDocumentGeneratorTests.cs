@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
@@ -74,17 +75,36 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task DescribesListsAsArraysOfTheirItemSchema()
+    {
+        var document = Generate(typeof(ListFunction));
+
+        await Assert.That(document["paths"]!["/list"]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!.ToJsonString())
+            .IsEqualTo("""{"type":"array","items":{"$ref":"#/components/schemas/SampleItem"}}""");
+        await Assert.That(document["components"]!["schemas"]!.AsObject().Select(schema => schema.Key).ToList()).IsEquivalentTo(["SampleItem"]);
+    }
+
+    [Test]
     public async Task SchemasMatchTheJsonSerializerContract()
     {
         var schema = Generate(typeof(SampleFunctions))["components"]!["schemas"]!["SampleItem"]!;
 
-        var expected = JsonSerializerOptions.Web.GetJsonSchemaAsNode(
+        var expected = new JsonSerializerOptions(JsonSerializerOptions.Web) { NumberHandling = JsonNumberHandling.Strict }.GetJsonSchemaAsNode(
             typeof(SampleFunctions.SampleItem),
             new JsonSchemaExporterOptions { TreatNullObliviousAsNonNullable = true });
 
         await Assert.That(JsonNode.DeepEquals(schema, expected)).IsTrue().Because(schema.ToJsonString());
         await Assert.That(schema["required"]!.AsArray().Select(name => name!.GetValue<string>()).ToList())
             .IsEquivalentTo(["id", "name", "note"]);
+    }
+
+    [Test]
+    public async Task DescribesNumbersOnlyAsNumbers()
+    {
+        // The web defaults read numbers from strings, too, but responses always contain numbers.
+        var schema = Generate(typeof(SampleFunctions))["components"]!["schemas"]!["SampleItem"]!;
+
+        await Assert.That(schema["properties"]!["id"]!.ToJsonString()).IsEqualTo("""{"type":"integer"}""");
     }
 
     [Test]
@@ -201,6 +221,16 @@ public class OpenApiDocumentGeneratorTests
             new OkResult();
 
         public sealed record SampleItem(int Id, string Name, string? Note);
+    }
+
+    internal static class ListFunction
+    {
+        /// <summary>Gets items.</summary>
+        [Function("List")]
+        [ProducesResponseType<IReadOnlyList<SampleFunctions.SampleItem>>(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "list")] HttpRequest request) =>
+            new OkResult();
     }
 
     internal static class NonHttpFunctions

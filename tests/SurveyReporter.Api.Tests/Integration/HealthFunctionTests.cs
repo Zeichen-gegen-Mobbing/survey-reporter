@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -16,7 +17,7 @@ namespace SurveyReporter.Api.Tests.Integration;
 
 /// <summary>
 /// /api/health is anonymous (deploy smoke test, local readiness checks). It answers 200 only if the API can work:
-/// the LamaPoll API key is readable and token validation is configured with the issuer's signing keys.
+/// LamaPoll answers with the configured key and survey, and token validation is configured with the issuer's signing keys.
 /// It must never return or log the key or anything derived from it (NFR-31/32).
 /// </summary>
 public class HealthFunctionTests
@@ -41,6 +42,14 @@ public class HealthFunctionTests
     public async Task Returns500WhenTheApiKeyIsNotReadable(string? apiKey)
     {
         var response = await Invoke(apiKey);
+
+        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status500InternalServerError);
+    }
+
+    [Test]
+    public async Task Returns500WhenLamaPollIsDown()
+    {
+        var response = await Invoke(SyntheticKey, lamaPollStatus: HttpStatusCode.ServiceUnavailable);
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status500InternalServerError);
     }
@@ -76,8 +85,9 @@ public class HealthFunctionTests
     {
         var healthy = await Invoke(SyntheticKey);
         var unhealthy = await Invoke(SyntheticKey, authSettings: []);
+        var lamaPollDown = await Invoke(SyntheticKey, lamaPollStatus: HttpStatusCode.ServiceUnavailable);
 
-        foreach (var response in new[] { healthy, unhealthy })
+        foreach (var response in new[] { healthy, unhealthy, lamaPollDown })
         {
             await Assert.That(response.Body).IsEmpty();
             foreach (var header in response.Headers)
@@ -98,9 +108,15 @@ public class HealthFunctionTests
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(
         string? apiKey,
         Dictionary<string, string?>? authSettings = null,
-        IConfigurationManager<OpenIdConnectConfiguration>? issuer = null)
+        IConfigurationManager<OpenIdConnectConfiguration>? issuer = null,
+        HttpStatusCode lamaPollStatus = HttpStatusCode.OK)
     {
-        var settings = new Dictionary<string, string?>(authSettings ?? AuthSettings()) { ["LamaPoll:ApiKey"] = apiKey };
+        var settings = new Dictionary<string, string?>(authSettings ?? AuthSettings())
+        {
+            ["LamaPoll:ApiKey"] = apiKey,
+            ["LamaPoll:BaseUrl"] = "https://lamapoll.test/api/v2",
+            ["LamaPoll:SurveyName"] = "test-survey",
+        };
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var logs = new CapturingLoggerProvider();
         var services = new ServiceCollection()
@@ -108,6 +124,8 @@ public class HealthFunctionTests
             .AddApiAuthentication(configuration)
             .AddLamaPoll(configuration);
         services.AddMvcCore();
+        using var handler = new LamaPollWithTheSurvey(lamaPollStatus);
+        services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => handler));
 
         // Instead of downloading the issuer's metadata, use a test configuration with a generated key.
         var signingKey = new RsaSecurityKey(RSA.Create(2048));
@@ -124,6 +142,15 @@ public class HealthFunctionTests
         await result.ExecuteResultAsync(new ActionContext { HttpContext = context });
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(body.ToArray()), context.Response.Headers, logs.Messages);
+    }
+
+    private sealed class LamaPollWithTheSurvey(HttpStatusCode status) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(status)
+            {
+                Content = new StringContent("""[{"id":7,"name":"test-survey"}]""", Encoding.UTF8, "application/json"),
+            });
     }
 
     private sealed class FailingConfigurationManager : IConfigurationManager<OpenIdConnectConfiguration>

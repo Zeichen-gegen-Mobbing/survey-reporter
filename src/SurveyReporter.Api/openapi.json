@@ -10,19 +10,39 @@
     }
   ],
   "paths": {
-    "/access": {
+    "/classes": {
       "get": {
-        "operationId": "getAccess",
-        "summary": "Checks that the signed-in user may use the app. 204 if so; no data.",
+        "operationId": "getClasses",
+        "summary": "All schools and classes of the current survey with their number of finished responses.",
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassResponses"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LamaPollProblem"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -48,7 +68,48 @@
     }
   },
   "components": {
-    "schemas": {},
+    "schemas": {
+      "ClassResponses": {
+        "type": "object",
+        "properties": {
+          "school": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "finishedResponses": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "school",
+          "grade",
+          "class",
+          "finishedResponses"
+        ]
+      },
+      "LamaPollProblem": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "enum": [
+              "Unavailable",
+              "AccessDenied",
+              "SurveyNotFound",
+              "SurveyNotUnique",
+              "UnexpectedData"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    },
     "securitySchemes": {
       "bearer": {
         "type": "http",

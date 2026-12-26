@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -19,6 +20,10 @@ public static partial class OpenApiDocumentGenerator
 {
     private const string SchemaReferencePrefix = "#/components/schemas/";
     private const string BearerScheme = "bearer";
+
+    // The web defaults also read numbers from strings, but only responses are described and they contain numbers.
+    private static readonly JsonSerializerOptions _responseOptions =
+        new(JsonSerializerOptions.Web) { NumberHandling = JsonNumberHandling.Strict };
 
     private static readonly JsonSchemaExporterOptions _schemaOptions = new() { TreatNullObliviousAsNonNullable = true };
 
@@ -146,7 +151,7 @@ public static partial class OpenApiDocumentGenerator
                 {
                     ["application/json"] = new JsonObject
                     {
-                        ["schema"] = new JsonObject { ["$ref"] = SchemaReferencePrefix + Register(type, schemas) },
+                        ["schema"] = Schema(type, schemas),
                     },
                 };
             }
@@ -164,6 +169,12 @@ public static partial class OpenApiDocumentGenerator
         return operation;
     }
 
+    /// <summary>A reference to the type's schema, or an array of such references for an <see cref="IReadOnlyList{T}"/>.</summary>
+    private static JsonObject Schema(Type type, SortedDictionary<string, (Type Type, JsonNode Schema)> schemas) =>
+        type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)
+            ? new JsonObject { ["type"] = "array", ["items"] = Schema(type.GetGenericArguments()[0], schemas) }
+            : new JsonObject { ["$ref"] = SchemaReferencePrefix + Register(type, schemas) };
+
     private static string Register(Type type, SortedDictionary<string, (Type Type, JsonNode Schema)> schemas)
     {
         if (schemas.TryGetValue(type.Name, out var existing))
@@ -174,7 +185,7 @@ public static partial class OpenApiDocumentGenerator
                     $"Schema name '{type.Name}' is used by '{existing.Type.FullName}' and '{type.FullName}'. Rename one of the types.");
         }
 
-        schemas[type.Name] = (type, JsonSerializerOptions.Web.GetJsonSchemaAsNode(type, _schemaOptions));
+        schemas[type.Name] = (type, _responseOptions.GetJsonSchemaAsNode(type, _schemaOptions));
         return type.Name;
     }
 
