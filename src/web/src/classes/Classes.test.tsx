@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createApiClient } from '../api/client';
 import { RedirectingError } from '../auth/auth';
@@ -16,7 +16,7 @@ function apiAnswering(status: number, body?: unknown) {
 }
 
 describe('Classes', () => {
-  it('shows the finished responses per school and class', async () => {
+  it('shows the classes', async () => {
     render(
       <Classes
         client={apiAnswering(200, [
@@ -26,23 +26,14 @@ describe('Classes', () => {
             class: 'a',
             finishedResponses: 12,
           },
-          { school: 'schule-b', grade: '', class: '', finishedResponses: 1 },
         ])}
         username="user@example.invalid"
       />,
     );
 
-    const table = await screen.findByRole('table', {
-      name: 'Beendete Antworten je Klasse',
-    });
-    const cells = within(table)
-      .getAllByRole('row')
-      .map((row) => Array.from(row.children, (cell) => cell.textContent));
-    expect(cells).toEqual([
-      ['Schule', 'Klassenstufe', 'Klasse', 'Beendete Antworten'],
-      ['schule-a', '7', 'a', '12'],
-      ['schule-b', 'ohne Angabe', 'ohne Angabe', '1'],
-    ]);
+    expect(
+      await screen.findByRole('gridcell', { name: '7A' }),
+    ).toBeInTheDocument();
   });
 
   it('says that there are no finished responses yet', async () => {
@@ -56,7 +47,7 @@ describe('Classes', () => {
     expect(
       await screen.findByText('Es gibt noch keine beendeten Antworten.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
 
   it('shows that the responses are loading', () => {

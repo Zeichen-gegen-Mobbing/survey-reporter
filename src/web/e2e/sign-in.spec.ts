@@ -21,35 +21,26 @@ test('a Social Visionary signs in, sees the classes and signs out (web -> API ->
   await expect(
     page.getByText('Angemeldet als Test Social Visionary'),
   ).toBeVisible();
-  // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs); unfinished responses don't count.
-  await expect(page.getByRole('row')).toHaveText([
-    'SchuleKlassenstufeKlasseBeendete Antworten',
-    'schule-a7a24',
-    'schule-a7b21',
-    'schule-a10a19',
-    'schule-b8ohne Angabe12',
-  ]);
+  await expect(page.getByRole('gridcell', { name: '10A' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Abmelden' }).click();
   await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
 });
 
-test('a Social Visionary selects a school and one of its classes', async ({
+test('a Social Visionary filters the classes and selects one', async ({
   page,
 }) => {
   await signInAs(page, 'social-visionary');
 
-  await page.getByLabel('Schule').selectOption('schule-a');
-  await page.getByLabel('Klasse').selectOption('10A');
+  await page.getByRole('button', { name: 'Suchen' }).click();
+  await page.getByRole('searchbox').fill('10a');
+  await expect(page.getByRole('gridcell', { name: '7A' })).toBeHidden();
+  await page.getByRole('gridcell', { name: '10A' }).click();
 
+  // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs); unfinished responses don't count.
   await expect(
-    page.getByRole('heading', { name: 'Ausgewählte Klasse' }),
-  ).toBeVisible();
-  await expect(page.getByRole('definition')).toHaveText([
-    'schule-a',
-    '10A',
-    '19',
-  ]);
+    page.getByRole('status', { name: 'Ausgewählte Klasse' }),
+  ).toHaveText('Schule: schule-a, Klasse: 10A, beendete Antworten: 19');
 });
 
 test('a user without the role sees that the account has no access', async ({

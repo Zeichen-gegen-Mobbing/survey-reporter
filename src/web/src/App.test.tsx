@@ -40,7 +40,7 @@ describe('App', () => {
     );
 
     expect(
-      await screen.findByRole('cell', { name: 'schule-a' }),
+      await screen.findByRole('gridcell', { name: 'schule-a' }),
     ).toBeInTheDocument();
   });
 

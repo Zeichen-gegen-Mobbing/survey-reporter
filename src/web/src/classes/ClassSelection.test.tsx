@@ -1,66 +1,97 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ClassSelection } from './ClassSelection';
 
 const classes = [
-  { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 24 },
-  { school: 'schule-b', grade: '8', class: 'c', finishedResponses: 12 },
+  { school: 'schule-a', grade: '10', class: 'a', finishedResponses: 9 },
+  { school: 'schule-a', grade: '5', class: 'a', finishedResponses: 24 },
+  { school: 'schule-b', grade: '8', class: 'c', finishedResponses: 100 },
 ];
 
-const schoolSelect = () => screen.getByRole('combobox', { name: 'Schule' });
-const classSelect = () => screen.getByRole('combobox', { name: 'Klasse' });
+const cell = (name: string) => screen.getByRole('gridcell', { name });
+const queryCell = (name: string) => screen.queryByRole('gridcell', { name });
+const sortBy = (name: string) =>
+  fireEvent.click(screen.getByRole('columnheader', { name }));
+const selection = () =>
+  screen.getByRole('status', { name: 'Ausgewählte Klasse' });
 
-function choose(select: HTMLElement, name: string) {
-  const option = within(select).getByRole<HTMLOptionElement>('option', {
-    name,
+function search(text: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
+  fireEvent.change(screen.getByRole('searchbox'), {
+    target: { value: text },
   });
-  fireEvent.change(select, { target: { value: option.value } });
 }
 
-const details = () =>
-  screen.getAllByRole('definition').map((value) => value.textContent);
+/** The cells of one column from top to bottom. */
+const column = (index: number) =>
+  screen
+    .getAllByRole('row')
+    .map((row) => within(row).queryAllByRole('gridcell')[index]?.textContent)
+    .filter((text) => text !== undefined);
 
 describe('ClassSelection', () => {
-  it('starts with the overview of all schools', () => {
+  it('shows every class with its school and number of finished responses', () => {
     render(<ClassSelection classes={classes} />);
 
-    expect(screen.getByRole('cell', { name: 'schule-a' })).toBeVisible();
-    expect(screen.getByRole('cell', { name: 'schule-b' })).toBeVisible();
-    expect(classSelect()).toBeDisabled();
+    const row = cell('8C').closest<HTMLElement>('[role=row]')!;
+    expect(within(row).getByText('schule-b')).toBeInTheDocument();
+    expect(within(row).getByText('100')).toBeInTheDocument();
   });
 
-  it('shows and offers only the classes of the selected school', () => {
+  it('sorts classes by their number, then by their letter', () => {
     render(<ClassSelection classes={classes} />);
 
-    choose(schoolSelect(), 'schule-b');
+    sortBy('Klasse');
 
-    expect(screen.getByRole('cell', { name: 'schule-b' })).toBeVisible();
-    expect(screen.queryByRole('cell', { name: 'schule-a' })).toBeNull();
-    expect(within(classSelect()).getByText('8C')).toBeInTheDocument();
-    expect(within(classSelect()).queryByText('7A')).toBeNull();
+    expect(column(1)).toEqual(['5A', '8C', '10A']);
   });
 
-  it('shows and announces exactly the selected class', () => {
+  it('sorts the finished responses as numbers', () => {
     render(<ClassSelection classes={classes} />);
-    const status = screen.getByRole('status');
 
-    choose(schoolSelect(), 'schule-b');
-    choose(classSelect(), '8C');
+    sortBy('Beendete Antworten');
 
-    expect(details()).toEqual(['schule-b', '8C', '12']);
-    expect(status).toHaveTextContent('8C');
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(column(2)).toEqual(['9', '24', '100']);
   });
 
-  it('forgets the class when another school is selected', () => {
+  it('filters by the class as shown', async () => {
     render(<ClassSelection classes={classes} />);
-    choose(schoolSelect(), 'schule-a');
-    choose(classSelect(), '7A');
 
-    choose(schoolSelect(), 'schule-b');
+    search('8c');
 
-    expect(classSelect()).toHaveDisplayValue('Alle Klassen');
-    expect(screen.getByRole('cell', { name: 'schule-b' })).toBeVisible();
+    await vi.waitFor(() => expect(queryCell('10A')).toBeNull());
+    expect(cell('8C')).toBeInTheDocument();
+  });
+
+  it('selects the clicked class and changes the selection', () => {
+    render(<ClassSelection classes={classes} />);
+
+    fireEvent.click(cell('8C'));
+    expect(selection()).toHaveTextContent('schule-b');
+    expect(selection()).toHaveTextContent('8C');
+    expect(selection()).toHaveTextContent('100');
+
+    fireEvent.click(cell('5A'));
+    expect(selection()).toHaveTextContent('5A');
+    expect(selection()).not.toHaveTextContent('8C');
+  });
+
+  it('selects the focused class with the keyboard', () => {
+    render(<ClassSelection classes={classes} />);
+
+    fireEvent.keyDown(cell('8C'), { key: ' ', shiftKey: true });
+
+    expect(selection()).toHaveTextContent('8C');
+  });
+
+  it('keeps the selected class when a filter hides it', async () => {
+    render(<ClassSelection classes={classes} />);
+    fireEvent.click(cell('8C'));
+
+    search('schule-a');
+
+    await vi.waitFor(() => expect(queryCell('8C')).toBeNull());
+    expect(selection()).toHaveTextContent('8C');
   });
 
   it('can select a class without school, grade and class', () => {
@@ -70,43 +101,27 @@ describe('ClassSelection', () => {
       />,
     );
 
-    choose(schoolSelect(), 'ohne Angabe');
-    choose(classSelect(), 'ohne Klassenangabe');
+    fireEvent.click(cell('ohne Klassenangabe'));
 
-    expect(details()).toEqual(['ohne Angabe', 'ohne Klassenangabe', '1']);
+    expect(selection()).toHaveTextContent('ohne Angabe');
+    expect(selection()).toHaveTextContent('ohne Klassenangabe');
   });
 
-  it('treats spellings of a school that differ only in case as one school', () => {
-    render(
-      <ClassSelection
-        classes={[
-          { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 1 },
-          { school: 'Schule-A', grade: '7', class: 'b', finishedResponses: 2 },
-        ]}
-      />,
-    );
-
-    choose(schoolSelect(), 'schule-a');
-    choose(classSelect(), '7B');
-
-    expect(details()).toEqual(['schule-a', '7B', '2']);
-  });
-
-  it('tells classes with the same label apart', () => {
+  it('tells classes of a school with the same label apart', () => {
     render(
       <ClassSelection
         classes={[
           { school: 'schule-a', grade: '', class: '7a', finishedResponses: 1 },
           { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 2 },
+          { school: 'schule-b', grade: '7', class: 'a', finishedResponses: 3 },
         ]}
       />,
     );
-    choose(schoolSelect(), 'schule-a');
 
-    choose(classSelect(), '7A (Klassenstufe: ohne Angabe, Klasse: 7a)');
-    expect(details()).toContain('1');
-
-    choose(classSelect(), '7A (Klassenstufe: 7, Klasse: a)');
-    expect(details()).toContain('2');
+    expect(
+      cell('7A (Klassenstufe: ohne Angabe, Klasse: 7a)'),
+    ).toBeInTheDocument();
+    expect(cell('7A (Klassenstufe: 7, Klasse: a)')).toBeInTheDocument();
+    expect(cell('7A')).toBeInTheDocument();
   });
 });
