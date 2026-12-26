@@ -6,7 +6,7 @@ using SurveyReporter.Core;
 
 namespace SurveyReporter.Api.Functions;
 
-public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<ClassesFunction> logger)
+public sealed partial class ClassesFunction(SurveyService surveys, ILogger<ClassesFunction> logger)
 {
     /// <summary>All schools and classes of the current survey with their number of finished responses.</summary>
     [Function("Classes")]
@@ -23,8 +23,7 @@ public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<Cla
         request.HttpContext.Response.Headers.CacheControl = "no-store";
         try
         {
-            var responses = await lamaPoll.GetResponsesAsync(request.HttpContext.RequestAborted).ConfigureAwait(false);
-            return new OkObjectResult(FinishedResponses.CountByClass(responses));
+            return new OkObjectResult(await surveys.CountFinishedByClassAsync(request.HttpContext.RequestAborted).ConfigureAwait(false));
         }
         catch (LamaPollException exception)
         {

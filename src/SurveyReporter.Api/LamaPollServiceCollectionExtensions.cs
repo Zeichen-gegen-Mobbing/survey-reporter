@@ -9,12 +9,13 @@ namespace SurveyReporter.Api;
 
 public static class LamaPollServiceCollectionExtensions
 {
-    /// <summary>The LamaPoll client, its settings and their health check (part of /api/health).</summary>
+    /// <summary>The survey service with its LamaPoll client, settings and health check (part of /api/health).</summary>
     public static IServiceCollection AddLamaPoll(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<LamaPollOptions>().Bind(configuration.GetSection(LamaPollOptions.SectionName)).ValidateDataAnnotations();
         services.AddHttpClient<LamaPollClient, LamaPollClient>(
             (http, provider) => new LamaPollClient(http, provider.GetRequiredService<IOptions<LamaPollOptions>>().Value));
+        services.AddTransient<SurveyService>();
         services.AddHealthChecks().AddCheck<LamaPollHealthCheck>("lamapoll");
         return services;
     }
@@ -28,7 +29,7 @@ internal sealed partial class LamaPollHealthCheck(IServiceProvider services, ILo
         try
         {
             // Not injected, because creating the client already fails if the settings are invalid.
-            await services.GetRequiredService<LamaPollClient>().CheckAsync(cancellationToken).ConfigureAwait(false);
+            await services.GetRequiredService<SurveyService>().CheckAsync(cancellationToken).ConfigureAwait(false);
             return HealthCheckResult.Healthy();
         }
         catch (OptionsValidationException exception)
