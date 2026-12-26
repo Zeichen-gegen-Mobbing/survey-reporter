@@ -47,8 +47,9 @@ resource "azuread_application" "api" {
   }
 
   lifecycle {
-    # Managed by azuread_application_identifier_uri.api, which needs the client ID.
-    ignore_changes = [identifier_uris]
+    # - identifier_uris: managed by azuread_application_identifier_uri.api, which needs the client ID.
+    # - owners: project coordination is added by hand, see infra/README.md.
+    ignore_changes = [identifier_uris, owners]
   }
 }
 
@@ -61,6 +62,11 @@ resource "azuread_service_principal" "api" {
   client_id                    = azuread_application.api.client_id
   app_role_assignment_required = true
   owners                       = local.app_owners
+
+  lifecycle {
+    # Project coordination is added by hand, see infra/README.md.
+    ignore_changes = [owners]
+  }
 }
 
 resource "azuread_application" "web" {
