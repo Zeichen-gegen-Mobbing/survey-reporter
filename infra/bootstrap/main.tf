@@ -11,7 +11,6 @@ resource "azurerm_resource_group" "production" {
   }
 }
 
-# Renamed: without this, the bootstrap would replace the existing resource group.
 moved {
   from = azurerm_resource_group.workload
   to   = azurerm_resource_group.production
