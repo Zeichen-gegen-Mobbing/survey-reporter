@@ -1,6 +1,6 @@
 # Resource groups of the app: production and staging.
 
-resource "azurerm_resource_group" "workload" {
+resource "azurerm_resource_group" "production" {
   name     = "rg-${var.workload}-${var.environment}-${local.region}"
   location = var.location
   tags     = local.tags
@@ -9,6 +9,12 @@ resource "azurerm_resource_group" "workload" {
     # Holds the Key Vault with the API key and all app resources.
     prevent_destroy = true
   }
+}
+
+# Renamed: without this, the bootstrap would replace the existing resource group.
+moved {
+  from = azurerm_resource_group.workload
+  to   = azurerm_resource_group.production
 }
 
 # Shared by all pull request environments (decision 0005).

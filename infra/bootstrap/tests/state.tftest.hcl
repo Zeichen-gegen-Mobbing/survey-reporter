@@ -131,7 +131,7 @@ run "state_storage_names_and_regions" {
   command = plan
 
   assert {
-    condition     = azurerm_resource_group.workload.name == "rg-survrep-prd-gwc"
+    condition     = azurerm_resource_group.production.name == "rg-survrep-prd-gwc"
     error_message = "The workload resource group must be named like in the main configuration (rg-<workload>-<env>-<region>)."
   }
 
@@ -166,7 +166,7 @@ run "state_storage_names_and_regions" {
   }
 
   assert {
-    condition     = azurerm_resource_group.workload.location == "germanywestcentral" && azurerm_resource_group.state.location == "germanywestcentral" && azurerm_storage_account.this.location == "germanywestcentral"
+    condition     = azurerm_resource_group.production.location == "germanywestcentral" && azurerm_resource_group.state.location == "germanywestcentral" && azurerm_storage_account.this.location == "germanywestcentral"
     error_message = "Resource groups and state storage must be in the configured EU region (NFR-23)."
   }
 

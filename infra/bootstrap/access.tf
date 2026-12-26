@@ -28,14 +28,14 @@ locals {
 # Apply identity
 
 resource "azurerm_role_assignment" "apply_contributor" {
-  scope                = azurerm_resource_group.workload.id
+  scope                = azurerm_resource_group.production.id
   role_definition_name = "Contributor"
   principal_id         = azuread_service_principal.apply.object_id
   principal_type       = "ServicePrincipal"
 }
 
 resource "azurerm_role_assignment" "apply_rbac_admin" {
-  scope                = azurerm_resource_group.workload.id
+  scope                = azurerm_resource_group.production.id
   role_definition_name = "Role Based Access Control Administrator"
   principal_id         = azuread_service_principal.apply.object_id
   principal_type       = "ServicePrincipal"
@@ -65,7 +65,7 @@ resource "azurerm_role_assignment" "apply_state" {
 # disabled) and the Key Vault certificate contacts (data plane, 403 tolerated).
 
 resource "azurerm_role_assignment" "plan_reader" {
-  scope                = azurerm_resource_group.workload.id
+  scope                = azurerm_resource_group.production.id
   role_definition_name = "Reader"
   principal_id         = azuread_service_principal.plan.object_id
   principal_type       = "ServicePrincipal"
@@ -74,7 +74,7 @@ resource "azurerm_role_assignment" "plan_reader" {
 resource "azurerm_role_definition" "plan" {
   name        = "Survey Reporter Plan (${var.environment})"
   description = "List actions the OpenTofu refresh of Survey Reporter needs in addition to Reader."
-  scope       = azurerm_resource_group.workload.id
+  scope       = azurerm_resource_group.production.id
 
   permissions {
     actions = [
@@ -84,11 +84,11 @@ resource "azurerm_role_definition" "plan" {
     ]
   }
 
-  assignable_scopes = [azurerm_resource_group.workload.id]
+  assignable_scopes = [azurerm_resource_group.production.id]
 }
 
 resource "azurerm_role_assignment" "plan_list" {
-  scope              = azurerm_resource_group.workload.id
+  scope              = azurerm_resource_group.production.id
   role_definition_id = azurerm_role_definition.plan.role_definition_resource_id
   principal_id       = azuread_service_principal.plan.object_id
   principal_type     = "ServicePrincipal"

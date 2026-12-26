@@ -139,7 +139,7 @@ run "access" {
   command = plan
 
   assert {
-    condition     = azurerm_role_assignment.apply_contributor.role_definition_name == "Contributor" && azurerm_role_assignment.apply_contributor.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.apply_contributor.principal_id == azuread_service_principal.apply.object_id
+    condition     = azurerm_role_assignment.apply_contributor.role_definition_name == "Contributor" && azurerm_role_assignment.apply_contributor.scope == azurerm_resource_group.production.id && azurerm_role_assignment.apply_contributor.principal_id == azuread_service_principal.apply.object_id
     error_message = "The apply identity must be Contributor on the workload resource group only."
   }
 
@@ -149,7 +149,7 @@ run "access" {
   }
 
   assert {
-    condition     = azurerm_role_assignment.apply_rbac_admin.role_definition_name == "Role Based Access Control Administrator" && azurerm_role_assignment.apply_rbac_admin.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.apply_rbac_admin.condition_version == "2.0"
+    condition     = azurerm_role_assignment.apply_rbac_admin.role_definition_name == "Role Based Access Control Administrator" && azurerm_role_assignment.apply_rbac_admin.scope == azurerm_resource_group.production.id && azurerm_role_assignment.apply_rbac_admin.condition_version == "2.0"
     error_message = "The apply identity must be RBAC Administrator on the workload resource group, with a condition."
   }
 
@@ -188,7 +188,7 @@ run "access" {
   # (maintainer's decision): built-in Reader plus a custom role with exactly the
   # list actions the azurerm refresh needs, and Graph Application.Read.All.
   assert {
-    condition     = azurerm_role_assignment.plan_reader.role_definition_name == "Reader" && azurerm_role_assignment.plan_reader.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.plan_reader.principal_id == azuread_service_principal.plan.object_id
+    condition     = azurerm_role_assignment.plan_reader.role_definition_name == "Reader" && azurerm_role_assignment.plan_reader.scope == azurerm_resource_group.production.id && azurerm_role_assignment.plan_reader.principal_id == azuread_service_principal.plan.object_id
     error_message = "The plan identity must be Reader on the workload resource group only."
   }
 
@@ -202,12 +202,12 @@ run "access" {
   }
 
   assert {
-    condition     = azurerm_role_definition.plan.scope == azurerm_resource_group.workload.id && azurerm_role_definition.plan.assignable_scopes == tolist([azurerm_resource_group.workload.id])
+    condition     = azurerm_role_definition.plan.scope == azurerm_resource_group.production.id && azurerm_role_definition.plan.assignable_scopes == tolist([azurerm_resource_group.production.id])
     error_message = "The custom plan role must only be assignable on the workload resource group."
   }
 
   assert {
-    condition     = azurerm_role_assignment.plan_list.role_definition_id == azurerm_role_definition.plan.role_definition_resource_id && azurerm_role_assignment.plan_list.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.plan_list.principal_id == azuread_service_principal.plan.object_id
+    condition     = azurerm_role_assignment.plan_list.role_definition_id == azurerm_role_definition.plan.role_definition_resource_id && azurerm_role_assignment.plan_list.scope == azurerm_resource_group.production.id && azurerm_role_assignment.plan_list.principal_id == azuread_service_principal.plan.object_id
     error_message = "The plan identity must get the custom list role on the workload resource group."
   }
 

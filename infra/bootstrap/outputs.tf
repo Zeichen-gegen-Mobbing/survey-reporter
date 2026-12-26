@@ -4,7 +4,7 @@
 
 output "workload_resource_group_name" {
   description = "Resource group the main configuration deploys into."
-  value       = azurerm_resource_group.workload.name
+  value       = azurerm_resource_group.production.name
 }
 
 output "state_resource_group_name" {
