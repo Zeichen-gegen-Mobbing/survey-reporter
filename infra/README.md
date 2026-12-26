@@ -92,9 +92,26 @@ To rotate the key, add a new version of the secret and restart the Function App.
 
 ## Assign users
 
-Only assigned users get a token for the API (NFR-34). With Entra ID Free, users are assigned one by one.
+Only assigned users get a token for the API (NFR-34). With Entra ID Free, users are assigned one by one. Project coordination does this for each Social Visionary app ([decision 0007](../docs/decisions/0007-access-management.md)).
 
-Portal → *Microsoft Entra ID* → *Enterprise applications* → **Survey Reporter API (prd)** → *Users and groups* → *Add user/group* → role **Social Visionary**. This needs an owner of the application or the role *Application Administrator*.
+In the [Entra admin center](https://entra.microsoft.com) ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/assign-user-or-group-access-portal)):
+
+1. *Entra ID* → *Enterprise apps* → *All applications* → set the filter *Application Type* to *All applications* ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/view-applications-portal)) → search for **Survey Reporter API (prd)** → *Users and groups*.
+2. **Give access:** *Add user/group* → select the users → role **Social Visionary** → *Assign*.
+3. **Remove access:** select the user → *Remove*.
+4. Repeat this in the enterprise application of the other app, with its role.
+
+### Let project coordination assign users
+
+An owner of an enterprise application can assign users to it, without an admin role. An admin with at least the role *Cloud Application Administrator* adds the owner, once per person and app ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/assign-app-owners)):
+
+1. Open **Survey Reporter API (prd)** as above → *Owners* → *Add* → select the person → *Select*.
+2. The person signs in to the admin center and checks that *Users and groups* → *Add user/group* is enabled. If the person can't use the admin center, check the tenant setting *Restrict access to Microsoft Entra administration portal*: *Yes* can keep owners without an admin role out ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/assign-app-owners#assign-an-owner)).
+3. Repeat this for the other app, but only if its enterprise application has no application permissions, Entra roles or Azure roles: an owner can act as the application, with all permissions it has. If code manages that app's owners, its next deployment may remove the person.
+
+Owners can also change or delete the application and add other owners. For single-tenant OpenID Connect and SAML applications, such as this one, the person also becomes an owner of the app registration ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/overview-assign-app-owners)).
+
+To take the right away, remove the person under *Owners* in the enterprise application and, if listed there, in the app registration. Never remove the deploy identity there: it can only change applications it owns.
 
 ## Change the infrastructure
 
