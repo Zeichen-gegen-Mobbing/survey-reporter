@@ -104,12 +104,12 @@ In the [Entra admin center](https://entra.microsoft.com) ([docs](https://learn.m
 An owner of an enterprise application can assign users to it, without an admin role. An admin with at least the role *Cloud Application Administrator* adds the owner, once per person and app ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/assign-app-owners)):
 
 1. Open **Survey Reporter API (prd)** as above → *Owners* → *Add* → select the person → *Select*.
-2. The person signs in to the admin center and checks that *Users and groups* → *Add user/group* is enabled.
+2. The person signs in to the admin center and checks that *Users and groups* → *Add user/group* is enabled. If the person can't use the admin center, check the tenant setting *Restrict access to Microsoft Entra administration portal*: *Yes* blocks owners without an admin role.
 3. Repeat this for the other app, but only if its enterprise application has no application permissions, Entra roles or Azure roles: an owner can act as the application, with all permissions it has. If code manages that app's owners, its next deployment may remove the person.
 
-Owners can also change or delete the application and add other owners. The admin center also makes the person an owner of the app registration ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/overview-assign-app-owners)).
+Owners can also change or delete the application and add other owners. For single-tenant OpenID Connect and SAML applications, such as this one, the person also becomes an owner of the app registration ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/overview-assign-app-owners)).
 
-To take the right away, remove the person under *Owners* in both the enterprise application and the app registration. Never remove the deploy identity there: it can only change applications it owns.
+To take the right away, remove the person under *Owners* in the enterprise application and, if listed there, in the app registration. Never remove the deploy identity there: it can only change applications it owns.
 
 ## Change the infrastructure
 

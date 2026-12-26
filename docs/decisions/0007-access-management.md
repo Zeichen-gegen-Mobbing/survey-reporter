@@ -28,12 +28,12 @@ For this, an admin makes project coordination an owner of the enterprise applica
 
 ### Alternative 3: Project coordination as owner in OpenTofu
 - **Pros**: the code is the single point of truth for the owners, and an apply removes everyone else
-- **Cons**: the deploy identity would need permission to change all applications in the tenant ([docs](https://learn.microsoft.com/graph/api/application-post-owners#permissions)); the user IDs would have to be in the pipeline
-- **Why not**: too much permission for a change that is rarely needed
+- **Cons**: the deploy identity would need more permissions: at least reading the whole directory, possibly changing all applications. Microsoft's docs contradict each other here ([app registration](https://learn.microsoft.com/graph/api/application-post-owners#permissions), [enterprise application](https://learn.microsoft.com/graph/api/serviceprincipal-post-owners#permissions)), and it isn't tested. The user IDs would also have to be in the pipeline.
+- **Why not**: more permissions and personal data in the pipeline for a change that is rarely needed
 
 ### Alternative 4: Entra ID P1 (role for a single application, or groups)
 - **Pros**: least privilege, or one group for both roles
-- **Cons**: paid licenses
+- **Cons**: paid licenses ([role](https://learn.microsoft.com/entra/identity/role-based-access-control/custom-enterprise-apps), [groups](https://learn.microsoft.com/entra/identity/enterprise-apps/assign-user-or-group-access-portal))
 - **Why not**: only free tiers ([0001](0001-tech-stack.md))
 
 ## Consequences
@@ -43,5 +43,5 @@ For this, an admin makes project coordination an owner of the enterprise applica
 
 ### Negative
 - Two assignments per person, and two removals when someone leaves.
-- The owners of the API's app aren't in the code, and OpenTofu doesn't correct them. Their user IDs still end up in the private state, because the provider reads them.
-- Owners can do more than assign users: they can change or delete the application, add other owners, and act as the application with all permissions it has ([docs](https://learn.microsoft.com/entra/identity/enterprise-apps/overview-assign-app-owners)). So project coordination only becomes owner of applications without permissions of their own.
+- The owners aren't in the code, but their user IDs are in the private state.
+- Owners can do more than assign users, up to acting as the application. So project coordination only becomes owner of applications without permissions of their own.
