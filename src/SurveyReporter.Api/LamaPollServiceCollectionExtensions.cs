@@ -39,7 +39,7 @@ internal sealed partial class LamaPollHealthCheck(IServiceProvider services, ILo
         }
         catch (LamaPollException exception)
         {
-            LogNotUsable(logger, exception.Error, exception);
+            LogNotUsable(logger, exception.Error, exception.Message, exception);
             return HealthCheckResult.Unhealthy();
         }
     }
@@ -47,6 +47,6 @@ internal sealed partial class LamaPollHealthCheck(IServiceProvider services, ILo
     [LoggerMessage(Level = LogLevel.Warning, Message = "The LamaPoll settings are invalid: {Failures}")]
     private static partial void LogInvalidSettings(ILogger logger, string failures);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "LamaPoll can't be used: {Error}")]
-    private static partial void LogNotUsable(ILogger logger, LamaPollError error, Exception exception);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "LamaPoll can't be used ({Error}): {Reason}")]
+    private static partial void LogNotUsable(ILogger logger, LamaPollError error, string reason, Exception exception);
 }

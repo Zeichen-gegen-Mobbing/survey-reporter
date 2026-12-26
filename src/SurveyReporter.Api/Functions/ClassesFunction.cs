@@ -27,13 +27,13 @@ public sealed partial class ClassesFunction(SurveyService surveys, ILogger<Class
         }
         catch (LamaPollException exception)
         {
-            LogLamaPollFailed(logger, exception.Error, exception);
+            LogLamaPollFailed(logger, exception.Error, exception.Message, exception);
             return new ObjectResult(new LamaPollProblem(exception.Error)) { StatusCode = StatusCodes.Status502BadGateway };
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The responses can't be read from LamaPoll: {Error}")]
-    private static partial void LogLamaPollFailed(ILogger logger, LamaPollError error, Exception exception);
+    [LoggerMessage(Level = LogLevel.Error, Message = "The responses can't be read from LamaPoll ({Error}): {Reason}")]
+    private static partial void LogLamaPollFailed(ILogger logger, LamaPollError error, string reason, Exception exception);
 }
 
 /// <summary>Why the API got no usable answer from LamaPoll.</summary>

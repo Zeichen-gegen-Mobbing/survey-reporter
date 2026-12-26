@@ -72,11 +72,12 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         using var response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
-            throw new LamaPollException(
-                response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
-                    ? LamaPollError.AccessDenied
-                    : LamaPollError.Unavailable,
-                $"LamaPoll answered with status {(int)response.StatusCode}.");
+            var status = (int)response.StatusCode;
+            throw response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+                ? new LamaPollException(
+                    LamaPollError.AccessDenied,
+                    $"LamaPoll rejects the API key (status {status}). After a rotation, the app may still use the old key: see \"Set the LamaPoll API key\" in infra/README.md.")
+                : new LamaPollException(LamaPollError.Unavailable, $"LamaPoll answered with status {status}.");
         }
 
         try
