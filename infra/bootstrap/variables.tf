@@ -46,5 +46,5 @@ variable "github_repository" {
 variable "staging_budget_amount" {
   description = "Monthly budget of the staging resource group in the billing currency of the subscription. An alert is sent at 80 %."
   type        = number
-  default     = 10
+  default     = 1
 }

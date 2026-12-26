@@ -200,7 +200,7 @@ run "staging_budget" {
   command = plan
 
   assert {
-    condition     = azurerm_consumption_budget_resource_group.this.time_grain == "Monthly" && azurerm_consumption_budget_resource_group.this.amount == 10
+    condition     = azurerm_consumption_budget_resource_group.this.time_grain == "Monthly" && azurerm_consumption_budget_resource_group.this.amount == 1
     error_message = "Staging must have a monthly budget with a low default amount."
   }
 
