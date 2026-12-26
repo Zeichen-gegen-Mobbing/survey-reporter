@@ -42,6 +42,11 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
             : ReadResponses(results.Data);
     }
 
+    /// <summary>Checks that LamaPoll answers, accepts the API key and has the configured survey. Reads no responses.</summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="LamaPollException">LamaPoll can't be used.</exception>
+    public Task CheckAsync(CancellationToken cancellationToken = default) => FindSurveyAsync(cancellationToken);
+
     /// <summary>
     /// Finds the ID of the survey with exactly the configured name. LamaPoll's search also returns surveys whose name
     /// only contains it. No survey or several surveys with this name are an error, because the counts could belong to

@@ -20,24 +20,33 @@ public static class LamaPollServiceCollectionExtensions
     }
 }
 
-/// <summary>The LamaPoll settings are complete and the API key's Key Vault reference is resolved.</summary>
-internal sealed partial class LamaPollHealthCheck(IOptions<LamaPollOptions> options, ILogger<LamaPollHealthCheck> logger) : IHealthCheck
+/// <summary>The LamaPoll settings are valid, and LamaPoll answers, accepts the API key and has the survey.</summary>
+internal sealed partial class LamaPollHealthCheck(IServiceProvider services, ILogger<LamaPollHealthCheck> logger) : IHealthCheck
 {
-    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         try
         {
-            _ = options.Value;
-            return Task.FromResult(HealthCheckResult.Healthy());
+            // Not injected, because creating the client already fails if the settings are invalid.
+            await services.GetRequiredService<LamaPollClient>().CheckAsync(cancellationToken).ConfigureAwait(false);
+            return HealthCheckResult.Healthy();
         }
         catch (OptionsValidationException exception)
         {
             // The validation messages are fixed texts and never contain the key.
             LogInvalidSettings(logger, string.Join("; ", exception.Failures));
-            return Task.FromResult(HealthCheckResult.Unhealthy());
+            return HealthCheckResult.Unhealthy();
+        }
+        catch (LamaPollException exception)
+        {
+            LogNotUsable(logger, exception.Error, exception);
+            return HealthCheckResult.Unhealthy();
         }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The LamaPoll settings are invalid: {Failures}")]
     private static partial void LogInvalidSettings(ILogger logger, string failures);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "LamaPoll can't be used: {Error}")]
+    private static partial void LogNotUsable(ILogger logger, LamaPollError error, Exception exception);
 }
