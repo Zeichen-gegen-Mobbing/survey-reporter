@@ -20,7 +20,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ClassList"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassResponses"
+                  }
                 }
               }
             }
@@ -66,38 +69,27 @@
   },
   "components": {
     "schemas": {
-      "ClassList": {
+      "ClassResponses": {
         "type": "object",
         "properties": {
-          "classes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "school": {
-                  "type": "string"
-                },
-                "grade": {
-                  "type": "string"
-                },
-                "class": {
-                  "type": "string"
-                },
-                "finishedResponses": {
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "school",
-                "grade",
-                "class",
-                "finishedResponses"
-              ]
-            }
+          "school": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "finishedResponses": {
+            "type": "integer"
           }
         },
         "required": [
-          "classes"
+          "school",
+          "grade",
+          "class",
+          "finishedResponses"
         ]
       },
       "LamaPollProblem": {
@@ -108,6 +100,7 @@
               "Unavailable",
               "AccessDenied",
               "SurveyNotFound",
+              "SurveyNotUnique",
               "UnexpectedData"
             ]
           }

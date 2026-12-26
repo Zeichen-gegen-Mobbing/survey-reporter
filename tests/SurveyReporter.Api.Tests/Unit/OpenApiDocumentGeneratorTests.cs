@@ -75,6 +75,16 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task DescribesListsAsArraysOfTheirItemSchema()
+    {
+        var document = Generate(typeof(ListFunction));
+
+        await Assert.That(document["paths"]!["/list"]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!.ToJsonString())
+            .IsEqualTo("""{"type":"array","items":{"$ref":"#/components/schemas/SampleItem"}}""");
+        await Assert.That(document["components"]!["schemas"]!.AsObject().Select(schema => schema.Key).ToList()).IsEquivalentTo(["SampleItem"]);
+    }
+
+    [Test]
     public async Task SchemasMatchTheJsonSerializerContract()
     {
         var schema = Generate(typeof(SampleFunctions))["components"]!["schemas"]!["SampleItem"]!;
@@ -211,6 +221,16 @@ public class OpenApiDocumentGeneratorTests
             new OkResult();
 
         public sealed record SampleItem(int Id, string Name, string? Note);
+    }
+
+    internal static class ListFunction
+    {
+        /// <summary>Gets items.</summary>
+        [Function("List")]
+        [ProducesResponseType<IReadOnlyList<SampleFunctions.SampleItem>>(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "list")] HttpRequest request) =>
+            new OkResult();
     }
 
     internal static class NonHttpFunctions

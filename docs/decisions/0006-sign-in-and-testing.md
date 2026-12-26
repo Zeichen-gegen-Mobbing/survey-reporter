@@ -1,6 +1,6 @@
 # 0006: Sign-in, token validation and how to test them without Entra ID
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-24
 - **Issue:** #2
 - **Updates:** [0001](0001-tech-stack.md) (authentication row) if accepted
@@ -19,8 +19,6 @@ Constraints for #2:
 
 ## Proposal
 
-Everything below is proposed by the implementer; none of it is decided yet.
-
 ### API
 
 | Topic | Proposal |
@@ -29,7 +27,7 @@ Everything below is proposed by the implementer; none of it is decided yet.
 | Authorization | A Functions worker middleware runs before every HTTP function. It requires the `SocialVisionary` role and the `access_as_user` scope. 401 without a valid token, 403 without role or scope. |
 | Secure by default | Only functions marked with `[AllowAnonymous]` (now only `Health`) run without a token; a new function is protected without extra code. A unit test fixes that list. |
 | Configuration | `AuthOptions` (section `Auth`) via `IOptions`: app settings `Auth__Authority` and `Auth__Audience` (public values) set by OpenTofu. They are validated on startup: the host doesn't start if one is missing, and the error names only the missing settings. `Auth__MetadataAddress` exists only for the local mock issuer; an OpenTofu test makes sure Azure never sets it. |
-| Health | Anonymous `GET /api/health` (maintainer's decision) runs the health checks that each service registers: `AddLamaPoll` checks that `LamaPollOptions` are valid (API key set and no unresolved Key Vault reference, base URL and survey name set), `AddApiAuthentication` that the issuer's metadata with signing keys can be read (cached). Missing auth settings stop the host from starting. 200 if healthy, otherwise 500, no body; the deploy smoke test uses it. |
+| Health | Anonymous `GET /api/health` (maintainer's decision) runs the health checks that each service registers: 200 if healthy, otherwise 500, no body; the deploy smoke test uses it. |
 | Access check | No separate endpoint (maintainer's decision in #3). After sign-in the frontend loads `GET /api/classes`. A 403 means that the user has no access; a 401 shows the message for a failed sign-in. |
 
 Why JwtBearer instead of Microsoft.Identity.Web:
@@ -48,7 +46,7 @@ Calling client: the API doesn't check which client app requested the token (`azp
 | --- | --- |
 | Library | `@azure/msal-browser` behind a small `Auth` interface (`src/web/src/auth/`), instead of MSAL React. Components depend on the interface, so unit tests use a fake, and the MSAL adapter is tested with a fake MSAL client. MSAL React would add React context and hooks but not change what is tested. The interface also keeps the app open to switching to another identity provider later, which the maintainer considers fine (review of #35); only the adapter would change. |
 | Flow | Redirect, not popup: popups are often blocked, especially in Safari. Tokens stay in MSAL's default session storage (cleared when the tab closes). |
-| Users without access | Not assigned (Entra ID refuses the token, AADSTS50105) or no role (API 403): "Dein Konto [account] ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden." with the signed-in account (without it if Entra ID refused the sign-in) and a sign-out button. Other failures have their own messages: "Die Anmeldung hat nicht geklappt. Versuche es später noch einmal." (sign-in error or 401) and "Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal." (any other answer or a network error). If LamaPoll is the cause, the message says so. All texts use "Du" (maintainer's review). Whether Entra ID redirects AADSTS50105 back to the app or shows it on its own page is not verified; the app handles both. |
+| Users without access | Not assigned (Entra ID refuses the token) or no role (API 403): the app names the signed-in account, says that it has no access and offers to sign out. Other failures have their own messages. All texts use "Du" (maintainer's review). Whether Entra ID redirects the refusal back to the app or shows it on its own page is not verified; the app handles both. |
 | Build-time settings | `VITE_AUTH_AUTHORITY`, `VITE_AUTH_CLIENT_ID`, `VITE_AUTH_API_SCOPE` (all public, in the ESLint allowlist). The deploy builds them from the OpenTofu outputs `web_client_id` and `api_scope` and the existing `AZURE_TENANT_ID` secret (a job output containing the tenant ID would be dropped by GitHub as it matches a secret). `vite build` fails without them (maintainer's decision in #35); CI builds with synthetic placeholders. |
 
 ### Testing without Entra ID
@@ -85,7 +83,7 @@ The mock's issuer is `https://localhost/mock-issuer` (no port) so that the API a
 
 - **Not tested automatically:** the real Entra ID flow (tenant authority, consent, AADSTS50105 page, token contents of Entra ID such as `roles` and `scp` in v2 tokens). Test it by hand after the deploy with an assigned and an unassigned account.
 - MSAL runs in Entra ID mode against the mock (the mock returns `client_info` like Entra ID); differences to Entra ID can still exist.
-- Contributors with an existing `src/SurveyReporter.Api/local.settings.json` must add the new `Auth__*` and `LamaPoll__*` settings (API key, base URL, survey name) or delete the file.
+- Contributors with an existing `src/SurveyReporter.Api/local.settings.json` must add the new settings or delete the file.
 - `pnpm dev` now serves `https://localhost:5173`.
 - **NFR-32 scan:** removed together with its canary (maintainer's review of #35). The ESLint allowlist for `import.meta.env` stays.
 - **OpenAPI:** protected operations declare a bearer security requirement; only `/health` has none.

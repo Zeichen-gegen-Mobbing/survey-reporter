@@ -12,8 +12,9 @@ public enum LamaPollError
     /// <summary>LamaPoll rejects the API key.</summary>
     AccessDenied,
 
-    /// <summary>No survey has the configured name.</summary>
     SurveyNotFound,
+
+    SurveyNotUnique,
 
     /// <summary>LamaPoll's answer has another format, e.g. columns are missing.</summary>
     UnexpectedData,

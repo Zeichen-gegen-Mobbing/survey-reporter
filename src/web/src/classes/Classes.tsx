@@ -19,6 +19,8 @@ const lamaPollMessages: Record<LamaPollError, string> = {
     'LamaPoll verweigert der Umfrageauswertung den Zugriff. Wende dich an die IT.',
   SurveyNotFound:
     'Die Umfrage wurde in LamaPoll nicht gefunden. Wende dich an die IT.',
+  SurveyNotUnique:
+    'In LamaPoll gibt es mehrere Umfragen mit dem gesuchten Namen. Wende dich an die IT.',
   UnexpectedData:
     'Die Antworten aus LamaPoll haben ein unerwartetes Format. Wende dich an die IT.',
 };
@@ -32,7 +34,7 @@ async function loadClasses(
   try {
     const { data, error, response } = await client.GET('/classes');
     if (data) {
-      return { status: 'loaded', classes: data.classes };
+      return { status: 'loaded', classes: data };
     }
     if (response.status === 403) {
       return { status: 'failed', message: deniedMessage(username) };
@@ -55,7 +57,7 @@ async function loadClasses(
   }
 }
 
-/** Loads the schools and classes with finished responses and lets the user select one. */
+/** All schools and classes with their number of finished responses. */
 export function Classes({
   client,
   username,

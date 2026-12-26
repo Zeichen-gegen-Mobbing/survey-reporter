@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { components } from '../api/schema';
 
-export type ClassResponses =
-  components['schemas']['ClassList']['classes'][number];
+export type ClassResponses = components['schemas']['ClassResponses'];
 
 interface School {
   name: string;

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using CsvHelper;
 
 namespace SurveyReporter.Core;
 
@@ -11,20 +12,25 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 {
     private const char Delimiter = ';';
 
-    /// <summary>
-    /// The given columns of all responses of the configured survey, finished or not, as column name to value. An
-    /// empty value is an empty string.
-    /// </summary>
+    // Strict: a malformed row must not move values to other columns, which would give wrong counts.
+    // Values never get into exception messages, because these are logged (NFR-22).
+    private static readonly CsvReaderOptions _csvOptions = new()
+    {
+        Separator = Delimiter,
+        MalformedData = CsvMalformedDataHandling.Throw,
+        FieldCountMismatch = CsvFieldCountHandling.Throw,
+        IncludeValuesInExceptions = false,
+    };
+
+    /// <summary>Reads all responses of the configured survey, finished or not.</summary>
     /// <remarks>
     /// LamaPoll returned all columns, with all answers and free text, even with the documented parameter
-    /// <c>variables</c> set (checked by the maintainer on 2026-12-24). All other columns are dropped while the export
-    /// is parsed.
+    /// <c>variables</c> set (checked by the maintainer on 2026-12-24). Only the columns of
+    /// <see cref="SurveyResponse"/> are kept.
     /// </remarks>
-    /// <param name="columns">The columns the caller needs. All of them must exist.</param>
-    /// <param name="cancellationToken">Cancels the requests.</param>
+    /// <returns>One item per response, in LamaPoll's order.</returns>
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
-    public async Task<IReadOnlyList<IReadOnlyDictionary<string, string>>> GetResponsesAsync(
-        IReadOnlyCollection<string> columns, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SurveyResponse>> GetResponsesAsync(CancellationToken cancellationToken = default)
     {
         var surveyId = await FindSurveyAsync(cancellationToken).ConfigureAwait(false);
         var results = await GetAsync<Results>(
@@ -32,17 +38,29 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 
         return string.IsNullOrEmpty(results.Data)
             ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no data.")
-            : ReadRows(results.Data, columns);
+            : ConvertCsvToResponses(results.Data);
     }
 
+    /// <summary>Checks that LamaPoll answers, accepts the API key and has the configured survey. Reads no responses.</summary>
+    /// <exception cref="LamaPollException">LamaPoll can't be used.</exception>
+    public Task CheckAsync(CancellationToken cancellationToken = default) => FindSurveyAsync(cancellationToken);
+
+    /// <summary>
+    /// Finds the ID of the survey with exactly the configured name. LamaPoll's search also returns surveys whose name
+    /// only contains it. No survey or several surveys with this name are an error, because the counts could belong to
+    /// the wrong survey.
+    /// </summary>
     private async Task<long> FindSurveyAsync(CancellationToken cancellationToken)
     {
-        // The search also finds surveys whose name only contains the text. If several have the same name, the first wins.
-        var surveys = await GetAsync<List<Survey>>(
+        var found = await GetAsync<List<Survey>>(
             $"polls?search={Uri.EscapeDataString(options.SurveyName)}&limit=1000", cancellationToken).ConfigureAwait(false);
 
-        return surveys.Find(survey => survey.Name == options.SurveyName)?.Id
-            ?? throw new LamaPollException(LamaPollError.SurveyNotFound, $"LamaPoll has no survey named '{options.SurveyName}'.");
+        return found.FindAll(survey => survey.Name == options.SurveyName) switch
+        {
+            [var survey] => survey.Id,
+            [] => throw new LamaPollException(LamaPollError.SurveyNotFound, $"LamaPoll has no survey named '{options.SurveyName}'."),
+            _ => throw new LamaPollException(LamaPollError.SurveyNotUnique, $"LamaPoll has several surveys named '{options.SurveyName}'."),
+        };
     }
 
     private async Task<T> GetAsync<T>(string path, CancellationToken cancellationToken)
@@ -90,38 +108,18 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         }
     }
 
-    private static List<IReadOnlyDictionary<string, string>> ReadRows(string csv, IReadOnlyCollection<string> columns)
+    private static List<SurveyResponse> ConvertCsvToResponses(string csv)
     {
-        var rows = new List<IReadOnlyDictionary<string, string>>();
-        List<(string Column, int Index)>? positions = null;
-        var headerCount = 0;
-        foreach (var line in Csv.ReadLines(csv, Delimiter))
+        using var reader = CsvReader.FromText(csv, _csvOptions);
+        try
         {
-            if (positions is null)
-            {
-                positions = columns.Select(column => (column, line.IndexOf(column))).ToList();
-                var missing = positions.Where(position => position.Index < 0).Select(position => position.Column).ToList();
-                if (missing.Count > 0)
-                {
-                    throw new LamaPollException(LamaPollError.UnexpectedData, $"LamaPoll's results have no column {string.Join(", ", missing)}.");
-                }
-
-                headerCount = line.Count;
-                continue;
-            }
-
-            // Otherwise the values could belong to other columns, which would give wrong counts.
-            if (line.Count != headerCount)
-            {
-                throw new LamaPollException(LamaPollError.UnexpectedData, "A row of LamaPoll's results has another number of columns than the header.");
-            }
-
-            rows.Add(positions.ToDictionary(position => position.Column, position => line[position.Index]));
+            return reader.GetRecords<SurveyResponse>().ToList();
         }
-
-        return positions is null
-            ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no header.")
-            : rows;
+        catch (Exception exception) when (exception is CsvFormatException or KeyNotFoundException)
+        {
+            // CsvHelper reports missing columns as KeyNotFoundException.
+            throw new LamaPollException(LamaPollError.UnexpectedData, $"LamaPoll's results can't be read. {exception.Message}");
+        }
     }
 
     private sealed record Survey(long Id, string? Name);

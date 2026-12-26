@@ -5,4 +5,8 @@
     tests/SurveyReporter.Core.Tests/HostingIndependenceTests.cs enforces this.
   -->
 
+  <ItemGroup>
+    <PackageReference Include="CsvHelper" />
+  </ItemGroup>
+
 </Project>

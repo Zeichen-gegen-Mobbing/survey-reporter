@@ -104,7 +104,7 @@ run "secrets_and_monitoring" {
   plan_options {
     # Role assignments to the Function App's identity are left out: mocked
     # identity blocks get random strings, which fail the provider's UUID check.
-    target = [azurerm_function_app_flex_consumption.this, azurerm_key_vault.this]
+    target = [azurerm_function_app_flex_consumption.this, azurerm_key_vault.this, azurerm_key_vault_secret.lamapoll_api_key]
   }
 
   assert {
@@ -118,6 +118,11 @@ run "secrets_and_monitoring" {
   }
 
   assert {
+    condition     = azurerm_key_vault.this.soft_delete_retention_days == 90
+    error_message = "The production vault must keep a deleted vault as long as possible."
+  }
+
+  assert {
     condition     = azurerm_key_vault.this.location == "germanywestcentral"
     error_message = "Key Vault must be in the configured EU region (NFR-23)."
   }
@@ -125,6 +130,11 @@ run "secrets_and_monitoring" {
   assert {
     condition     = azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__ApiKey"] == "@Microsoft.KeyVault(VaultName=kv-survrep-prd-gwc-a1b2;SecretName=lamapoll-api-key)"
     error_message = "The API key must be a Key Vault reference to the latest secret version, never a value (NFR-31)."
+  }
+
+  assert {
+    condition     = length(azurerm_key_vault_secret.lamapoll_api_key) == 0
+    error_message = "In production the API key must be set by hand, never by OpenTofu (NFR-31)."
   }
 
   assert {
@@ -160,5 +170,28 @@ run "secrets_and_monitoring" {
   assert {
     condition     = azurerm_function_app_flex_consumption.this.app_settings["Logging__LogLevel__Default"] == "Warning"
     error_message = "The isolated worker's logs must default to Warning as well (NFR-22)."
+  }
+}
+
+# Only stg relaxes the protection, so a new or mistyped environment name is protected too.
+run "other_environments_are_protected_like_production" {
+  command = plan
+
+  plan_options {
+    target = [azurerm_key_vault.this, azurerm_key_vault_secret.lamapoll_api_key]
+  }
+
+  variables {
+    environment = "prod"
+  }
+
+  assert {
+    condition     = !local.isStaging && azurerm_key_vault.this.purge_protection_enabled && azurerm_key_vault.this.soft_delete_retention_days == 90
+    error_message = "Only stg may have a vault without protection."
+  }
+
+  assert {
+    condition     = length(azurerm_key_vault_secret.lamapoll_api_key) == 0
+    error_message = "Only stg may get a random secret in place of the LamaPoll API key."
   }
 }

@@ -78,7 +78,32 @@ pnpm dev
 
 This starts a local mock token issuer instead of Entra ID (`scripts/mock-issuer.mjs`, signs you in as a synthetic test user), a fake LamaPoll API with synthetic responses (`scripts/fake-lamapoll.mjs`), the API on <http://localhost:7071/api> and the web app on <https://localhost:5173>. Accept the browser's warning for the generated certificate once. Details: [decision 0006](docs/decisions/0006-sign-in-and-testing.md).
 
-On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json` (ignored by git: never commit secrets). If yours is older than the sample, copy the missing settings or delete the file. <http://localhost:7071/api/health> answers 200 if the API is healthy: the `LamaPoll__*` settings are set (the sample uses the placeholder `[API_KEY]` and the fake LamaPoll API) and the mock issuer is running. The API doesn't start without the `Auth__*` settings.
+On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json` (ignored by git: never commit secrets). If yours is older than the sample, copy the missing settings or delete the file. <http://localhost:7071/api/health> answers 200 if the API is healthy: LamaPoll (by default the fake one) answers and has the survey, and the mock issuer is running. The API doesn't start without the `Auth__*` settings.
+
+### Run locally with the real LamaPoll
+
+First install the [Prerequisites](#prerequisites) and run `pnpm install`.
+
+Environment variables override `local.settings.json`. Set them only in the current terminal, so that the API key is neither saved in a file nor in the shell history. Never paste the key into a command.
+
+PowerShell 7:
+
+```powershell
+$env:LamaPoll__BaseUrl = "https://app.lamapoll.de/api/v2"
+$env:LamaPoll__SurveyName = "zgm-v"
+$env:LamaPoll__ApiKey = Read-Host -MaskInput "LamaPoll API key"; pnpm dev
+```
+
+bash or zsh (paste the key when the terminal waits, then press Enter; nothing is shown):
+
+```sh
+export LamaPoll__BaseUrl="https://app.lamapoll.de/api/v2" LamaPoll__SurveyName="zgm-v"
+read -rs LamaPoll__ApiKey && export LamaPoll__ApiKey && pnpm dev
+```
+
+1. <http://localhost:7071/api/health> answers 200 if LamaPoll accepts the key and has exactly one survey with this name. Otherwise the terminal shows the reason.
+2. Open <https://localhost:5173>. You are signed in as the synthetic test user and see the real number of finished responses per school and class.
+3. Close the terminal afterwards: this removes the key. Don't share screenshots or numbers of real schools in issues or pull requests.
 
 ### Build and test
 

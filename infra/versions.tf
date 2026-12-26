@@ -1,5 +1,6 @@
 terraform {
-  required_version = ">= 1.10.0"
+  # 1.12: prevent_destroy from a local (key_vault.tf).
+  required_version = ">= 1.12.0"
 
   required_providers {
     azurerm = {

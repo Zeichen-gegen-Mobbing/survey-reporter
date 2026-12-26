@@ -20,6 +20,17 @@ variable "environment" {
   }
 }
 
+variable "name_suffix" {
+  description = "Optional suffix for resource and app registration names, so several environments can share one resource group (e.g. the pull request number in staging)."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = can(regex("^[a-z0-9]{0,4}$", var.name_suffix))
+    error_message = "name_suffix must be at most 4 lowercase letters or digits, so that storage account and Key Vault names stay within 24 characters."
+  }
+}
+
 variable "location" {
   description = "Azure region of all resources except the Static Web App. It must be in the EU (NFR-23) and support Flex Consumption."
   type        = string
@@ -65,7 +76,7 @@ variable "function_maximum_instance_count" {
 }
 
 variable "lamapoll_survey_name" {
-  description = "Exact name of the current school year's survey in LamaPoll."
+  description = "Exact name of the survey in LamaPoll."
   type        = string
   default     = "zgm-v"
 }

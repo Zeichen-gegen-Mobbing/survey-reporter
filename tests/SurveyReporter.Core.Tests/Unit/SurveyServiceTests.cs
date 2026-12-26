@@ -1,17 +1,18 @@
+using System.Text.Json;
+
 namespace SurveyReporter.Core.Tests.Unit;
 
-/// <summary>Synthetic responses only.</summary>
-public class FinishedResponsesTests
+public class SurveyServiceTests
 {
     [Test]
     public async Task CountsFinishedResponsesPerSchoolGradeAndClass()
     {
-        var classes = FinishedResponses.CountByClass(
+        var classes = await CountFinishedByClass(
         [
-            Response("schule-a", "7", "a"),
-            Response("schule-a", "7", "a"),
-            Response("schule-a", "7", "b"),
-            Response("schule-b", "7", "a"),
+            "1;schule-a;7;a",
+            "1;schule-a;7;a",
+            "1;schule-a;7;b",
+            "1;schule-b;7;a",
         ]);
 
         await Assert.That(classes).IsEquivalentTo(
@@ -25,11 +26,11 @@ public class FinishedResponsesTests
     [Test]
     public async Task IgnoresUnfinishedResponses()
     {
-        var classes = FinishedResponses.CountByClass(
+        var classes = await CountFinishedByClass(
         [
-            Response("schule-a", "7", "a"),
-            Response("schule-a", "7", "a", finished: "0"),
-            Response("schule-b", "7", "a", finished: ""),
+            "1;schule-a;7;a",
+            "0;schule-a;7;a",
+            ";schule-b;7;a",
         ]);
 
         await Assert.That(classes).IsEquivalentTo([new ClassResponses("schule-a", "7", "a", 1)]);
@@ -38,11 +39,11 @@ public class FinishedResponsesTests
     [Test]
     public async Task KeepsResponsesWithoutGradeOrClassAsTheirOwnGroup()
     {
-        var classes = FinishedResponses.CountByClass(
+        var classes = await CountFinishedByClass(
         [
-            Response("schule-a", "", ""),
-            Response("schule-a", "7", ""),
-            Response("schule-a", "7", "a"),
+            "1;schule-a;;",
+            "1;schule-a;7;",
+            "1;schule-a;7;a",
         ]);
 
         await Assert.That(classes).IsEquivalentTo(
@@ -57,7 +58,7 @@ public class FinishedResponsesTests
     public async Task IgnoresCaseLikeTheManualEvaluation()
     {
         // The maintainer's evaluation script groups without regard to case.
-        var classes = FinishedResponses.CountByClass([Response("schule-a", "7", "a"), Response("Schule-A", "7", "A")]);
+        var classes = await CountFinishedByClass(["1;schule-a;7;a", "1;Schule-A;7;A"]);
 
         await Assert.That(classes).IsEquivalentTo([new ClassResponses("schule-a", "7", "a", 2)]);
     }
@@ -65,12 +66,12 @@ public class FinishedResponsesTests
     [Test]
     public async Task SortsBySchoolThenGradeAsNumberThenClass()
     {
-        var classes = FinishedResponses.CountByClass(
+        var classes = await CountFinishedByClass(
         [
-            Response("schule-b", "5", "a"),
-            Response("schule-a", "10", "a"),
-            Response("schule-a", "9", "b"),
-            Response("schule-a", "9", "a"),
+            "1;schule-b;5;a",
+            "1;schule-a;10;a",
+            "1;schule-a;9;b",
+            "1;schule-a;9;a",
         ]);
 
         await Assert.That(classes.Select(c => $"{c.School} {c.Grade}{c.Class}").ToList())
@@ -80,14 +81,14 @@ public class FinishedResponsesTests
     [Test]
     public async Task NoResponsesGiveNoClasses()
     {
-        await Assert.That(FinishedResponses.CountByClass([])).IsEmpty();
+        await Assert.That(await CountFinishedByClass([])).IsEmpty();
     }
 
-    private static Dictionary<string, string> Response(string school, string grade, string schoolClass, string finished = "1") => new()
+    private static async Task<IReadOnlyList<ClassResponses>> CountFinishedByClass(string[] rows)
     {
-        ["vFINISHED"] = finished,
-        ["vATTR1"] = school,
-        ["vATTR2"] = grade,
-        ["vATTR3"] = schoolClass,
-    };
+        var data = string.Concat(rows.Prepend("vFINISHED;vATTR1;vATTR2;vATTR3").Select(row => row + "\n"));
+        using var lamaPoll = new FakeLamaPoll("""[{"id":7,"name":"test-survey"}]""", JsonSerializer.Serialize(new { success = true, data }));
+
+        return await new SurveyService(lamaPoll.Client).CountFinishedByClassAsync();
+    }
 }
