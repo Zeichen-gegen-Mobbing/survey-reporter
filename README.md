@@ -82,7 +82,7 @@ On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `l
 
 ### Run locally with the real LamaPoll
 
-First set up Node.js 26, pnpm and Azure Functions Core Tools and run `pnpm install`, see [Prerequisites](#prerequisites).
+First install the [Prerequisites](#prerequisites) and run `pnpm install`.
 
 Environment variables override `local.settings.json`. Set them only in the current terminal, so that the API key is neither saved in a file nor in the shell history. Never paste the key into a command.
 
