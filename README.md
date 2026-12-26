@@ -87,18 +87,16 @@ Environment variables override `local.settings.json`. Set them only in the curre
 PowerShell 7:
 
 ```powershell
-$env:LamaPoll__ApiKey = Read-Host -MaskInput "LamaPoll API key"
 $env:LamaPoll__BaseUrl = "https://app.lamapoll.de/api/v2"
 $env:LamaPoll__SurveyName = "zgm-v"
-pnpm dev
+$env:LamaPoll__ApiKey = Read-Host -MaskInput "LamaPoll API key"; pnpm dev
 ```
 
-bash or zsh:
+bash or zsh (paste the key when the terminal waits, then press Enter; nothing is shown):
 
 ```sh
-read -rs LamaPoll__ApiKey && export LamaPoll__ApiKey   # paste the key, press Enter; nothing is shown
 export LamaPoll__BaseUrl="https://app.lamapoll.de/api/v2" LamaPoll__SurveyName="zgm-v"
-pnpm dev
+read -rs LamaPoll__ApiKey && export LamaPoll__ApiKey && pnpm dev
 ```
 
 1. <http://localhost:7071/api/health> answers 200 if LamaPoll accepts the key and has exactly one survey with this name. Otherwise the terminal shows the reason.
