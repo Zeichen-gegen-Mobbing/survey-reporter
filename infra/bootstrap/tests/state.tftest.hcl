@@ -120,6 +120,13 @@ override_resource {
   }
 }
 
+override_resource {
+  target = time_static.this
+  values = {
+    rfc3339 = "2026-10-17T12:34:56Z"
+  }
+}
+
 run "state_storage_names_and_regions" {
   command = plan
 
@@ -203,8 +210,8 @@ run "staging_budget" {
   }
 
   assert {
-    condition     = one(azurerm_consumption_budget_resource_group.this.time_period).start_date == formatdate("YYYY-MM-01'T'00:00:00'Z'", plantimestamp())
-    error_message = "Azure accepts only the first day of the current month as start date of a new monthly budget."
+    condition     = one(azurerm_consumption_budget_resource_group.this.time_period).start_date == "2026-10-01T00:00:00Z"
+    error_message = "The budget must start on the first day of the month it is created in."
   }
 
   assert {

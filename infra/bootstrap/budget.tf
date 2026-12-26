@@ -16,6 +16,10 @@ resource "azurerm_monitor_action_group" "this" {
   }
 }
 
+# Azure only accepts the current or a future month when the budget is created.
+# The state keeps this time, so later runs don't replace the budget.
+resource "time_static" "this" {}
+
 resource "azurerm_consumption_budget_resource_group" "this" {
   name              = "budget-${var.workload}-${local.staging_environment}"
   resource_group_id = azurerm_resource_group.staging.id
@@ -23,17 +27,12 @@ resource "azurerm_consumption_budget_resource_group" "this" {
   time_grain        = "Monthly"
 
   time_period {
-    start_date = formatdate("YYYY-MM-01'T'00:00:00'Z'", plantimestamp())
+    start_date = formatdate("YYYY-MM-01'T'00:00:00'Z'", time_static.this.rfc3339)
   }
 
   notification {
     operator       = "GreaterThanOrEqualTo"
     threshold      = 80
     contact_groups = [azurerm_monitor_action_group.this.id]
-  }
-
-  lifecycle {
-    # Azure wants the current month when the budget is created. Later runs must not replace it.
-    ignore_changes = [time_period]
   }
 }
