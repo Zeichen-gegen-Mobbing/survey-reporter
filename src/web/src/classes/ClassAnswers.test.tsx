@@ -171,6 +171,36 @@ describe('ClassAnswers', () => {
     ).toBeNull();
   });
 
+  it('speaks only of the other criteria if questions are missing', async () => {
+    await renderAnswers({
+      situations: null,
+      uncheckedCriteria: ['Harm'],
+      participants: [],
+    });
+
+    expect(
+      screen.getByText(
+        'In dieser Klasse erfüllt niemand eines der übrigen Kriterien.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing about the criteria if all questions are missing', async () => {
+    await renderAnswers({
+      situations: null,
+      uncheckedCriteria: [
+        'Frequency',
+        'Duration',
+        'PowerImbalance',
+        'Harm',
+        'Helplessness',
+      ],
+      participants: [],
+    });
+
+    expect(screen.queryByText(/erfüllt niemand/)).toBeNull();
+  });
+
   it('says if nobody meets a criterion', async () => {
     await renderAnswers({ situations: 0, participants: [] });
 

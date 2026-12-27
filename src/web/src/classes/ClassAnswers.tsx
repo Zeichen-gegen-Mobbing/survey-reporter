@@ -69,16 +69,21 @@ export function ClassAnswers({
                 {situations === 1 ? 'erfüllt' : 'erfüllen'} alle fünf Kriterien
               </p>
             )}
-            {participants.length > 0 ? (
+            {participants.length > 0 && (
               <AnswersTable
                 participants={participants}
                 checkedCriteria={criteria.filter(
                   ({ key }) => !uncheckedCriteria.includes(key),
                 )}
               />
-            ) : (
-              <p>In dieser Klasse erfüllt niemand eines der Kriterien.</p>
             )}
+            {participants.length === 0 &&
+              uncheckedCriteria.length < criteria.length && (
+                <p>
+                  In dieser Klasse erfüllt niemand eines der{' '}
+                  {uncheckedCriteria.length > 0 && 'übrigen '}Kriterien.
+                </p>
+              )}
           </>
         )}
       </SurveyData>
