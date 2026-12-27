@@ -8,7 +8,7 @@ namespace SurveyReporter.Api.Functions;
 
 public sealed partial class ClassesFunction(SurveyService surveys, ILogger<ClassesFunction> logger)
 {
-    /// <summary>All schools and classes of the current survey with their number of finished responses.</summary>
+    /// <summary>All schools and classes of the current survey with their number of finished responses and bullying situations.</summary>
     [Function("Classes")]
     [ProducesResponseType<IReadOnlyList<ClassResponses>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

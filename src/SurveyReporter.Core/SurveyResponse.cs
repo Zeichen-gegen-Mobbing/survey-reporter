@@ -44,4 +44,19 @@ public sealed partial record SurveyResponse(
     [property: CsvColumn("V102")] string? CanStopItAlone = null)
 {
     public bool IsFinished => Finished == "1";
+
+    public bool HasAllBullyingQuestions => this is
+    {
+        Frequency: not null,
+        Duration: not null,
+        NumberOfPersons: not null,
+        IsStronger: not null,
+        IsOlder: not null,
+        IsMorePopular: not null,
+        IsSmarter: not null,
+        IsSuperiorOtherwise: not null,
+        Feeling: not null,
+        FeelsHelpless: not null,
+        CanStopItAlone: not null,
+    };
 }

@@ -17,14 +17,21 @@ public class ClassesFunctionTests
     private const string Survey = """[{"id":7,"name":"test-survey"}]""";
 
     [Test]
-    public async Task ReturnsTheClassesWithTheirFinishedResponses()
+    public async Task ReturnsTheClassesWithTheirCounts()
     {
-        var response = await Invoke(Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n1;schule-a;7;a\n0;schule-a;7;a\n"));
+        var response = await Invoke(Survey, Results(
+            "vFINISHED;vATTR1;vATTR2;vATTR3;V14;V15;V197;V17;V18;V19;V20;V21;V93;V198;V102\n"
+            + "1;schule-a;7;a;1;2;2;;;;;;1;1;\n1;schule-a;7;a;1;;;;;;;;;;\n0;schule-a;7;a;1;2;2;;;;;;1;1;\n"));
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
         await Assert.That(JsonNode.DeepEquals(
             JsonNode.Parse(response.Body),
-            JsonNode.Parse("""[{"school":"schule-a","grade":"7","class":"a","finishedResponses":1}]"""))).IsTrue().Because(response.Body);
+            JsonNode.Parse("""
+                [{
+                  "school": "schule-a", "grade": "7", "class": "a", "finishedResponses": 2,
+                  "bullying": { "situations": 1, "frequency": 2, "duration": 1, "powerImbalance": 1, "harm": 1, "helplessness": 1 }
+                }]
+                """))).IsTrue().Because(response.Body);
     }
 
     [Test]

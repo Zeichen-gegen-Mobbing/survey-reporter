@@ -6,7 +6,7 @@ namespace SurveyReporter.Core;
 public sealed class SurveyService(LamaPollClient lamaPoll)
 {
     /// <summary>
-    /// Counts the finished responses per school, grade and class, sorted by the same.
+    /// Counts the finished responses and bullying situations per school, grade and class, sorted by the same.
     /// Case is ignored, like in the maintainer's manual evaluation.
     /// </summary>
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
@@ -16,7 +16,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
         return responses
             .Where(response => response.IsFinished)
             .GroupBy(response => (response.School.ToUpperInvariant(), response.Grade.ToUpperInvariant(), response.Class.ToUpperInvariant()))
-            .Select(group => new ClassResponses(group.First().School, group.First().Grade, group.First().Class, group.Count()))
+            .Select(group => new ClassResponses(group.First().School, group.First().Grade, group.First().Class, group.Count(), BullyingCount.Of([.. group])))
             .OrderBy(c => c.School, StringComparer.OrdinalIgnoreCase)
             .ThenBy(c => GradeNumber(c.Grade))
             .ThenBy(c => c.Grade, StringComparer.OrdinalIgnoreCase)
