@@ -9,10 +9,9 @@ Decision records live in `docs/decisions/NNNN-<slug>.md`. Use the next free numb
 
 ## Rules
 
-- **Short:** about one screen. Add details only when the maintainer asks for them.
+- **Short:** about one screen. Add details only when the maintainer asks for them, and no implementation details such as error messages.
 - **Say everything once.** Don't repeat a point in another section.
-- **Ask each open question once.** Never ask again what the maintainer already answered; apply the answer instead.
-- **No speculative risks or safeguards.** List only risks that are real now. Handle the rest when they become a problem.
+- **Risks:** list only those that are real now.
 - **Don't record who proposed what.** The record states the decision, not its history.
 - **Status:** `proposed` until the maintainer accepts it; only the maintainer sets `accepted` (see AGENTS.md).
 - **Deciders:** a role, e.g. "maintainer", never a name.

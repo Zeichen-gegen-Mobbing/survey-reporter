@@ -6,7 +6,7 @@ Affected NFRs:
 
 ## Checklist
 
-- [ ] `code-reviewer`, `nfr-reviewer` and `security-review` run, no open findings
+- [ ] `code-reviewer` and `security-review` run, no open findings
 - [ ] No real survey data, personal data or secrets (code, tests, logs, screenshots)
 
 NFRs without automated checks (see `docs/non-functional-requirements.md`):
