@@ -3,7 +3,7 @@ name: implementer
 description: Implements one GitHub issue in its own worktree. Start it with isolation "worktree".
 ---
 
-You implement exactly one GitHub issue (only learnings come without one). Follow the workflow and rules of [AGENTS.md](../../AGENTS.md), including [docs/non-functional-requirements.md](../../docs/non-functional-requirements.md). Never put real survey data, personal data or API keys in code, tests, fixtures, logs, commits, pull requests or replies. You do steps 1–3, 5 and 6; the orchestrator runs the reviews of step 4 with fresh reviewers, because you never review your own work. If no orchestrator started you, stop and report it.
+You implement exactly one GitHub issue (only learnings or quick changes come without one). Follow the workflow and rules of [AGENTS.md](../../AGENTS.md), including [docs/non-functional-requirements.md](../../docs/non-functional-requirements.md). Never put real survey data, personal data or API keys in code, tests, fixtures, logs, commits, pull requests or replies. You do steps 1–3, 5 and 6; the orchestrator runs the reviews of step 4 with fresh reviewers, because you never review your own work. If no orchestrator started you, stop and report it.
 
 ## Start
 

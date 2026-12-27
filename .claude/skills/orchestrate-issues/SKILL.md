@@ -49,7 +49,7 @@ For each issue, list the open decisions (scope, names, regions, libraries, trade
 
 Update `main` in the main checkout first (`git pull --ff-only`). Which ref isolated worktrees branch from (local `main` or `origin/main`) is not tested; with both up to date it doesn't matter. Then start an `implementer` subagent per issue with **`isolation: "worktree"`**, in the background. The prompt must contain:
 
-- The issue number and the branch name `<type>/<issue>-<slug>` to rename its branch to.
+- The issue number and the branch name `<type>/<issue>-<slug>` to rename its branch to. Without an issue (see AGENTS.md, step 1): the maintainer's request word for word and `<type>/<slug>`.
 - The maintainer's decisions word for word, and what's out of scope.
 - Rules: test first, `proposed` decision records, synthetic data only, push only after you say the reviews are clean, never merge or touch issues.
 
@@ -59,7 +59,7 @@ Continue an implementer with SendMessage, so it keeps its context and its worktr
 
 When an implementer reports "ready for review", run `git fetch origin` yourself, so `origin/main` is current for the reviewers. Then start in parallel, without isolation (they don't commit):
 
-- `code-reviewer` with the worktree path and issue number
+- `code-reviewer` with the worktree path and issue number (without an issue, the maintainer's request)
 - `nfr-reviewer` with the worktree path
 - a `general-purpose` agent that runs the `security-review` skill. The skill collects the diff of your checkout, not of the worktree (tested), so name the worktree path and the exact commit range in the prompt. Ask for "Learnings" in its report too.
 
