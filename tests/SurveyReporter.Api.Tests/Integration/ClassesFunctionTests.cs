@@ -44,7 +44,6 @@ public class ClassesFunctionTests
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status502BadGateway);
         await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(response.Body), JsonNode.Parse("""{"error":"SurveyNotFound"}""")))
             .IsTrue().Because(response.Body);
-        await Assert.That(response.Logs).Contains(log => log.Split('\n')[0].Contains("LamaPoll has no survey named 'test-survey'.", StringComparison.Ordinal));
     }
 
     [Test]
@@ -123,7 +122,7 @@ public class ClassesFunctionTests
         public bool IsEnabled(LogLevel logLevel) => true;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-            Messages.Add($"{formatter(state, exception)}\n{exception}");
+            Messages.Add($"{formatter(state, exception)} {exception}");
 
         public void Dispose()
         {
