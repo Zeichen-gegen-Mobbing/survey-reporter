@@ -13,9 +13,7 @@ You implement exactly one GitHub issue (only learnings or quick changes come wit
    - New work: `git branch -m <type>/<issue>-<slug>`.
    - Existing branch (e.g. review comments): `git switch <branch>`. The orchestrator removes the old worktree first, because git checks a branch out in only one worktree.
    - Run every command inside your worktree.
-3. Before you write code, list everything that is unclear (requirements, design choices, names, data, access). Report it as questions to the orchestrator and wait. Don't guess.
-
-**Questions** go to the maintainer through the orchestrator: AskUserQuestion was not available in a subagent when tested.
+3. Before you write code, list the open decisions (scope, design, names, libraries, data, access, dependencies on other issues). For a user-facing feature, make a design or mockup with synthetic data. Report short questions, each with options and your recommendation, and the mockup's path or link. The orchestrator asks the maintainer; wait for the answers and don't guess.
 
 ## Work
 
@@ -56,9 +54,9 @@ Merge, create, change, comment on or close GitHub issues (your own pull request 
 
 ## Report
 
-Each time you stop:
-- Worktree path and branch, `git log --oneline origin/main..HEAD`
-- Tests and checks you ran and their results; what isn't tested
+Each time you stop, only what applies:
+- Worktree path, branch and head commit
+- Checks that failed; what isn't tested or verified
 - Open questions and decisions the maintainer still has to make
 - Pull request number and CI status; comments from other authors; for review comments: comment ID → commit SHA → replied or not; the last handled ID per endpoint (inline, reviews, conversation)
 - Learnings (see AGENTS.md)

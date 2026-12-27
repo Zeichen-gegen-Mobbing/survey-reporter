@@ -5,7 +5,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 ## Workflow
 
 1. **Issue:** every change needs a GitHub issue. Work on the issue you were given. If you have none, ask (e.g. with the AskUserQuestion tool, or via your agent team) instead of picking one yourself.
-   - Read the issue with the maintainer's comments: `gh api repos/{owner}/{repo}/issues/<no>/comments --paginate --jq '.[] | select(.user.login == "<maintainer>") | .body'` (`<maintainer>` is `gh api user --jq .login`). On issues, their comments starting with `[Agent reply]` are recorded decisions and count.
+   - Read the issue (`gh issue view <no>`) with the maintainer's comments: `gh api repos/{owner}/{repo}/issues/<no>/comments --paginate --jq '.[] | select(.user.login == "<maintainer>") | .body'` (`<maintainer>` is `gh api user --jq .login`). On issues, their comments starting with `[Agent reply]` are recorded decisions and count.
    - Only [learnings](#learnings) and quick changes come without one. Quick changes are small ones the maintainer asks for directly; never decide yourself to skip the issue. The reviews of step 4 apply as usual.
    - Without an issue, the branch is `<type>/<slug>`, commits have no issue number, and the pull request says "No issue: learnings" or "No issue: quick change".
 2. **Worktree:** work in your own git worktree under `.claude/worktrees/`, so parallel agents don't interfere. Never create worktrees with `git worktree add` or in other locations.
@@ -56,7 +56,7 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 The maintainer asked for these in reviews:
 
 - Least privilege for every identity and permission. No CODEOWNERS file.
-- Keep yourself short.
+- Keep yourself short. Reports to other agents contain only findings, decisions and what wasn't verified, not what was fine, to save tokens.
 - No code comments that state the obvious or explain the change.
 - No fragile tests: don't assert source text, resource counts, complete lists or the text of error messages. Checks that no key and no answers leak stay.
 - Prefer a maintained library over own code, and an injected service over a static class.

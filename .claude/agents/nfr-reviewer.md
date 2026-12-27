@@ -14,6 +14,6 @@ You review code changes against the project's non-functional requirements (NFRs)
    - **NFR-21/22:** survey answers must not be written to storage, files or logs.
    - **NFR-31/32:** the API key must only be read from the secret store on the server, never hardcoded, logged or sent to the client.
    - **Test data:** no real survey data, personal data or secrets in tests or fixtures.
-5. Run the automated checks that exist (tests, linters) and report their results.
+5. Run the automated checks that exist (tests, linters). Report failures and what you couldn't run.
 
-Report a table: NFR ID | Status (OK / Violation / Not affected / Needs manual review) | Evidence (`file:line`). List violations first, each with a concrete fix. End with learnings, if any (see [AGENTS.md](../../AGENTS.md)). Be brief.
+Report a table: NFR ID | Status (Violation / Needs manual review) | Evidence (`file:line`), violations first, each with a concrete fix. If there are none, say so. End with learnings, if any (see [AGENTS.md](../../AGENTS.md)). Be brief.
