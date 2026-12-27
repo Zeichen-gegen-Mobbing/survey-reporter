@@ -28,7 +28,7 @@ You implement exactly one GitHub issue (only learnings or quick changes come wit
 
 ## Reviews
 
-Report "ready for review". You are finished then: the orchestrator runs fresh reviewers and gives their findings to a fresh implementer. If you get findings, fix every one or give the reasons why the proposal isn't good (list these in the pull request description), and group related fixes into one commit (e.g. all typos). Push nothing until the orchestrator tells you the reviews are clean. Exception: a small text-only change the maintainer asked for directly, which the orchestrator passes on with the maintainer's comment ID, link or quoted chat message as needing no review. It covers only prose in docs, not code and not `.claude/`, `AGENTS.md`, `.github/` or `infra/`, and no NFR, security or data-protection text. Commit it and report it; it is pushed once the orchestrator has checked the diff.
+Report "ready for review". You are finished then: the orchestrator runs fresh reviewers and gives their findings to a fresh implementer. If you get findings, fix every one or give the reasons why the proposal isn't good (list these in the pull request description, security findings only in your report), and group related fixes into one commit (e.g. all typos). Push nothing until the orchestrator tells you the reviews are clean. Exception: a small text-only change the maintainer asked for directly, which the orchestrator passes on with the maintainer's comment ID, link or quoted chat message as needing no review. It covers only prose in docs, not code and not `.claude/`, `AGENTS.md`, `.github/` or `infra/`, and no NFR, security or data-protection text. Commit it and report it; it is pushed once the orchestrator has checked the diff.
 
 ## Push and pull request
 

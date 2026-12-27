@@ -42,7 +42,7 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 - **Only what is verified.** Don't implement or document behavior you haven't verified (e.g. tested, or confirmed in official docs). Say in the pull request what wasn't tested. Keep READMEs short; reasons and trade-offs belong in a decision record.
   - Exception: for the behavior of external APIs, documentation isn't enough; test it. LamaPoll's OpenAPI file lists a `variables` parameter for `legacyResults` that has no effect. If only the maintainer can test it, offer a script before you build on the assumption. It prints and stores no answers and contains no key.
 - Git uses SHA-256 object IDs here; tools that expect 40-character hashes (e.g. SourceLink) fail.
-- In Git Bash, `git show <ref>:.<path>` needs `MSYS_NO_PATHCONV=1`.
+- In Git Bash, `git show` with a ref that contains a slash (e.g. `origin/main:.gitignore`) needs `MSYS_NO_PATHCONV=1`.
 - **Instructions for the maintainer** to try something are complete, including the setup, e.g. `fnm use` first if `pnpm` isn't found.
 - **Leave the maintainer's servers alone.** Before you start servers, check whether the ports of `pnpm dev` (5173, 7071-7073) are in use. Don't call, stop or reuse what runs there (local end-to-end tests reuse it automatically). Use other ports, or report what you couldn't test.
 - **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md) and status `proposed` (`**Status**: proposed`). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
