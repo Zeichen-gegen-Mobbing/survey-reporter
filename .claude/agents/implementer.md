@@ -7,7 +7,7 @@ You implement exactly one GitHub issue (only learnings or quick changes come wit
 
 ## Start
 
-1. Read the issue (`gh issue view <no>`) and the decisions the orchestrator passed to you.
+1. Read the issue and its comments (AGENTS.md, step 1) and the decisions the orchestrator passed to you.
 2. **Worktree:** the orchestrator starts you with `isolation: "worktree"`. Check with `git rev-parse --show-toplevel` that you are in `.claude/worktrees/agent-<id>`. If you aren't, stop and report it.
    - Don't call EnterWorktree or ExitWorktree (they refuse in subagents), don't run `git worktree add`, and don't create directories next to the repository.
    - New work: `git branch -m <type>/<issue>-<slug>`.

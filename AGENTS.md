@@ -5,6 +5,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 ## Workflow
 
 1. **Issue:** every change needs a GitHub issue. Work on the issue you were given. If you have none, ask (e.g. with the AskUserQuestion tool, or via your agent team) instead of picking one yourself.
+   - Read the issue with the maintainer's comments: `gh api repos/{owner}/{repo}/issues/<no>/comments --paginate --jq '.[] | select(.user.login == "<maintainer>") | .body'` (`<maintainer>` is `gh api user --jq .login`). On issues, their comments starting with `[Agent reply]` are recorded decisions and count.
    - Only [learnings](#learnings) and quick changes come without one. Quick changes are small ones the maintainer asks for directly; never decide yourself to skip the issue. The reviews of step 4 apply as usual.
    - Without an issue, the branch is `<type>/<slug>`, commits have no issue number, and the pull request says "No issue: learnings" or "No issue: quick change".
 2. **Worktree:** work in your own git worktree under `.claude/worktrees/`, so parallel agents don't interfere. Never create worktrees with `git worktree add` or in other locations.
