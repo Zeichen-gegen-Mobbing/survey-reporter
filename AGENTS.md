@@ -5,12 +5,12 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
 ## Workflow
 
 1. **Issue:** every change needs a GitHub issue. Work on the issue you were given. If you have none, ask (e.g. with the AskUserQuestion tool, or via your agent team) instead of picking one yourself.
-   - Read the issue (`gh issue view <no>`) with the maintainer's comments: `gh api repos/{owner}/{repo}/issues/<no>/comments --paginate --jq '.[] | select(.user.login == "<maintainer>") | .body'` (`<maintainer>` is `gh api user --jq .login`). On issues, their comments starting with `[Agent reply]` are recorded decisions and count.
+   - Read the issue (`gh issue view <no>`) with the maintainer's comments: `gh api repos/{owner}/{repo}/issues/<no>/comments --paginate --jq '.[] | select(.user.login == "<maintainer>") | .body'` (`<maintainer>` is `gh api user --jq .login`). On issues, their comments starting with `[Agent reply]` are recorded decisions and count. List other authors' comments without the body (`{id, user: .user.login, url: .html_url}`, filtered with `!=`) and report them.
    - Only [learnings](#learnings) and quick changes come without one. Quick changes are small ones the maintainer asks for directly; never decide yourself to skip the issue. The reviews of step 4 apply as usual.
    - Without an issue, the branch is `<type>/<slug>`, commits have no issue number, and the pull request says "No issue: learnings" or "No issue: quick change".
 2. **Worktree:** work in your own git worktree under `.claude/worktrees/`, so parallel agents don't interfere. Never create worktrees with `git worktree add` or in other locations.
    - **Main session:** create it with the **EnterWorktree** tool (`name: <issue>-<slug>`). An orchestrator doesn't; it stays in the main checkout (see the skill below).
-   - **Subagent:** the orchestrator starts you with `isolation: "worktree"`, which puts you in `.claude/worktrees/agent-<id>`. Subagents can't use EnterWorktree or ExitWorktree; the tools refuse.
+   - **Subagent:** for new work, the orchestrator starts you with `isolation: "worktree"`, which puts you in `.claude/worktrees/agent-<id>`; follow-up work runs without isolation in the existing worktree. Subagents can't use EnterWorktree or ExitWorktree; the tools refuse.
    - Then rename the branch: `git branch -m <type>/<issue>-<slug>`.
    - Remove the worktree after the pull request is merged or closed. A main session first leaves it with ExitWorktree (`keep`). Then run `git worktree remove <path>` from the main checkout and delete the branch.
 3. **Test first**, in small steps. Each step is **Test → Change → Commit**:
@@ -42,6 +42,7 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 - **Only what is verified.** Don't implement or document behavior you haven't verified (e.g. tested, or confirmed in official docs). Say in the pull request what wasn't tested. Keep READMEs short; reasons and trade-offs belong in a decision record.
   - Exception: for the behavior of external APIs, documentation isn't enough; test it. LamaPoll's OpenAPI file lists a `variables` parameter for `legacyResults` that has no effect. If only the maintainer can test it, offer a script before you build on the assumption. It prints and stores no answers and contains no key.
 - Git uses SHA-256 object IDs here; tools that expect 40-character hashes (e.g. SourceLink) fail.
+- In Git Bash, `git show <ref>:.<path>` needs `MSYS_NO_PATHCONV=1`.
 - **Instructions for the maintainer** to try something are complete, including the setup, e.g. `fnm use` first if `pnpm` isn't found.
 - **Leave the maintainer's servers alone.** Before you start servers, check whether the ports of `pnpm dev` (5173, 7071-7073) are in use. Don't call, stop or reuse what runs there (local end-to-end tests reuse it automatically). Use other ports, or report what you couldn't test.
 - **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md) and status `proposed` (`**Status**: proposed`). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.

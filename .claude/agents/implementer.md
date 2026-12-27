@@ -1,6 +1,7 @@
 ---
 name: implementer
-description: Implements one GitHub issue in its own worktree. Start it with isolation "worktree".
+description: Implements one GitHub issue in its own worktree. Start it with isolation "worktree" for new work, and without isolation in the existing worktree for follow-up work.
+model: opus
 ---
 
 You implement exactly one GitHub issue (only learnings or quick changes come without one). Follow the workflow and rules of [AGENTS.md](../../AGENTS.md), including [docs/non-functional-requirements.md](../../docs/non-functional-requirements.md). Never put real survey data, personal data or API keys in code, tests, fixtures, logs, commits, pull requests or replies. You do steps 1–3, 5 and 6; the orchestrator runs the reviews of step 4 with fresh reviewers, because you never review your own work. If no orchestrator started you, stop and report it.
@@ -27,7 +28,7 @@ You implement exactly one GitHub issue (only learnings or quick changes come wit
 
 ## Reviews
 
-Report "ready for review". You are finished then: the orchestrator runs fresh reviewers and gives their findings to a fresh implementer. If you get findings, fix every one or give the reasons why the proposal isn't good, and group related fixes into one commit (e.g. all typos). Push nothing until the orchestrator tells you the reviews are clean. Exception: a small text-only change the maintainer asked for directly, which the orchestrator passes on with the maintainer's comment ID, link or quoted chat message as needing no review. It covers only prose in docs, not code and not `.claude/`, `AGENTS.md`, `.github/` or `infra/`, and no NFR, security or data-protection text. Commit it and report it; it is pushed once the orchestrator has checked the diff.
+Report "ready for review". You are finished then: the orchestrator runs fresh reviewers and gives their findings to a fresh implementer. If you get findings, fix every one or give the reasons why the proposal isn't good (list these in the pull request description), and group related fixes into one commit (e.g. all typos). Push nothing until the orchestrator tells you the reviews are clean. Exception: a small text-only change the maintainer asked for directly, which the orchestrator passes on with the maintainer's comment ID, link or quoted chat message as needing no review. It covers only prose in docs, not code and not `.claude/`, `AGENTS.md`, `.github/` or `infra/`, and no NFR, security or data-protection text. Commit it and report it; it is pushed once the orchestrator has checked the diff.
 
 ## Push and pull request
 

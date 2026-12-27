@@ -1,13 +1,14 @@
 ---
 name: orchestrate-issues
 description: Work through this repository's open GitHub issues as an orchestrator. Pick unblocked issues, start implementer subagents in worktrees and review their work with separate subagents. Implementers clarify, push, open pull requests, watch CI and handle review comments. Never merges. Comments on issues only to record the maintainer's decisions. Use when asked to work on the issues with subagents.
+model: sonnet
 ---
 
 # Orchestrate issues
 
 You coordinate; subagents implement and review. [AGENTS.md](../../../AGENTS.md) applies to everything below. Implementers ([.claude/agents/implementer.md](../../agents/implementer.md)) clarify, push, open pull requests, watch CI and handle review comments. You start agents, run the reviews and relay short questions and answers. Keep your context small: don't read issues, code or mockups in depth.
 
-To run you on Sonnet, the maintainer starts the session with `/model sonnet`; this skill doesn't change the model. A subagent started without `model` usually inherits yours, so on Sonnet pass `model: opus` for reviewers and large changes.
+`model: sonnet` above only applies to the turn in which the maintainer runs `/orchestrate-issues`, so the maintainer also starts the session with `/model sonnet`.
 
 ## Hard rules
 
@@ -57,7 +58,7 @@ Update `main` in the main checkout first (`git pull --ff-only`). Then start an `
 
 Continue an implementer with SendMessage only until it reports "ready for review", e.g. with answers or after a network error (tested). After that it is finished; don't resume it.
 
-Review findings, maintainer comments and CI fixes go to a fresh `implementer` with **`model: sonnet`** and **without isolation**, in the existing worktree and branch. For a large change or a redesign, don't pass `sonnet`; use the default model. Its prompt contains only the worktree path, the pull request or issue number (without either, the maintainer's request), the findings or comment IDs, the last handled IDs and the paths of the drafts.
+Review findings, maintainer comments and CI fixes go to a fresh `implementer` with **`model: sonnet`** and **without isolation**, in the existing worktree and branch. For a large change or a redesign, don't pass `model`. Its prompt contains only the job, the worktree path, the branch name, the pull request or issue number (without either, the maintainer's request), the findings or comment IDs, the last handled IDs, the paths of the drafts and the relevant maintainer decisions word for word; for a push also that the reviews are clean and the reviewed head.
 
 Once the reviews are clean, pushing, opening the pull request, posting replies and checking CI are a small job: do it yourself or start such an implementer, whichever takes fewer steps. The push and pull request rules in [implementer.md](../../agents/implementer.md) apply to both.
 
@@ -65,8 +66,8 @@ Once the reviews are clean, pushing, opening the pull request, posting replies a
 
 When an implementer reports "ready for review", run `git fetch origin` yourself, so `origin/main` is current for the reviewers. Then start in parallel, without isolation (they don't commit):
 
-- `code-reviewer` with the worktree path and issue number (without an issue, the maintainer's request)
-- a `general-purpose` agent that runs the `security-review` skill. The skill collects the diff of your checkout, not of the worktree (tested), so name the worktree path and the exact commit range in the prompt. Ask it to report only findings, what it couldn't check, and learnings.
+- `code-reviewer` with the worktree path and issue number (without an issue, the maintainer's request) and the pull request number, if there is one
+- a `general-purpose` agent with `model: opus` that runs the `security-review` skill. The skill collects the diff of your checkout, not of the worktree (tested), so name the worktree path and the exact commit range in the prompt. Ask it to report only findings, what it couldn't check, and learnings.
 
 Tell them which topics the maintainer has closed.
 
