@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ClassSelection } from './ClassSelection';
 
 const classes = [
@@ -19,8 +19,11 @@ const cell = (name: string) => screen.getByRole('gridcell', { name });
 const queryCell = (name: string) => screen.queryByRole('gridcell', { name });
 const sortBy = (name: string) =>
   fireEvent.click(screen.getByRole('columnheader', { name }));
-const selection = () =>
-  screen.getByRole('status', { name: 'Ausgewählte Klasse' });
+const renderTable = (rows = classes) => {
+  const onOpen = vi.fn();
+  render(<ClassSelection classes={rows} onOpen={onOpen} />);
+  return onOpen;
+};
 
 function search(text: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
@@ -38,7 +41,7 @@ const column = (index: number) =>
 
 describe('ClassSelection', () => {
   it('shows every class with its school and number of finished responses', () => {
-    render(<ClassSelection classes={classes} />);
+    renderTable();
 
     const row = cell('8C').closest<HTMLElement>('[role=row]')!;
     expect(within(row).getByText('schule-b')).toBeInTheDocument();
@@ -46,7 +49,7 @@ describe('ClassSelection', () => {
   });
 
   it('sorts classes by their number, then by their letter', () => {
-    render(<ClassSelection classes={classes} />);
+    renderTable();
 
     sortBy('Klasse');
 
@@ -54,7 +57,7 @@ describe('ClassSelection', () => {
   });
 
   it('sorts the finished responses as numbers', () => {
-    render(<ClassSelection classes={classes} />);
+    renderTable();
 
     sortBy('Beendete Antworten');
 
@@ -62,7 +65,7 @@ describe('ClassSelection', () => {
   });
 
   it('filters by the class as shown', async () => {
-    render(<ClassSelection classes={classes} />);
+    renderTable();
 
     search('8c');
 
@@ -70,60 +73,46 @@ describe('ClassSelection', () => {
     expect(cell('8C')).toBeInTheDocument();
   });
 
-  it('selects the clicked class and changes the selection', () => {
-    render(<ClassSelection classes={classes} />);
+  it('opens the clicked class', () => {
+    const onOpen = renderTable();
 
     fireEvent.click(cell('8C'));
-    expect(selection()).toHaveTextContent('schule-b');
-    expect(selection()).toHaveTextContent('8C');
-    expect(selection()).toHaveTextContent('100');
 
-    fireEvent.click(cell('5A'));
-    expect(selection()).toHaveTextContent('5A');
-    expect(selection()).not.toHaveTextContent('8C');
-  });
-
-  it('selects the focused class with the keyboard', () => {
-    render(<ClassSelection classes={classes} />);
-
-    fireEvent.keyDown(cell('8C'), { key: ' ', shiftKey: true });
-
-    expect(selection()).toHaveTextContent('8C');
-  });
-
-  it('keeps the selected class when a filter hides it', async () => {
-    render(<ClassSelection classes={classes} />);
-    fireEvent.click(cell('8C'));
-
-    search('schule-a');
-
-    await waitFor(() => expect(queryCell('8C')).toBeNull());
-    expect(selection()).toHaveTextContent('8C');
-  });
-
-  it('can select a class without school, grade and class', () => {
-    render(
-      <ClassSelection
-        classes={[{ school: '', grade: '', class: '', finishedResponses: 1 }]}
-      />,
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ school: 'schule-b', grade: '8', class: 'c' }),
+      'Schule: schule-b, Klasse: 8C',
     );
+  });
+
+  it('opens the focused class with the keyboard', () => {
+    const onOpen = renderTable();
+
+    fireEvent.keyDown(cell('5B'), { key: 'Enter' });
+
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ grade: '5', class: 'b' }),
+      'Schule: schule-a, Klasse: 5B',
+    );
+  });
+
+  it('can open a class without school, grade and class', () => {
+    const row = { school: '', grade: '', class: '', finishedResponses: 1 };
+    const onOpen = renderTable([row]);
 
     fireEvent.click(cell('ohne Klassenangabe'));
 
-    expect(selection()).toHaveTextContent('ohne Angabe');
-    expect(selection()).toHaveTextContent('ohne Klassenangabe');
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ school: '', grade: '', class: '' }),
+      'Schule: ohne Angabe, Klasse: ohne Klassenangabe',
+    );
   });
 
   it('tells classes of a school with the same label apart', () => {
-    render(
-      <ClassSelection
-        classes={[
-          { school: 'schule-a', grade: '', class: '7a', finishedResponses: 1 },
-          { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 2 },
-          { school: 'schule-b', grade: '7', class: 'a', finishedResponses: 3 },
-        ]}
-      />,
-    );
+    renderTable([
+      { school: 'schule-a', grade: '', class: '7a', finishedResponses: 1 },
+      { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 2 },
+      { school: 'schule-b', grade: '7', class: 'a', finishedResponses: 3 },
+    ]);
 
     expect(
       cell('7A (Klassenstufe: ohne Angabe, Klasse: 7a)'),

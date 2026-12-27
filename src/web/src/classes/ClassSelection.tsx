@@ -1,7 +1,7 @@
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
-import { deDE } from '@mui/x-data-grid/locales';
-import { useMemo, useState } from 'react';
+import { DataGrid, useGridApiRef, type GridColDef } from '@mui/x-data-grid';
+import { useEffect, useMemo, useRef } from 'react';
 import type { components } from '../api/schema';
+import { localeText, withoutExport } from './dataGrid';
 
 export type ClassResponses = components['schemas']['ClassResponses'];
 
@@ -30,9 +30,33 @@ const rowId = (row: ClassResponses) =>
 // Sorts 5A before 10A.
 const { compare } = new Intl.Collator('de', { numeric: true });
 
-/** All classes as a table. The selected class is only in memory: in the URL it would end up in the browser history. */
-export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
-  const [selected, setSelected] = useState<ClassResponses>();
+/** All classes as a table. */
+export function ClassSelection({
+  classes,
+  hidden = false,
+  onOpen,
+}: {
+  classes: ClassResponses[];
+  /** Hides the table, but keeps its filter, sorting and scroll position. */
+  hidden?: boolean;
+  onOpen: (row: ClassResponses, label: string) => void;
+}) {
+  const grid = useGridApiRef();
+  const lastOpened = useRef<ClassResponses>(undefined);
+
+  const open = (row: ClassResponses) => {
+    lastOpened.current = row;
+    onOpen(
+      row,
+      `Schule: ${orMissing(row.school)}, Klasse: ${classLabel(row, classes)}`,
+    );
+  };
+
+  useEffect(() => {
+    if (!hidden && lastOpened.current) {
+      grid.current?.setCellFocus(rowId(lastOpened.current), 'class');
+    }
+  }, [grid, hidden]);
 
   const columns = useMemo<GridColDef<ClassResponses>[]>(
     () => [
@@ -60,35 +84,33 @@ export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
   );
 
   return (
-    <>
-      <h2 id="selected-class">Ausgewählte Klasse</h2>
-      <p role="status" aria-labelledby="selected-class">
-        {selected
-          ? `Schule: ${orMissing(selected.school)}, Klasse: ${classLabel(selected, classes)}, beendete Antworten: ${selected.finishedResponses}`
-          : 'Klicke in der Tabelle auf eine Klasse oder drücke dort Umschalt+Leertaste.'}
+    <div hidden={hidden}>
+      <h2>Klassen</h2>
+      <p>
+        Klicke auf eine Klasse oder drücke in der Tabelle die Eingabetaste, um
+        die Antworten der Klasse zu sehen.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <DataGrid
+          apiRef={grid}
           aria-label="Beendete Antworten je Klasse"
           rows={classes}
           columns={columns}
           getRowId={rowId}
-          localeText={deDE.components.MuiDataGrid.defaultProps.localeText}
+          localeText={localeText}
           showToolbar
-          slotProps={{
-            toolbar: {
-              csvOptions: { disableToolbarButton: true },
-              printOptions: { disableToolbarButton: true },
-            },
-          }}
+          slotProps={{ toolbar: withoutExport }}
           disableColumnSelector
-          disableMultipleRowSelection
-          keepNonExistentRowsSelected
-          onRowSelectionModelChange={({ ids }) =>
-            setSelected(classes.find((row) => ids.has(rowId(row))))
-          }
+          rowSelection={false}
+          onRowClick={({ row }) => open(row)}
+          onCellKeyDown={({ row }, { key }) => {
+            if (key === 'Enter') {
+              open(row);
+            }
+          }}
+          sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </div>
-    </>
+    </div>
   );
 }

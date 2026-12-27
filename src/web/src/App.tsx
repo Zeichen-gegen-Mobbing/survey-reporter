@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box';
+import CssBaseline from '@mui/material/CssBaseline';
 import { useMemo } from 'react';
 import { createApiClient, type ApiClient } from './api/client';
 import type { Auth } from './auth/auth';
@@ -13,11 +15,12 @@ export function App({ auth, client }: { auth: Auth; client?: ApiClient }) {
   );
 
   return (
-    <main>
+    <Box component="main" sx={{ px: 3, pb: 3 }}>
+      <CssBaseline />
       <h1>Umfrageauswertung</h1>
       <SignIn auth={auth}>
         {(account) => <Classes client={api} username={account.username} />}
       </SignIn>
-    </main>
+    </Box>
   );
 }

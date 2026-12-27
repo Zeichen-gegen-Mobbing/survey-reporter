@@ -27,20 +27,46 @@ test('a Social Visionary signs in, sees the classes and signs out (web -> API ->
   await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
 });
 
-test('a Social Visionary filters the classes and selects one', async ({
+test('a Social Visionary opens a class, filters the answers and goes back', async ({
   page,
 }) => {
   await signInAs(page, 'social-visionary');
+  const url = page.url();
 
   await page.getByRole('button', { name: 'Suchen' }).click();
   await page.getByRole('searchbox').fill('10a');
   await expect(page.getByRole('gridcell', { name: '7A' })).toBeHidden();
   await page.getByRole('gridcell', { name: '10A' }).click();
 
-  // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs); unfinished responses don't count.
+  // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs).
   await expect(
-    page.getByRole('status', { name: 'Ausgewählte Klasse' }),
-  ).toHaveText('Schule: schule-a, Klasse: 10A, beendete Antworten: 19');
+    page.getByRole('heading', { name: 'Schule: schule-a, Klasse: 10A' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('6 von 19 erfüllen alle fünf Kriterien'),
+  ).toBeVisible();
+  expect(page.url()).toBe(url);
+
+  await page.getByRole('slider', { name: /mindestens/ }).press('End');
+  const nearMiss = page.getByRole('gridcell', { name: /^4 von 5/ }).first();
+  await expect(nearMiss).toBeHidden();
+  await page.getByRole('slider', { name: /mindestens/ }).press('Home');
+  await expect(nearMiss).toBeVisible();
+
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Spalten' }).click();
+  await page.getByRole('option', { name: 'Machtungleichgewicht' }).click();
+  await page.getByRole('combobox', { name: 'Wert' }).click();
+  await page.getByRole('option', { name: 'Merkmale? älter' }).click();
+  await page.keyboard.press('Escape');
+  await expect(nearMiss).toBeHidden();
+  await expect(
+    page.getByRole('gridcell', { name: /älter, beliebter/ }).first(),
+  ).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole('gridcell', { name: '10A' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: '7A' })).toBeHidden();
 });
 
 test('a user without the role sees that the account has no access', async ({

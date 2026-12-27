@@ -1,4 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createApiClient } from '../api/client';
 import { RedirectingError } from '../auth/auth';
@@ -154,5 +160,78 @@ describe('Classes', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.getByText('Antworten werden geladen …')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('opens the answers of a class as a step in the history', async () => {
+    const requests: Request[] = [];
+    const client = createApiClient('http://localhost/api', (request) => {
+      requests.push(request);
+      return Promise.resolve(
+        Response.json(
+          request.method === 'POST'
+            ? {
+                finishedResponses: 12,
+                situations: 0,
+                uncheckedCriteria: [],
+                participants: [],
+              }
+            : [
+                {
+                  school: 'schule-a',
+                  grade: '7',
+                  class: 'a',
+                  finishedResponses: 12,
+                },
+              ],
+        ),
+      );
+    });
+    render(<Classes client={client} username="user@example.invalid" />);
+    const url = window.location.href;
+
+    fireEvent.click(await screen.findByRole('gridcell', { name: '7A' }));
+
+    const heading = screen.getByRole('heading', {
+      name: 'Schule: schule-a, Klasse: 7A',
+    });
+    expect(heading).toHaveFocus();
+    expect(screen.queryByRole('grid')).toBeNull();
+    expect(await screen.findByText('0 von 12')).toBeVisible();
+    expect(requests).toHaveLength(2);
+    expect(await requests[1]!.json()).toEqual({
+      school: 'schule-a',
+      grade: '7',
+      class: 'a',
+    });
+    expect(requests[1]!.url).toBe('http://localhost/api/classes/answers');
+    expect(window.location.href).toBe(url);
+    expect(JSON.stringify(window.history.state)).not.toContain('schule-a');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Zurück zur Klassenauswahl/ }),
+    );
+
+    await waitFor(() => expect(screen.getByRole('grid')).toBeVisible());
+    expect(heading).not.toBeInTheDocument();
+  });
+
+  it('stays in the class table if the history has a step from before a reload', async () => {
+    render(
+      <Classes
+        client={apiAnswering(200, [
+          { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 1 },
+        ])}
+        username="user@example.invalid"
+      />,
+    );
+    await screen.findByRole('grid');
+
+    act(() => {
+      window.dispatchEvent(
+        new PopStateEvent('popstate', { state: { step: 'other' } }),
+      );
+    });
+
+    expect(screen.getByRole('grid')).toBeVisible();
   });
 });
