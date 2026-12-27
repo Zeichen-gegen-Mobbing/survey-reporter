@@ -1,9 +1,16 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { ClassSelection } from './ClassSelection';
 
 const classes = [
   { school: 'schule-a', grade: '10', class: 'a', finishedResponses: 9 },
+  { school: 'schule-a', grade: '5', class: 'b', finishedResponses: 11 },
   { school: 'schule-a', grade: '5', class: 'a', finishedResponses: 24 },
   { school: 'schule-b', grade: '8', class: 'c', finishedResponses: 100 },
 ];
@@ -43,7 +50,7 @@ describe('ClassSelection', () => {
 
     sortBy('Klasse');
 
-    expect(column(1)).toEqual(['5A', '8C', '10A']);
+    expect(column(1)).toEqual(['5A', '5B', '8C', '10A']);
   });
 
   it('sorts the finished responses as numbers', () => {
@@ -51,7 +58,7 @@ describe('ClassSelection', () => {
 
     sortBy('Beendete Antworten');
 
-    expect(column(2)).toEqual(['9', '24', '100']);
+    expect(column(2)).toEqual(['9', '11', '24', '100']);
   });
 
   it('filters by the class as shown', async () => {
@@ -59,7 +66,7 @@ describe('ClassSelection', () => {
 
     search('8c');
 
-    await vi.waitFor(() => expect(queryCell('10A')).toBeNull());
+    await waitFor(() => expect(queryCell('10A')).toBeNull());
     expect(cell('8C')).toBeInTheDocument();
   });
 
@@ -90,7 +97,7 @@ describe('ClassSelection', () => {
 
     search('schule-a');
 
-    await vi.waitFor(() => expect(queryCell('8C')).toBeNull());
+    await waitFor(() => expect(queryCell('8C')).toBeNull());
     expect(selection()).toHaveTextContent('8C');
   });
 
