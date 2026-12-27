@@ -18,8 +18,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
    2. Implement the change until the test passes.
    3. Commit test and implementation together (`feat: …`, `fix: …`, …).
 4. **Review before pushing:** fresh reviewer subagents review all changes before each push (with an orchestrator, it starts them). The implementer never reviews its own work; it fixes every finding or gives the reasons why the proposal isn't good:
-   - **`code-reviewer`** ([.claude/agents/code-reviewer.md](.claude/agents/code-reviewer.md)): issue solved, correctness, tests, design, commits.
-   - **`nfr-reviewer`** ([.claude/agents/nfr-reviewer.md](.claude/agents/nfr-reviewer.md)): non-functional requirements.
+   - **`code-reviewer`** ([.claude/agents/code-reviewer.md](.claude/agents/code-reviewer.md)): issue solved, correctness, tests, design, commits, non-functional requirements.
    - **`security-review`** skill (`/security-review`): security review of the pending changes.
    - **Manual check (big changes):** run the app locally (`pnpm dev`), click through the changed flows in a real browser and report in the pull request what you did and saw.
 

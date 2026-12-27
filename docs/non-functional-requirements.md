@@ -4,7 +4,7 @@ These requirements apply to **every change**. Functional requirements are tracke
 
 **IDs:** `NFR-<topic><no>` (topic = tens digit). New requirements get the next free number in their topic. Never reuse an ID.
 
-**Check:** *Automated* checks run in CI; *planned* ones are created with the first code that touches the NFR. *Review* NFRs are listed in the pull request template and checked by the `nfr-reviewer` subagent and the human reviewer.
+**Check:** *Automated* checks run in CI; *planned* ones are created with the first code that touches the NFR. *Review* NFRs are listed in the pull request template and checked by the `code-reviewer` subagent and the human reviewer.
 
 | ID | Requirement | Check |
 | --- | --- | --- |

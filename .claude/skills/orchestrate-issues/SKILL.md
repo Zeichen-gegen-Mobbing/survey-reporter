@@ -66,7 +66,6 @@ Once the reviews are clean, pushing, opening the pull request, posting replies a
 When an implementer reports "ready for review", run `git fetch origin` yourself, so `origin/main` is current for the reviewers. Then start in parallel, without isolation (they don't commit):
 
 - `code-reviewer` with the worktree path and issue number (without an issue, the maintainer's request)
-- `nfr-reviewer` with the worktree path
 - a `general-purpose` agent that runs the `security-review` skill. The skill collects the diff of your checkout, not of the worktree (tested), so name the worktree path and the exact commit range in the prompt. Ask it to report only findings, what it couldn't check, and learnings.
 
 Tell them which topics the maintainer has closed.
