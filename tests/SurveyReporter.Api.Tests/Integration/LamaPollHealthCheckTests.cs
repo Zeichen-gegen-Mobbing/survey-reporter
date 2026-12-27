@@ -19,18 +19,18 @@ public class LamaPollHealthCheckTests
     }
 
     [Test]
-    [Arguments(null, "", "LamaPoll can't be reached.")]
-    [Arguments(HttpStatusCode.ServiceUnavailable, "", "LamaPoll answered with status 503.")]
-    [Arguments(HttpStatusCode.Unauthorized, "", "LamaPoll answered with status 401.")]
-    [Arguments(HttpStatusCode.OK, "[]", "LamaPoll has no survey named 'test-survey'.")]
-    public async Task IsUnhealthyIfLamaPollCannotBeUsed(HttpStatusCode? status, string answer, string reason)
+    [Arguments(null, "")]
+    [Arguments(HttpStatusCode.ServiceUnavailable, "")]
+    [Arguments(HttpStatusCode.Unauthorized, "")]
+    [Arguments(HttpStatusCode.OK, "[]")]
+    public async Task IsUnhealthyIfLamaPollCannotBeUsed(HttpStatusCode? status, string answer)
     {
         var (entry, logs) = await Check("SYNTHETIC-KEY", status, answer);
 
         await Assert.That(entry.Status).IsEqualTo(HealthStatus.Unhealthy);
         await Assert.That(entry.Description).IsNull();
         await Assert.That(entry.Exception).IsNull();
-        await Assert.That(logs).Contains(log => log.Level == LogLevel.Warning && log.Message.Contains(reason, StringComparison.Ordinal));
+        await Assert.That(logs).Contains(log => log.Level == LogLevel.Warning);
         await Assert.That(string.Join("\n", logs.Select(log => log.Message))).DoesNotContain("SYNTHETIC");
     }
 

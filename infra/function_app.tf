@@ -106,7 +106,11 @@ resource "azurerm_function_app_flex_consumption" "this" {
     }
   }
 
-  tags = local.tags
+  tags = merge(local.tags, {
+    # Links the app to Application Insights in the portal. Azure writes the provider name in
+    # lower case, and tag values are case-sensitive.
+    "hidden-link: /app-insights-resource-id" = replace(azurerm_application_insights.this.id, "Microsoft.Insights", "microsoft.insights")
+  })
 }
 
 resource "azurerm_role_assignment" "function_storage" {

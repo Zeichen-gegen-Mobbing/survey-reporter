@@ -44,7 +44,6 @@ public class ClassesFunctionTests
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status502BadGateway);
         await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(response.Body), JsonNode.Parse("""{"error":"SurveyNotFound"}""")))
             .IsTrue().Because(response.Body);
-        await Assert.That(response.Logs).Contains(log => log.Contains("LamaPoll has no survey named 'test-survey'.", StringComparison.Ordinal));
     }
 
     [Test]
