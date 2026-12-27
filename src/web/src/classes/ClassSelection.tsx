@@ -37,7 +37,7 @@ export function ClassSelection({
   onOpen,
 }: {
   classes: ClassResponses[];
-  /** Hides the table, but keeps its filter, sorting and scroll position. */
+  /** Hides the table, but keeps its filter and sorting. */
   hidden?: boolean;
   onOpen: (row: ClassResponses, label: string) => void;
 }) {

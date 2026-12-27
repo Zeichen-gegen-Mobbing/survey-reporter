@@ -30,7 +30,7 @@ const classes = [
 const freeText = 'Synthetischer Freitext; mit "Anführungszeichen"\nund Zeilenumbruch';
 
 const bullyingColumns = ['V14', 'V15', 'V197', 'V17', 'V18', 'V19', 'V20', 'V21', 'V42', 'V93', 'V198', 'V102'];
-/** Synthetic answers to the bullying questions (codes in issue #11), repeated within each class. No answer is empty. */
+/** Synthetic answers to the bullying questions (codes in issue #11), repeated within each class. A question without an answer is empty. */
 const bullyingAnswers = [
   // All five criteria: several persons, or one person who is older.
   ['1', '3', '2', '', '', '', '', '', '', '1', '1', '2'],
