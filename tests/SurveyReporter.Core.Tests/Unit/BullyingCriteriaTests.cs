@@ -36,11 +36,11 @@ public class BullyingCriteriaTests
         var onePerson = _skipped with
         {
             NumberOfPersons = "1",
-            IsStronger = "0",
-            IsOlder = "0",
-            IsMorePopular = "0",
-            IsSmarter = "0",
-            IsSuperiorOtherwise = "0",
+            IsStronger = "",
+            IsOlder = "",
+            IsMorePopular = "",
+            IsSmarter = "",
+            IsSuperiorOtherwise = "",
         };
 
         await Assert.That(BullyingCriteria.Of(onePerson).PowerImbalance).IsFalse();
@@ -71,14 +71,9 @@ public class BullyingCriteriaTests
         await Assert.That(BullyingCriteria.Of(_skipped with { FeelsHelpless = feelsHelpless, CanStopItAlone = canStopItAlone }).Helplessness)
             .IsEqualTo(met);
 
-    // LamaPoll documents -1 and -2 as usual codes for skipped questions. Which value it uses isn't verified.
     [Test]
-    [Arguments("")]
-    [Arguments("0")]
-    [Arguments("-1")]
-    [Arguments("-2")]
-    public async Task SkippedQuestionsMeetNoCriterion(string code) =>
-        await Assert.That(BullyingCriteria.Of(Skipped(code))).IsEqualTo(new BullyingCriteria(false, false, false, false, false));
+    public async Task QuestionsWithoutAnAnswerMeetNoCriterion() =>
+        await Assert.That(BullyingCriteria.Of(_skipped)).IsEqualTo(new BullyingCriteria(false, false, false, false, false));
 
     [Test]
     public async Task ASituationNeedsAllCriteria()

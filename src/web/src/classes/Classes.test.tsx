@@ -25,7 +25,6 @@ describe('Classes', () => {
             grade: '7',
             class: 'a',
             finishedResponses: 12,
-            bullying: null,
           },
         ])}
         username="user@example.invalid"

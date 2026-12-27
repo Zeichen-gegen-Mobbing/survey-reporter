@@ -23,11 +23,13 @@ runtime:
         req.setHeader("Authorization", "Bearer " + response.data.access_token);
     - type: tests
       code: |-
-        test("returns the finished responses and bullying count of a class of the fake LamaPoll API", function () {
-          expect(res.getBody()[0]).to.deep.equal({
-            school: "schule-a", grade: "7", class: "a", finishedResponses: 24,
-            bullying: { situations: 6, frequency: 12, duration: 9, powerImbalance: 6, harm: 9, helplessness: 9 },
-          });
+        test("returns the finished responses per class of the fake LamaPoll API", function () {
+          expect(res.getBody()).to.deep.equal([
+            { school: "schule-a", grade: "7", class: "a", finishedResponses: 24 },
+            { school: "schule-a", grade: "7", class: "b", finishedResponses: 21 },
+            { school: "schule-a", grade: "10", class: "a", finishedResponses: 19 },
+            { school: "schule-b", grade: "8", class: "", finishedResponses: 12 },
+          ]);
         });
 
         test("must not be stored", function () {

@@ -30,21 +30,22 @@ const classes = [
 const freeText = 'Synthetischer Freitext; mit "Anführungszeichen"\nund Zeilenumbruch';
 
 const bullyingColumns = ['V14', 'V15', 'V197', 'V17', 'V18', 'V19', 'V20', 'V21', 'V42', 'V93', 'V198', 'V102'];
-/**
- * Synthetic answers to the bullying questions (codes in issue #11), repeated within each class. LamaPoll documents
- * -1 and -2 as usual codes for "not answered" and "not seen"; which value it uses for skipped questions isn't verified.
- */
+/** Synthetic answers to the bullying questions (codes in issue #11), repeated within each class. No answer is empty. */
 const bullyingAnswers = [
   // All five criteria: several persons, or one person who is older.
-  ['1', '3', '2', '-2', '-2', '-2', '-2', '-2', '-2', '1', '1', '2'],
-  ['1', '2', '1', '0', '1', '0', '0', '0', '0', '2', '2', '2'],
+  ['1', '3', '2', '', '', '', '', '', '', '1', '1', '2'],
+  ['1', '2', '1', '', '1', '1', '', '', '', '2', '2', '2'],
   // All but the power imbalance.
-  ['1', '3', '1', '0', '0', '0', '0', '0', '1', '1', '1', '1'],
+  ['1', '3', '1', '', '', '', '', '', '1', '1', '1', '1'],
+  // All but the duration.
+  ['1', '1', '2', '', '', '', '', '', '', '2', '1', ''],
+  // Duration and helplessness.
+  ['2', '2', '1', '', '', '', '', '', '1', '3', '2', '2'],
   // Only the frequency.
-  ['1', '1', '1', '0', '0', '0', '0', '0', '1', '4', '2', '1'],
+  ['1', '', '1', '', '', '', '', '', '', '4', '2', '1'],
   // None.
-  ['2', '1', '1', '0', '0', '0', '0', '0', '1', '5', '2', '1'],
-  ...['-2', '-1', ''].map((skipped) => bullyingColumns.map(() => skipped)),
+  ['2', '1', '1', '', '', '', '', '', '1', '5', '2', '1'],
+  bullyingColumns.map(() => ''),
 ];
 
 const responses = classes

@@ -2,7 +2,6 @@ import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import { deDE } from '@mui/x-data-grid/locales';
 import { useMemo, useState } from 'react';
 import type { components } from '../api/schema';
-import { BullyingSummary } from './BullyingSummary';
 
 export type ClassResponses = components['schemas']['ClassResponses'];
 
@@ -68,13 +67,6 @@ export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
           ? `Schule: ${orMissing(selected.school)}, Klasse: ${classLabel(selected, classes)}, beendete Antworten: ${selected.finishedResponses}`
           : 'Klicke in der Tabelle auf eine Klasse oder drücke dort Umschalt+Leertaste.'}
       </p>
-      {/* Outside the status, so that screen readers don't read the whole summary on every selection. */}
-      {selected && (
-        <BullyingSummary
-          count={selected.bullying}
-          finishedResponses={selected.finishedResponses}
-        />
-      )}
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <DataGrid
           aria-label="Beendete Antworten je Klasse"

@@ -11,7 +11,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** All schools and classes of the current survey with their number of finished responses and bullying situations. */
+    /** All schools and classes of the current survey with their number of finished responses. */
     get: operations['getClasses'];
     put?: never;
     post?: never;
@@ -47,14 +47,6 @@ export interface components {
       grade: string;
       class: string;
       finishedResponses: number;
-      bullying: {
-        situations: number;
-        frequency: number;
-        duration: number;
-        powerImbalance: number;
-        harm: number;
-        helplessness: number;
-      } | null;
     };
     LamaPollProblem: {
       /** @enum {unknown} */
