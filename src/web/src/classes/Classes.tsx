@@ -33,6 +33,7 @@ export function Classes({
             />
             {opened && (
               <ClassAnswers
+                key={JSON.stringify(opened.row)}
                 client={client}
                 username={username}
                 schoolClass={opened.row}
