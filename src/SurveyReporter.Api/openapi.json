@@ -52,6 +52,58 @@
         ]
       }
     },
+    "/classes/answers": {
+      "post": {
+        "operationId": "postClassAnswers",
+        "summary": "The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolClass"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassAnswers"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LamaPollProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "getHealth",
@@ -69,6 +121,133 @@
   },
   "components": {
     "schemas": {
+      "ClassAnswers": {
+        "type": "object",
+        "properties": {
+          "finishedResponses": {
+            "type": "integer"
+          },
+          "situations": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "uncheckedCriteria": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "Frequency",
+                "Duration",
+                "PowerImbalance",
+                "Harm",
+                "Helplessness"
+              ]
+            }
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "metCriteria": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "Frequency",
+                      "Duration",
+                      "PowerImbalance",
+                      "Harm",
+                      "Helplessness"
+                    ]
+                  }
+                },
+                "answers": {
+                  "type": "object",
+                  "properties": {
+                    "frequency": {
+                      "enum": [
+                        "AtLeastOnceAWeek",
+                        "LessThanOnceAWeek",
+                        null
+                      ]
+                    },
+                    "duration": {
+                      "enum": [
+                        "LessThanOneMonth",
+                        "AtLeastOneMonth",
+                        "AtLeastThreeMonths",
+                        null
+                      ]
+                    },
+                    "persons": {
+                      "enum": [
+                        "One",
+                        "Several",
+                        null
+                      ]
+                    },
+                    "characteristics": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "Stronger",
+                          "Older",
+                          "MorePopular",
+                          "Smarter",
+                          "Other",
+                          "None"
+                        ]
+                      }
+                    },
+                    "feeling": {
+                      "enum": [
+                        "Hurtful",
+                        "RatherHurtful",
+                        "Normal",
+                        "RatherFun",
+                        "Fun",
+                        null
+                      ]
+                    },
+                    "feelsHelpless": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "canStopItAlone": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "frequency",
+                    "duration",
+                    "persons",
+                    "characteristics",
+                    "feeling",
+                    "feelsHelpless",
+                    "canStopItAlone"
+                  ]
+                }
+              },
+              "required": [
+                "metCriteria",
+                "answers"
+              ]
+            }
+          }
+        },
+        "required": [
+          "finishedResponses",
+          "situations",
+          "uncheckedCriteria",
+          "participants"
+        ]
+      },
       "ClassResponses": {
         "type": "object",
         "properties": {
@@ -107,6 +286,25 @@
         },
         "required": [
           "error"
+        ]
+      },
+      "SchoolClass": {
+        "type": "object",
+        "properties": {
+          "school": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "school",
+          "grade",
+          "class"
         ]
       }
     },

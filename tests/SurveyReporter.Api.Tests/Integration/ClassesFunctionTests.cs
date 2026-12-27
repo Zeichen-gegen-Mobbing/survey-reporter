@@ -11,7 +11,7 @@ using SurveyReporter.Api.Functions;
 
 namespace SurveyReporter.Api.Tests.Integration;
 
-/// <summary>GET /api/classes with the services of AddLamaPoll and synthetic LamaPoll answers; no network.</summary>
+/// <summary>GET /api/classes and POST /api/classes/answers with the services of AddLamaPoll and synthetic LamaPoll answers; no network.</summary>
 public class ClassesFunctionTests
 {
     private const string Survey = """[{"id":7,"name":"test-survey"}]""";
@@ -68,9 +68,72 @@ public class ClassesFunctionTests
         await Assert.That(brokenRow.Body).Contains("UnexpectedData");
     }
 
+    [Test]
+    public async Task ReturnsTheAnswersOfTheRequestedClass()
+    {
+        var response = await InvokeAnswers(
+            """{"school":"schule-a","grade":"7","class":"a"}""",
+            Survey,
+            Results(
+                "vFINISHED;vATTR1;vATTR2;vATTR3;V14;V15;V197;V17;V18;V19;V20;V21;V42;V93;V198;V102\n"
+                + "1;schule-a;7;a;1;1;1;;1;;;;;5;;2\n1;schule-a;7;b;1;;;;;;;;;;;\n"));
+
+        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
+        await Assert.That(response.Headers.CacheControl.ToString()).IsEqualTo("no-store");
+        await Assert.That(JsonNode.DeepEquals(
+            JsonNode.Parse(response.Body),
+            JsonNode.Parse("""
+                {
+                  "finishedResponses": 1,
+                  "situations": 0,
+                  "uncheckedCriteria": [],
+                  "participants": [{
+                    "metCriteria": ["Frequency", "PowerImbalance", "Helplessness"],
+                    "answers": {
+                      "frequency": "AtLeastOnceAWeek", "duration": "LessThanOneMonth", "persons": "One",
+                      "characteristics": ["Older"], "feeling": "Fun", "feelsHelpless": null, "canStopItAlone": false
+                    }
+                  }]
+                }
+                """))).IsTrue().Because(response.Body);
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("null")]
+    [Arguments("schule-a")]
+    [Arguments("""{"school":"schule-a","grade":"7"}""")]
+    [Arguments("""{"school":"schule-a","grade":"7","class":null}""")]
+    public async Task RejectsARequestWithoutAClass(string body)
+    {
+        var response = await InvokeAnswers(body);
+
+        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status400BadRequest);
+        await Assert.That(string.Join("\n", response.Logs)).DoesNotContain("schule-a");
+    }
+
+    [Test]
+    public async Task NeverLogsTheRequestedClass()
+    {
+        const string body = """{"school":"schule-a","grade":"7","class":"a"}""";
+        var successful = await InvokeAnswers(body, Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n1;schule-a;7;a\n"));
+        var failed = await InvokeAnswers(body, "[]");
+
+        await Assert.That(successful.StatusCode).IsEqualTo(StatusCodes.Status200OK);
+        await Assert.That(failed.StatusCode).IsEqualTo(StatusCodes.Status502BadGateway);
+        await Assert.That(string.Join("\n", successful.Logs.Concat(failed.Logs))).DoesNotContain("schule-a");
+    }
+
     private static string Results(string data) => JsonSerializer.Serialize(new { success = true, data });
 
-    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(params string[] answers)
+    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(params string[] answers) =>
+        await Invoke((function, request) => function.Run(request), "", answers);
+
+    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeAnswers(string body, params string[] answers) =>
+        await Invoke((function, request) => function.GetAnswers(request), body, answers);
+
+    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(
+        Func<ClassesFunction, HttpRequest, Task<IActionResult>> run, string requestBody, string[] answers)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -92,8 +155,10 @@ public class ClassesFunctionTests
         using var body = new MemoryStream();
         var context = new DefaultHttpContext { RequestServices = provider };
         context.Response.Body = body;
+        using var requestStream = new MemoryStream(Encoding.UTF8.GetBytes(requestBody));
+        context.Request.Body = requestStream;
 
-        var result = await ActivatorUtilities.CreateInstance<ClassesFunction>(provider).Run(context.Request);
+        var result = await run(ActivatorUtilities.CreateInstance<ClassesFunction>(provider), context.Request);
         await result.ExecuteResultAsync(new ActionContext { HttpContext = context });
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(body.ToArray()), context.Response.Headers, logs.Messages);

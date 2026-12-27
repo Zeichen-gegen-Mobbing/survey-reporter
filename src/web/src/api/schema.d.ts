@@ -21,6 +21,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/classes/answers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion. */
+    post: operations['postClassAnswers'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/health': {
     parameters: {
       query?: never;
@@ -42,6 +59,38 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    ClassAnswers: {
+      finishedResponses: number;
+      situations: number | null;
+      uncheckedCriteria: (
+        'Frequency' | 'Duration' | 'PowerImbalance' | 'Harm' | 'Helplessness'
+      )[];
+      participants: {
+        metCriteria: (
+          'Frequency' | 'Duration' | 'PowerImbalance' | 'Harm' | 'Helplessness'
+        )[];
+        answers: {
+          /** @enum {unknown} */
+          frequency: 'AtLeastOnceAWeek' | 'LessThanOnceAWeek' | null;
+          /** @enum {unknown} */
+          duration:
+            | 'LessThanOneMonth'
+            | 'AtLeastOneMonth'
+            | 'AtLeastThreeMonths'
+            | null;
+          /** @enum {unknown} */
+          persons: 'One' | 'Several' | null;
+          characteristics: (
+            'Stronger' | 'Older' | 'MorePopular' | 'Smarter' | 'Other' | 'None'
+          )[];
+          /** @enum {unknown} */
+          feeling:
+            'Hurtful' | 'RatherHurtful' | 'Normal' | 'RatherFun' | 'Fun' | null;
+          feelsHelpless: boolean | null;
+          canStopItAlone: boolean | null;
+        };
+      }[];
+    };
     ClassResponses: {
       school: string;
       grade: string;
@@ -56,6 +105,11 @@ export interface components {
         | 'SurveyNotFound'
         | 'SurveyNotUnique'
         | 'UnexpectedData';
+    };
+    SchoolClass: {
+      school: string;
+      grade: string;
+      class: string;
     };
   };
   responses: never;
@@ -83,6 +137,60 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ClassResponses'][];
         };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LamaPollProblem'];
+        };
+      };
+    };
+  };
+  postClassAnswers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SchoolClass'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ClassAnswers'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Unauthorized */
       401: {

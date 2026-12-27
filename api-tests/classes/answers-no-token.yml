@@ -1,0 +1,31 @@
+info:
+  name: "Class answers: no token"
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/classes/answers"
+  body:
+    type: json
+    data: |-
+      { "school": "schule-a", "grade": "10", "class": "a" }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+  scripts:
+    - type: tests
+      code: |-
+        test("returns no data", function () {
+          expect(res.getBody() ?? "").to.equal("");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0
+  forwardAuthorizationHeader: false

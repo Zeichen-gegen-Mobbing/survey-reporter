@@ -75,6 +75,16 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task DescribesTheRequestBody()
+    {
+        var document = Generate(typeof(RequestBodyFunction));
+
+        await Assert.That(document["paths"]!["/body"]!["post"]!["requestBody"]!.ToJsonString())
+            .IsEqualTo("""{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SampleItem"}}}}""");
+        await Assert.That(document["components"]!["schemas"]!["SampleItem"]).IsNotNull();
+    }
+
+    [Test]
     public async Task DescribesListsAsArraysOfTheirItemSchema()
     {
         var document = Generate(typeof(ListFunction));
@@ -230,6 +240,17 @@ public class OpenApiDocumentGeneratorTests
         [ProducesResponseType<IReadOnlyList<SampleFunctions.SampleItem>>(StatusCodes.Status200OK)]
         public static IActionResult Run(
             [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "list")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class RequestBodyFunction
+    {
+        /// <summary>Saves an item.</summary>
+        [Function("Body")]
+        [Consumes(typeof(SampleFunctions.SampleItem), "application/json")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "body")] HttpRequest request) =>
             new OkResult();
     }
 

@@ -27,6 +27,7 @@ public class OpenApiContractTests
         var paths = ApiDocument.Generate()["paths"]!;
 
         await Assert.That(paths["/classes"]!["get"]!["security"]).IsNotNull();
+        await Assert.That(paths["/classes/answers"]!["post"]!["security"]).IsNotNull();
         await Assert.That(paths["/health"]!["get"]!["security"]).IsNull();
     }
 

@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Azure.Functions.Worker;
@@ -12,8 +13,8 @@ namespace SurveyReporter.OpenApi;
 
 /// <summary>
 /// Builds an OpenAPI 3.1 document from Azure Functions HTTP triggers.
-/// Routes and methods come from <see cref="HttpTriggerAttribute"/>, responses from
-/// <see cref="ProducesResponseTypeAttribute"/>, summaries from the &lt;summary&gt; doc comment of the function
+/// Routes and methods come from <see cref="HttpTriggerAttribute"/>, request bodies from <see cref="ConsumesAttribute"/>,
+/// responses from <see cref="ProducesResponseTypeAttribute"/>, summaries from the &lt;summary&gt; doc comment of the function
 /// and schemas from <see cref="JsonSchemaExporter"/> with the serializer settings of the API (web defaults).
 /// </summary>
 public static partial class OpenApiDocumentGenerator
@@ -21,7 +22,7 @@ public static partial class OpenApiDocumentGenerator
     private const string SchemaReferencePrefix = "#/components/schemas/";
     private const string BearerScheme = "bearer";
 
-    // The web defaults also read numbers from strings, but only responses are described and they contain numbers.
+    // The web defaults also read numbers from strings, but the API only writes numbers.
     private static readonly JsonSerializerOptions _responseOptions =
         new(JsonSerializerOptions.Web) { NumberHandling = JsonNumberHandling.Strict };
 
@@ -134,6 +135,11 @@ public static partial class OpenApiDocumentGenerator
             operation["parameters"] = parameters;
         }
 
+        if (method.GetCustomAttribute<ConsumesAttribute>() is IAcceptsMetadata { RequestType: { } requestType })
+        {
+            operation["requestBody"] = new JsonObject { ["required"] = true, ["content"] = JsonContent(requestType, schemas) };
+        }
+
         var produces = method.GetCustomAttributes<ProducesResponseTypeAttribute>().OrderBy(p => p.StatusCode).ToList();
         if (produces.Count == 0)
         {
@@ -147,13 +153,7 @@ public static partial class OpenApiDocumentGenerator
             var responseNode = new JsonObject { ["description"] = description.Length > 0 ? description : "Response" };
             if (response.Type is { } type && type != typeof(void))
             {
-                responseNode["content"] = new JsonObject
-                {
-                    ["application/json"] = new JsonObject
-                    {
-                        ["schema"] = Schema(type, schemas),
-                    },
-                };
+                responseNode["content"] = JsonContent(type, schemas);
             }
 
             responses[response.StatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture)] = responseNode;
@@ -168,6 +168,9 @@ public static partial class OpenApiDocumentGenerator
 
         return operation;
     }
+
+    private static JsonObject JsonContent(Type type, SortedDictionary<string, (Type Type, JsonNode Schema)> schemas) =>
+        new() { ["application/json"] = new JsonObject { ["schema"] = Schema(type, schemas) } };
 
     /// <summary>A reference to the type's schema, or an array of such references for an <see cref="IReadOnlyList{T}"/>.</summary>
     private static JsonObject Schema(Type type, SortedDictionary<string, (Type Type, JsonNode Schema)> schemas) =>
