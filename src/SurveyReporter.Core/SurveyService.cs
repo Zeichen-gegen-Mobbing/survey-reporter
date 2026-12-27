@@ -24,6 +24,38 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
             .ToList();
     }
 
+    /// <summary>
+    /// The answers to the bullying questions in the finished responses of one class. Case is ignored, like in
+    /// <see cref="CountFinishedByClassAsync"/>.
+    /// </summary>
+    /// <exception cref="LamaPollException">The responses can't be read.</exception>
+    public async Task<ClassAnswers> GetAnswersAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
+    {
+        var responses = await lamaPoll.GetResponsesAsync(cancellationToken).ConfigureAwait(false);
+        var finished = responses
+            .Where(response => response.IsFinished
+                && response.School.Equals(schoolClass.School, StringComparison.OrdinalIgnoreCase)
+                && response.Grade.Equals(schoolClass.Grade, StringComparison.OrdinalIgnoreCase)
+                && response.Class.Equals(schoolClass.Class, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var criteria = Enum.GetValues<BullyingCriterion>();
+        var checkedCriteria = criteria.Where(criterion => finished.All(response => criterion.HasQuestionsIn(response))).ToList();
+        var participants = finished
+            .Select(BullyingAnswers.Of)
+            .Select(answers => new ParticipantAnswers(checkedCriteria.FindAll(criterion => criterion.IsMetBy(answers)), answers))
+            .Where(participant => participant.MetCriteria.Count > 0)
+            .ToList();
+
+        return new ClassAnswers(
+            finished.Count,
+            checkedCriteria.Count == criteria.Length
+                ? participants.Count(participant => participant.MetCriteria.Count == criteria.Length)
+                : null,
+            criteria.Except(checkedCriteria).ToList(),
+            participants);
+    }
+
     /// <inheritdoc cref="LamaPollClient.CheckAsync"/>
     public Task CheckAsync(CancellationToken cancellationToken = default) => lamaPoll.CheckAsync(cancellationToken);
 

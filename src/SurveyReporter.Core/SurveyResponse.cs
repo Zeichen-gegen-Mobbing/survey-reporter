@@ -22,6 +22,7 @@ namespace SurveyReporter.Core;
 /// <param name="IsMorePopular">See <paramref name="IsStronger"/>.</param>
 /// <param name="IsSmarter">See <paramref name="IsStronger"/>.</param>
 /// <param name="IsSuperiorOtherwise">See <paramref name="IsStronger"/>.</param>
+/// <param name="HasNoCharacteristic">None of these characteristics applies.</param>
 /// <param name="Feeling">How the pupil feels about it.</param>
 /// <param name="FeelsHelpless">The pupil feels helpless.</param>
 /// <param name="CanStopItAlone">The pupil believes to be able to stop it alone.</param>
@@ -39,24 +40,10 @@ public sealed partial record SurveyResponse(
     [property: CsvColumn("V19")] string? IsMorePopular = null,
     [property: CsvColumn("V20")] string? IsSmarter = null,
     [property: CsvColumn("V21")] string? IsSuperiorOtherwise = null,
+    [property: CsvColumn("V42")] string? HasNoCharacteristic = null,
     [property: CsvColumn("V93")] string? Feeling = null,
     [property: CsvColumn("V198")] string? FeelsHelpless = null,
     [property: CsvColumn("V102")] string? CanStopItAlone = null)
 {
     public bool IsFinished => Finished == "1";
-
-    public bool HasAllBullyingQuestions => this is
-    {
-        Frequency: not null,
-        Duration: not null,
-        NumberOfPersons: not null,
-        IsStronger: not null,
-        IsOlder: not null,
-        IsMorePopular: not null,
-        IsSmarter: not null,
-        IsSuperiorOtherwise: not null,
-        Feeling: not null,
-        FeelsHelpless: not null,
-        CanStopItAlone: not null,
-    };
 }
