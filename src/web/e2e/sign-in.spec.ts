@@ -41,6 +41,9 @@ test('a Social Visionary filters the classes and selects one', async ({
   await expect(
     page.getByRole('status', { name: 'Ausgewählte Klasse' }),
   ).toHaveText('Schule: schule-a, Klasse: 10A, beendete Antworten: 19');
+  await expect(
+    page.getByRole('region', { name: 'Mobbing-Situationen' }),
+  ).toContainText('6 von 19 beendeten Antworten');
 });
 
 test('a user without the role sees that the account has no access', async ({

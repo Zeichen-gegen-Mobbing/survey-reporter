@@ -9,10 +9,34 @@ import { describe, expect, it } from 'vitest';
 import { ClassSelection } from './ClassSelection';
 
 const classes = [
-  { school: 'schule-a', grade: '10', class: 'a', finishedResponses: 9 },
-  { school: 'schule-a', grade: '5', class: 'b', finishedResponses: 11 },
-  { school: 'schule-a', grade: '5', class: 'a', finishedResponses: 24 },
-  { school: 'schule-b', grade: '8', class: 'c', finishedResponses: 100 },
+  {
+    school: 'schule-a',
+    grade: '10',
+    class: 'a',
+    finishedResponses: 9,
+    bullying: null,
+  },
+  {
+    school: 'schule-a',
+    grade: '5',
+    class: 'b',
+    finishedResponses: 11,
+    bullying: null,
+  },
+  {
+    school: 'schule-a',
+    grade: '5',
+    class: 'a',
+    finishedResponses: 24,
+    bullying: null,
+  },
+  {
+    school: 'schule-b',
+    grade: '8',
+    class: 'c',
+    finishedResponses: 100,
+    bullying: null,
+  },
 ];
 
 const cell = (name: string) => screen.getByRole('gridcell', { name });
@@ -35,6 +59,17 @@ const column = (index: number) =>
     .getAllByRole('row')
     .map((row) => within(row).queryAllByRole('gridcell')[index]?.textContent)
     .filter((text) => text !== undefined);
+
+const bullying = {
+  situations: 2,
+  frequency: 7,
+  duration: 6,
+  powerImbalance: 5,
+  harm: 4,
+  helplessness: 3,
+};
+const bullyingSummary = () =>
+  screen.getByRole('region', { name: 'Mobbing-Situationen' });
 
 describe('ClassSelection', () => {
   it('shows every class with its school and number of finished responses', () => {
@@ -83,6 +118,51 @@ describe('ClassSelection', () => {
     expect(selection()).not.toHaveTextContent('8C');
   });
 
+  it('shows the bullying count and each criterion of the selected class', () => {
+    render(
+      <ClassSelection
+        classes={[
+          {
+            school: 'schule-a',
+            grade: '7',
+            class: 'a',
+            finishedResponses: 24,
+            bullying,
+          },
+          {
+            school: 'schule-a',
+            grade: '7',
+            class: 'b',
+            finishedResponses: 21,
+            bullying: { ...bullying, situations: 1 },
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(cell('7A'));
+    expect(bullyingSummary()).toHaveTextContent('2 von 24 beendeten Antworten');
+    const criterion = (name: string) =>
+      within(bullyingSummary()).getByRole('rowheader', { name }).closest('tr');
+    expect(criterion('Häufigkeit')).toHaveTextContent('7 von 24');
+    expect(criterion('Dauer')).toHaveTextContent('6 von 24');
+    expect(criterion('Machtungleichgewicht')).toHaveTextContent('5 von 24');
+    expect(criterion('Verletzung')).toHaveTextContent('4 von 24');
+    expect(criterion('Hilflosigkeit')).toHaveTextContent('3 von 24');
+
+    fireEvent.click(cell('7B'));
+    expect(bullyingSummary()).toHaveTextContent('1 von 21 beendeten Antworten');
+  });
+
+  it('warns if the survey lacks questions for the bullying count', () => {
+    render(<ClassSelection classes={classes} />);
+
+    fireEvent.click(cell('8C'));
+
+    expect(bullyingSummary()).toHaveTextContent('können nicht gezählt werden');
+    expect(within(bullyingSummary()).queryByRole('table')).toBeNull();
+  });
+
   it('selects the focused class with the keyboard', () => {
     render(<ClassSelection classes={classes} />);
 
@@ -104,7 +184,15 @@ describe('ClassSelection', () => {
   it('can select a class without school, grade and class', () => {
     render(
       <ClassSelection
-        classes={[{ school: '', grade: '', class: '', finishedResponses: 1 }]}
+        classes={[
+          {
+            school: '',
+            grade: '',
+            class: '',
+            finishedResponses: 1,
+            bullying: null,
+          },
+        ]}
       />,
     );
 
@@ -118,9 +206,27 @@ describe('ClassSelection', () => {
     render(
       <ClassSelection
         classes={[
-          { school: 'schule-a', grade: '', class: '7a', finishedResponses: 1 },
-          { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 2 },
-          { school: 'schule-b', grade: '7', class: 'a', finishedResponses: 3 },
+          {
+            school: 'schule-a',
+            grade: '',
+            class: '7a',
+            finishedResponses: 1,
+            bullying: null,
+          },
+          {
+            school: 'schule-a',
+            grade: '7',
+            class: 'a',
+            finishedResponses: 2,
+            bullying: null,
+          },
+          {
+            school: 'schule-b',
+            grade: '7',
+            class: 'a',
+            finishedResponses: 3,
+            bullying: null,
+          },
         ]}
       />,
     );
