@@ -70,7 +70,7 @@ When an implementer reports "ready for review", run `git fetch origin` yourself,
 
 Tell them which topics the maintainer has closed.
 
-If one of them is not available, stop and report it. Give the findings to a fresh implementer (step 3); related fixes share a commit, unrelated ones stay separate. Review again with fresh reviewers until nothing is open, then look for new maintainer comments. If there are any, have them handled and reviewed first; otherwise the reviewed head can be pushed. The same applies to CI fixes and review-comment fixes before each push.
+If one of them is not available, stop and report it. Give the findings to a fresh implementer (step 3); related fixes share a commit, unrelated ones stay separate. If a fresh reviewer raises a finding again that an implementer rejected with reasons, ask the maintainer to decide with a short question. Review again with fresh reviewers until nothing is open, then look for new maintainer comments. If there are any, have them handled and reviewed first; otherwise the reviewed head can be pushed. The same applies to CI fixes and review-comment fixes before each push.
 
 ## 5. SSH unlock
 

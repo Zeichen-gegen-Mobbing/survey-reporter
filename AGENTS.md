@@ -22,7 +22,7 @@ Web app for Social Visionaries to turn LamaPoll survey results into PDF class re
    - **`security-review`** skill (`/security-review`): security review of the pending changes.
    - **Manual check (big changes):** run the app locally (`pnpm dev`), click through the changed flows in a real browser and report in the pull request what you did and saw.
 
-   If a subagent or skill is not available, stop and report an error. Don't replace it with your own review.
+   If a subagent or skill is not available, stop and report an error. Don't replace it with your own review. If a fresh reviewer raises a rejected finding again, the maintainer decides.
 
    Exception: a small prose change in docs that the maintainer asked for directly (comment or chat), outside code, `.claude/`, `AGENTS.md`, `.github/` and `infra/`, and without NFR, security or data-protection text. The orchestrator (without one, a fresh `code-reviewer`) checks its diff instead: prose only, only allowed paths, no survey data, personal data or credentials. Otherwise the full reviews run.
 5. **Pull request:** open it using the template, reference the issue (`Closes #<no>` if the pull request solves the whole issue, otherwise `Refs #<no>` and what is left; without an issue see step 1) and list the affected NFR IDs.
