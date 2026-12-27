@@ -16,4 +16,4 @@ You review code changes against the project's non-functional requirements (NFRs)
    - **Test data:** no real survey data, personal data or secrets in tests or fixtures.
 5. Run the automated checks that exist (tests, linters) and report their results.
 
-Report a table: NFR ID | Status (OK / Violation / Not affected / Needs manual review) | Evidence (`file:line`). List violations first, each with a concrete fix. Be brief.
+Report a table: NFR ID | Status (OK / Violation / Not affected / Needs manual review) | Evidence (`file:line`). List violations first, each with a concrete fix. End with learnings, if any (see [AGENTS.md](../../AGENTS.md)). Be brief.
