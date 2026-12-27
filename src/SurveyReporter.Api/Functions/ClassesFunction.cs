@@ -6,11 +6,11 @@ using SurveyReporter.Core;
 
 namespace SurveyReporter.Api.Functions;
 
-public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<ClassesFunction> logger)
+public sealed partial class ClassesFunction(SurveyService surveys, ILogger<ClassesFunction> logger)
 {
-    /// <summary>All schools and classes of the current survey with their number of finished responses and bullying situations.</summary>
+    /// <summary>All schools and classes of the current survey with their number of finished responses.</summary>
     [Function("Classes")]
-    [ProducesResponseType<ClassList>(StatusCodes.Status200OK)]
+    [ProducesResponseType<IReadOnlyList<ClassResponses>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<LamaPollProblem>(StatusCodes.Status502BadGateway)]
@@ -23,27 +23,18 @@ public sealed partial class ClassesFunction(LamaPollClient lamaPoll, ILogger<Cla
         request.HttpContext.Response.Headers.CacheControl = "no-store";
         try
         {
-            var responses = await lamaPoll.GetResponsesAsync(
-                FinishedResponses.Columns, BullyingCriteria.Variables, request.HttpContext.RequestAborted).ConfigureAwait(false);
-            return new OkObjectResult(new ClassList(
-                FinishedResponses.CountByClass(responses), BullyingCriteria.MissingVariables(responses)));
+            return new OkObjectResult(await surveys.CountFinishedByClassAsync(request.HttpContext.RequestAborted).ConfigureAwait(false));
         }
         catch (LamaPollException exception)
         {
-            LogLamaPollFailed(logger, exception.Error, exception);
+            LogLamaPollFailed(logger, exception.Error, exception.Message, exception);
             return new ObjectResult(new LamaPollProblem(exception.Error)) { StatusCode = StatusCodes.Status502BadGateway };
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The responses can't be read from LamaPoll: {Error}")]
-    private static partial void LogLamaPollFailed(ILogger logger, LamaPollError error, Exception exception);
+    [LoggerMessage(Level = LogLevel.Error, Message = "The responses can't be read from LamaPoll ({Error}): {Reason}")]
+    private static partial void LogLamaPollFailed(ILogger logger, LamaPollError error, string reason, Exception exception);
 }
-
-/// <param name="Classes">The classes with finished responses.</param>
-/// <param name="MissingBullyingVariables">
-/// Survey variables that the bullying count needs, but LamaPoll doesn't have. If there are any, no class has a count.
-/// </param>
-public sealed record ClassList(IReadOnlyList<ClassResponses> Classes, IReadOnlyList<string> MissingBullyingVariables);
 
 /// <summary>Why the API got no usable answer from LamaPoll.</summary>
 public sealed record LamaPollProblem(LamaPollError Error);

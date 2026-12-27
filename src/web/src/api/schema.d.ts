@@ -11,7 +11,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** All schools and classes of the current survey with their number of finished responses and bullying situations. */
+    /** All schools and classes of the current survey with their number of finished responses. */
     get: operations['getClasses'];
     put?: never;
     post?: never;
@@ -42,27 +42,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    ClassList: {
-      classes: {
-        school: string;
-        grade: string;
-        class: string;
-        finishedResponses: number;
-        bullying: {
-          situations: number;
-          frequency: number;
-          duration: number;
-          powerImbalance: number;
-          harm: number;
-          helplessness: number;
-        } | null;
-      }[];
-      missingBullyingVariables: string[];
+    ClassResponses: {
+      school: string;
+      grade: string;
+      class: string;
+      finishedResponses: number;
     };
     LamaPollProblem: {
       /** @enum {unknown} */
       error:
-        'Unavailable' | 'AccessDenied' | 'SurveyNotFound' | 'UnexpectedData';
+        | 'Unavailable'
+        | 'AccessDenied'
+        | 'SurveyNotFound'
+        | 'SurveyNotUnique'
+        | 'UnexpectedData';
     };
   };
   responses: never;
@@ -88,7 +81,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ClassList'];
+          'application/json': components['schemas']['ClassResponses'][];
         };
       };
       /** @description Unauthorized */

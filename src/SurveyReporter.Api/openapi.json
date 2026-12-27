@@ -13,14 +13,17 @@
     "/classes": {
       "get": {
         "operationId": "getClasses",
-        "summary": "All schools and classes of the current survey with their number of finished responses and bullying situations.",
+        "summary": "All schools and classes of the current survey with their number of finished responses.",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ClassList"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassResponses"
+                  }
                 }
               }
             }
@@ -66,80 +69,27 @@
   },
   "components": {
     "schemas": {
-      "ClassList": {
+      "ClassResponses": {
         "type": "object",
         "properties": {
-          "classes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "school": {
-                  "type": "string"
-                },
-                "grade": {
-                  "type": "string"
-                },
-                "class": {
-                  "type": "string"
-                },
-                "finishedResponses": {
-                  "type": "integer"
-                },
-                "bullying": {
-                  "type": [
-                    "object",
-                    "null"
-                  ],
-                  "properties": {
-                    "situations": {
-                      "type": "integer"
-                    },
-                    "frequency": {
-                      "type": "integer"
-                    },
-                    "duration": {
-                      "type": "integer"
-                    },
-                    "powerImbalance": {
-                      "type": "integer"
-                    },
-                    "harm": {
-                      "type": "integer"
-                    },
-                    "helplessness": {
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "situations",
-                    "frequency",
-                    "duration",
-                    "powerImbalance",
-                    "harm",
-                    "helplessness"
-                  ]
-                }
-              },
-              "required": [
-                "school",
-                "grade",
-                "class",
-                "finishedResponses",
-                "bullying"
-              ]
-            }
+          "school": {
+            "type": "string"
           },
-          "missingBullyingVariables": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "grade": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "finishedResponses": {
+            "type": "integer"
           }
         },
         "required": [
-          "classes",
-          "missingBullyingVariables"
+          "school",
+          "grade",
+          "class",
+          "finishedResponses"
         ]
       },
       "LamaPollProblem": {
@@ -150,6 +100,7 @@
               "Unavailable",
               "AccessDenied",
               "SurveyNotFound",
+              "SurveyNotUnique",
               "UnexpectedData"
             ]
           }

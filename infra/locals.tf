@@ -22,12 +22,18 @@ locals {
   region     = local.eu_region_abbreviations[var.location]
   swa_region = local.static_web_app_region_abbreviations[var.static_web_app_location]
 
+  # Without a suffix, names have no trailing hyphen.
+  name_suffix = var.name_suffix == "" ? "" : "-${var.name_suffix}"
+
+  # Only stg relaxes the Key Vault protection and gets a random secret (decision 0005).
+  isStaging = var.environment == "stg"
+
   tags = {
     workload    = var.workload
     environment = var.environment
     managed-by  = "opentofu"
   }
 
-  # Key Vault secret with the LamaPoll API key. Its value is set by hand.
+  # Key Vault secret with the LamaPoll API key. Its value is set by hand, except in stg.
   lamapoll_api_key_secret_name = "lamapoll-api-key"
 }

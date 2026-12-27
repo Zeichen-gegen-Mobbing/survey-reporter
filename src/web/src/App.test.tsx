@@ -36,14 +36,11 @@ describe('App', () => {
       { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 12 },
     ];
     render(
-      <App
-        auth={signedIn}
-        client={clientAnswering(Response.json({ classes }))}
-      />,
+      <App auth={signedIn} client={clientAnswering(Response.json(classes))} />,
     );
 
     expect(
-      await screen.findByRole('cell', { name: 'schule-a' }),
+      await screen.findByRole('gridcell', { name: 'schule-a' }),
     ).toBeInTheDocument();
   });
 

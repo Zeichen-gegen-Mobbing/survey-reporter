@@ -114,11 +114,32 @@ override_resource {
   }
 }
 
+override_resource {
+  target = azuread_service_principal.staging
+  values = {
+    object_id = "88888888-8888-8888-8888-888888888888"
+  }
+}
+
+override_resource {
+  target = azurerm_resource_group.staging
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-staging"
+  }
+}
+
+override_resource {
+  target = azurerm_storage_container.staging_state
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-state/providers/Microsoft.Storage/storageAccounts/sttest/blobServices/default/containers/tfstate-stg"
+  }
+}
+
 run "access" {
   command = plan
 
   assert {
-    condition     = azurerm_role_assignment.apply_contributor.role_definition_name == "Contributor" && azurerm_role_assignment.apply_contributor.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.apply_contributor.principal_id == azuread_service_principal.apply.object_id
+    condition     = azurerm_role_assignment.apply_contributor.role_definition_name == "Contributor" && azurerm_role_assignment.apply_contributor.scope == azurerm_resource_group.production.id && azurerm_role_assignment.apply_contributor.principal_id == azuread_service_principal.apply.object_id
     error_message = "The apply identity must be Contributor on the workload resource group only."
   }
 
@@ -128,36 +149,46 @@ run "access" {
   }
 
   assert {
-    condition     = azurerm_role_assignment.apply_rbac_admin.role_definition_name == "Role Based Access Control Administrator" && azurerm_role_assignment.apply_rbac_admin.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.apply_rbac_admin.condition_version == "2.0"
+    condition     = azurerm_role_assignment.apply_rbac_admin.role_definition_name == "Role Based Access Control Administrator" && azurerm_role_assignment.apply_rbac_admin.scope == azurerm_resource_group.production.id && azurerm_role_assignment.apply_rbac_admin.condition_version == "2.0"
     error_message = "The apply identity must be RBAC Administrator on the workload resource group, with a condition."
   }
 
   assert {
+    condition     = azurerm_role_assignment.staging_contributor.role_definition_name == "Contributor" && azurerm_role_assignment.staging_contributor.scope == azurerm_resource_group.staging.id && azurerm_role_assignment.staging_contributor.principal_id == azuread_service_principal.staging.object_id
+    error_message = "The staging identity must be Contributor on the staging resource group only."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.staging_rbac_admin.role_definition_name == "Role Based Access Control Administrator" && azurerm_role_assignment.staging_rbac_admin.scope == azurerm_resource_group.staging.id && azurerm_role_assignment.staging_rbac_admin.principal_id == azuread_service_principal.staging.object_id && azurerm_role_assignment.staging_rbac_admin.condition_version == "2.0"
+    error_message = "The staging identity must be RBAC Administrator on the staging resource group only, with a condition."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.staging_secrets.role_definition_name == "Key Vault Secrets Officer" && azurerm_role_assignment.staging_secrets.scope == azurerm_resource_group.staging.id && azurerm_role_assignment.staging_secrets.principal_id == azuread_service_principal.staging.object_id
+    error_message = "The staging identity must write secrets only in the staging resource group."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.staging_state.role_definition_name == "Storage Blob Data Contributor" && azurerm_role_assignment.staging_state.scope == azurerm_storage_container.staging_state.id && azurerm_role_assignment.staging_state.principal_id == azuread_service_principal.staging.object_id
+    error_message = "The staging identity must write the staging state container only."
+  }
+
+  # The complete condition, because its logic matters as much as its parts.
+  # Allowed roles: Storage Blob Data Owner, Key Vault Secrets User, Monitoring Metrics Publisher.
+  # Excluded principals: the apply, plan and staging identities (synthetic IDs, see above).
+  assert {
     condition = alltrue([
-      for role in [
-        "b7e6dc6d-f1e8-4753-8033-0f276bb0955b", # Storage Blob Data Owner
-        "4633458b-17de-408a-b874-0445c86b69e6", # Key Vault Secrets User
-        "3913510d-42f4-4e42-8a64-420c390055eb", # Monitoring Metrics Publisher
-      ] : strcontains(azurerm_role_assignment.apply_rbac_admin.condition, role)
+      for a in [azurerm_role_assignment.apply_rbac_admin, azurerm_role_assignment.staging_rbac_admin] :
+      a.condition == "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {b7e6dc6d-f1e8-4753-8033-0f276bb0955b, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777, 88888888-8888-8888-8888-888888888888})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {b7e6dc6d-f1e8-4753-8033-0f276bb0955b, 4633458b-17de-408a-b874-0445c86b69e6, 3913510d-42f4-4e42-8a64-420c390055eb} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777, 88888888-8888-8888-8888-888888888888}))"
     ])
-    error_message = "The condition must allow the three roles the Function App identity needs."
-  }
-
-  assert {
-    condition     = length(regexall("RoleDefinitionId\\] ForAnyOfAnyValues:GuidEquals", azurerm_role_assignment.apply_rbac_admin.condition)) == 2 && length(regexall("PrincipalType\\] ForAnyOfAnyValues:StringEqualsIgnoreCase \\{'ServicePrincipal'\\}", azurerm_role_assignment.apply_rbac_admin.condition)) == 2
-    error_message = "Adding and removing role assignments must be limited to the allowed roles and to service principals."
-  }
-
-  assert {
-    condition     = length(regexall("PrincipalId\\] ForAnyOfAllValues:GuidNotEquals \\{44444444-4444-4444-4444-444444444444, 77777777-7777-7777-7777-777777777777\\}", azurerm_role_assignment.apply_rbac_admin.condition)) == 2
-    error_message = "The apply identity must not add or remove role assignments for itself or for the plan identity, which runs unreviewed pull request code."
+    error_message = "Both RBAC administrators may add and remove only the three roles the Function App identity needs, only for service principals, and never for a CI identity."
   }
 
   # The plan identity refreshes the main configuration in pull request plans
   # (maintainer's decision): built-in Reader plus a custom role with exactly the
   # list actions the azurerm refresh needs, and Graph Application.Read.All.
   assert {
-    condition     = azurerm_role_assignment.plan_reader.role_definition_name == "Reader" && azurerm_role_assignment.plan_reader.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.plan_reader.principal_id == azuread_service_principal.plan.object_id
+    condition     = azurerm_role_assignment.plan_reader.role_definition_name == "Reader" && azurerm_role_assignment.plan_reader.scope == azurerm_resource_group.production.id && azurerm_role_assignment.plan_reader.principal_id == azuread_service_principal.plan.object_id
     error_message = "The plan identity must be Reader on the workload resource group only."
   }
 
@@ -171,12 +202,12 @@ run "access" {
   }
 
   assert {
-    condition     = azurerm_role_definition.plan.scope == azurerm_resource_group.workload.id && azurerm_role_definition.plan.assignable_scopes == tolist([azurerm_resource_group.workload.id])
+    condition     = azurerm_role_definition.plan.scope == azurerm_resource_group.production.id && azurerm_role_definition.plan.assignable_scopes == tolist([azurerm_resource_group.production.id])
     error_message = "The custom plan role must only be assignable on the workload resource group."
   }
 
   assert {
-    condition     = azurerm_role_assignment.plan_list.role_definition_id == azurerm_role_definition.plan.role_definition_resource_id && azurerm_role_assignment.plan_list.scope == azurerm_resource_group.workload.id && azurerm_role_assignment.plan_list.principal_id == azuread_service_principal.plan.object_id
+    condition     = azurerm_role_assignment.plan_list.role_definition_id == azurerm_role_definition.plan.role_definition_resource_id && azurerm_role_assignment.plan_list.scope == azurerm_resource_group.production.id && azurerm_role_assignment.plan_list.principal_id == azuread_service_principal.plan.object_id
     error_message = "The plan identity must get the custom list role on the workload resource group."
   }
 
@@ -185,7 +216,6 @@ run "access" {
     error_message = "The plan identity must only read the state container."
   }
 
-  # Add every new azurerm_role_assignment to this list and to the one below.
   assert {
     condition = alltrue([
       for a in [
@@ -195,6 +225,10 @@ run "access" {
         azurerm_role_assignment.plan_reader,
         azurerm_role_assignment.plan_list,
         azurerm_role_assignment.plan_state,
+        azurerm_role_assignment.staging_contributor,
+        azurerm_role_assignment.staging_rbac_admin,
+        azurerm_role_assignment.staging_secrets,
+        azurerm_role_assignment.staging_state,
       ] : strcontains(a.scope, "/resourceGroups/")
     ])
     error_message = "No identity may get a role on the whole subscription."
@@ -205,7 +239,6 @@ run "access" {
     error_message = "The bootstrap state must have its own container in the state storage account."
   }
 
-  # Add every new azurerm_role_assignment to this list and to the one above.
   assert {
     condition = alltrue([
       for a in [
@@ -215,6 +248,10 @@ run "access" {
         azurerm_role_assignment.plan_reader,
         azurerm_role_assignment.plan_list,
         azurerm_role_assignment.plan_state,
+        azurerm_role_assignment.staging_contributor,
+        azurerm_role_assignment.staging_rbac_admin,
+        azurerm_role_assignment.staging_secrets,
+        azurerm_role_assignment.staging_state,
       ] : a.scope != azurerm_storage_container.bootstrap_state.id && a.scope != azurerm_storage_account.this.id
     ])
     error_message = "CI identities must not access the bootstrap state: CI could otherwise tamper with state an admin applies with high rights."

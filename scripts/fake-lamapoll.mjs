@@ -6,7 +6,7 @@
 // - Listens on 127.0.0.1 only and accepts any bearer token.
 // - Covers only the endpoints and parameters the app uses. Their format follows LamaPoll's documentation
 //   (https://app.lamapoll.de/api/v2/index.html). The columns vFINISHED and vATTR1 to vATTR3 with their meaning
-//   come from the maintainer's evaluation script, those of the bullying questions from #11.
+//   come from the maintainer's evaluation script.
 // - Like the real API, it ignores the documented parameter "variables" (checked by the maintainer on 2026-12-24).
 //   It returns a small synthetic selection of columns; the real export has many more.
 // - All schools, classes and responses are synthetic. Never add real survey data.
@@ -29,39 +29,11 @@ const classes = [
  */
 const freeText = 'Synthetischer Freitext; mit "Anführungszeichen"\nund Zeilenumbruch';
 
-/** The columns of the bullying questions (#11), in the order of the real export. */
-const bullyingColumns = ['V14', 'V15', 'V197', 'V17', 'V18', 'V19', 'V20', 'V21', 'V42', 'V93', 'V198', 'V102'];
-/**
- * Synthetic answer codes, repeated within each class. LamaPoll documents -1 and -2 as usual codes for "not answered"
- * and "not seen"; which value it uses for skipped questions isn't verified, so all of them and an empty one appear.
- */
-const bullyingAnswers = [
-  // All five criteria: several persons, or one person who is older.
-  ['1', '3', '2', '-2', '-2', '-2', '-2', '-2', '-2', '1', '1', '2'],
-  ['1', '2', '1', '0', '1', '0', '0', '0', '0', '2', '2', '2'],
-  // Four criteria: one person with none of the characteristics.
-  ['1', '3', '1', '0', '0', '0', '0', '0', '1', '1', '1', '1'],
-  // Only the frequency.
-  ['1', '1', '1', '0', '0', '0', '0', '0', '1', '4', '2', '1'],
-  // Affected, but no criterion.
-  ['2', '1', '1', '0', '0', '0', '0', '0', '1', '5', '2', '1'],
-  // Not affected: all questions skipped.
-  Array(12).fill('-2'),
-  Array(12).fill('-1'),
-  Array(12).fill(''),
-];
-
 const responses = classes
   .flatMap(({ school, grade, class: name, finished, unfinished }) =>
-    Array.from({ length: finished + unfinished }, (_, index) => ({
-      school,
-      grade,
-      name,
-      isFinished: index < finished,
-      bullying: bullyingAnswers[index % bullyingAnswers.length],
-    })),
+    Array.from({ length: finished + unfinished }, (_, index) => ({ school, grade, name, isFinished: index < finished })),
   )
-  .map(({ school, grade, name, isFinished, bullying }, index) => ({
+  .map(({ school, grade, name, isFinished }, index) => ({
     vID: String(index + 1),
     vCOMPLETED: isFinished ? '1' : '0',
     vFINISHED: isFinished ? '1' : '0',
@@ -70,8 +42,11 @@ const responses = classes
     vATTR3: name,
     vATTR4: '',
     vDATE: '2026-01-01',
+    // Answer codes. LamaPoll documents -1 and -2 as usual codes for "not answered" and "not seen"; not verified.
     V1: String((index % 3) + 1),
-    ...Object.fromEntries(bullyingColumns.map((column, position) => [column, bullying[position]])),
+    V14: isFinished ? String((index % 4) + 1) : '-2',
+    V15: isFinished ? String((index % 3) + 1) : '-2',
+    V93: index % 5 === 0 ? '-1' : String((index % 4) + 1),
     V57: index % 4 === 0 ? freeText : '',
   }));
 

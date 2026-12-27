@@ -43,6 +43,7 @@ mock_provider "azurerm" {
     defaults = {
       id               = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Web/sites/func-test"
       default_hostname = "func-test.azurewebsites.net"
+      identity         = { principal_id = "66666666-6666-6666-6666-666666666666" }
     }
   }
 
@@ -95,8 +96,7 @@ run "entra" {
   command = plan
 
   plan_options {
-    # Role assignments to the Function App's identity are left out: mocked
-    # identity blocks get random strings, which fail the provider's UUID check.
+    # Only the Entra ID resources.
     target = [azuread_application.api, azuread_application_identifier_uri.api, azuread_service_principal.api, azuread_application.web, azuread_application_pre_authorized.web]
   }
 
@@ -148,5 +148,46 @@ run "entra" {
   assert {
     condition     = azuread_application_pre_authorized.web.authorized_client_id == azuread_application.web.client_id
     error_message = "Frontend must be pre-authorized for the API scope, so users aren't asked for consent."
+  }
+}
+
+# Project coordination is added as owner by hand (infra/README.md). Changing the configured owners
+# between two runs shows that an apply leaves the existing owners of the API alone.
+run "create_api" {
+  command = apply
+
+  plan_options {
+    target = [azuread_application.api, azuread_service_principal.api]
+  }
+
+  assert {
+    condition = alltrue([
+      for owners in [azuread_application.api.owners, azuread_service_principal.api.owners] :
+      owners == toset(["00000000-0000-0000-0000-000000000000"])
+    ])
+    error_message = "The identity that creates the API app must own it (Application.ReadWrite.OwnedBy)."
+  }
+}
+
+run "keep_api_owners" {
+  command = plan
+
+  plan_options {
+    target = [azuread_application.api, azuread_service_principal.api]
+  }
+
+  override_data {
+    target = data.azuread_client_config.current
+    values = {
+      object_id = "55555555-5555-5555-5555-555555555555"
+    }
+  }
+
+  assert {
+    condition = alltrue([
+      for owners in [azuread_application.api.owners, azuread_service_principal.api.owners] :
+      owners == toset(["00000000-0000-0000-0000-000000000000"])
+    ])
+    error_message = "An apply must not change the owners of the API app."
   }
 }

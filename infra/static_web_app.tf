@@ -4,7 +4,7 @@
 # the resource and is not where survey data is processed.
 
 resource "azurerm_static_web_app" "this" {
-  name                = "stapp-${var.workload}-${var.environment}-${local.swa_region}"
+  name                = "stapp-${var.workload}-${var.environment}-${local.swa_region}${local.name_suffix}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.static_web_app_location
   sku_tier            = "Free"

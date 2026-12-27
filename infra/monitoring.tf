@@ -6,7 +6,8 @@
 # review.
 
 resource "azurerm_log_analytics_workspace" "this" {
-  name                = "log-${var.workload}-${var.environment}-${local.region}"
+  # A deleted workspace reserves its name for 14 days, so environments that come and go also get the random suffix.
+  name                = "log-${var.workload}-${var.environment}-${local.region}${var.name_suffix == "" ? "" : "${local.name_suffix}-${random_string.suffix.result}"}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
   sku                 = "PerGB2018"
@@ -19,7 +20,7 @@ resource "azurerm_log_analytics_workspace" "this" {
 }
 
 resource "azurerm_application_insights" "this" {
-  name                = "appi-${var.workload}-${var.environment}-${local.region}"
+  name                = "appi-${var.workload}-${var.environment}-${local.region}${local.name_suffix}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = var.location
   workspace_id        = azurerm_log_analytics_workspace.this.id

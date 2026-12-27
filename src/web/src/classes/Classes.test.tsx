@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createApiClient } from '../api/client';
 import { RedirectingError } from '../auth/auth';
@@ -16,52 +16,30 @@ function apiAnswering(status: number, body?: unknown) {
 }
 
 describe('Classes', () => {
-  it('shows the finished responses per school and class', async () => {
+  it('shows the classes', async () => {
     render(
       <Classes
-        client={apiAnswering(200, {
-          classes: [
-            {
-              school: 'schule-a',
-              grade: '7',
-              class: 'a',
-              finishedResponses: 12,
-              bullying: null,
-            },
-            {
-              school: 'schule-b',
-              grade: '',
-              class: '',
-              finishedResponses: 1,
-              bullying: null,
-            },
-          ],
-          missingBullyingVariables: [],
-        })}
+        client={apiAnswering(200, [
+          {
+            school: 'schule-a',
+            grade: '7',
+            class: 'a',
+            finishedResponses: 12,
+          },
+        ])}
         username="user@example.invalid"
       />,
     );
 
-    const table = await screen.findByRole('table', {
-      name: 'Beendete Antworten je Klasse',
-    });
-    const cells = within(table)
-      .getAllByRole('row')
-      .map((row) => Array.from(row.children, (cell) => cell.textContent));
-    expect(cells).toEqual([
-      ['Schule', 'Klassenstufe', 'Klasse', 'Beendete Antworten'],
-      ['schule-a', '7', 'a', '12'],
-      ['schule-b', 'ohne Angabe', 'ohne Angabe', '1'],
-    ]);
+    expect(
+      await screen.findByRole('gridcell', { name: '7A' }),
+    ).toBeInTheDocument();
   });
 
   it('says that there are no finished responses yet', async () => {
     render(
       <Classes
-        client={apiAnswering(200, {
-          classes: [],
-          missingBullyingVariables: [],
-        })}
+        client={apiAnswering(200, [])}
         username="user@example.invalid"
       />,
     );
@@ -69,7 +47,7 @@ describe('Classes', () => {
     expect(
       await screen.findByText('Es gibt noch keine beendeten Antworten.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
 
   it('shows that the responses are loading', () => {
@@ -95,6 +73,10 @@ describe('Classes', () => {
     [
       'SurveyNotFound',
       'Die Umfrage wurde in LamaPoll nicht gefunden. Wende dich an die IT.',
+    ],
+    [
+      'SurveyNotUnique',
+      'In LamaPoll gibt es mehrere Umfragen mit dem gesuchten Namen. Wende dich an die IT.',
     ],
     [
       'UnexpectedData',
@@ -163,7 +145,7 @@ describe('Classes', () => {
   it('keeps loading while redirecting to the sign-in page', async () => {
     const client = createApiClient(
       'http://localhost/api',
-      () => Promise.resolve(Response.json({ classes: [] })),
+      () => Promise.resolve(Response.json([])),
       () => Promise.reject(new RedirectingError()),
     );
 

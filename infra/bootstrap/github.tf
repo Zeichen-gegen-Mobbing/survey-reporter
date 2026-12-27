@@ -38,6 +38,35 @@ resource "github_actions_environment_secret" "apply_client_id" {
   value       = azuread_application.apply.client_id
 }
 
+# Jobs that create, deploy and destroy the pull request environments (decision 0005).
+# No required reviewers: each pull request deploys automatically.
+resource "github_repository_environment" "staging" {
+  repository        = var.github_repository
+  environment       = local.github_staging_environment
+  can_admins_bypass = false
+
+  deployment_branch_policy {
+    protected_branches     = false
+    custom_branch_policies = true
+  }
+}
+
+# main is needed to destroy the environment of a merged pull request: its closed workflow runs there.
+resource "github_repository_environment_deployment_policy" "staging" {
+  for_each = toset(["refs/pull/*/merge", "main"])
+
+  repository     = var.github_repository
+  environment    = github_repository_environment.staging.environment
+  branch_pattern = each.key
+}
+
+resource "github_actions_environment_secret" "staging_client_id" {
+  repository  = var.github_repository
+  environment = github_repository_environment.staging.environment
+  secret_name = "AZURE_CLIENT_ID"
+  value       = azuread_application.staging.client_id
+}
+
 resource "github_actions_secret" "repository" {
   for_each = {
     AZURE_PLAN_CLIENT_ID  = azuread_application.plan.client_id

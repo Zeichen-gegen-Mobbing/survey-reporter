@@ -1,5 +1,5 @@
 # Resource names follow the Microsoft Cloud Adoption Framework (CAF):
-# <abbreviation>-<workload>-<environment>-<region>[-<suffix>]
+# <abbreviation>-<workload>-<environment>-<region>[-<name_suffix>][-<random suffix>]
 # https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-naming
 # https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations
 #
