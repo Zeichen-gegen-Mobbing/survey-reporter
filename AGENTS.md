@@ -36,16 +36,16 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 
 ## Rules
 
-- **Ask, don't assume.** If something is unclear or missing (requirements, design decisions, data, access), ask the user (e.g. with the AskUserQuestion tool) or your agent team instead of guessing. Ask each question once.
+- **Ask, don't assume.** If something is unclear or missing (requirements, design decisions, data, access), ask the user (e.g. with the AskUserQuestion tool) or your agent team instead of guessing. Never ask again what the maintainer already answered; apply the answer.
 - **Only what is verified.** Don't implement or document behavior you haven't verified (e.g. tested, or confirmed in official docs). Say in the pull request what wasn't tested. Keep READMEs short; reasons and trade-offs belong in a decision record.
-  - Documentation of an external API isn't proof: LamaPoll's OpenAPI file lists a `variables` parameter for `legacyResults` that has no effect. Agents never call LamaPoll with credentials. If only the maintainer can test something, offer a script that prints no answers before you build on the assumption.
-  - Git uses SHA-256 object IDs here; tools that expect 40-character hashes (e.g. SourceLink) fail.
-- **Instructions for the maintainer** to try something are complete, including the setup, e.g. `fnm use` first, because `pnpm` exists only under the Node.js version from fnm.
+  - Exception: for the behavior of external APIs, documentation isn't enough; test it. LamaPoll's OpenAPI file lists a `variables` parameter for `legacyResults` that has no effect. If only the maintainer can test it, offer a script before you build on the assumption. It prints and stores no answers and contains no key.
+- Git uses SHA-256 object IDs here; tools that expect 40-character hashes (e.g. SourceLink) fail.
+- **Instructions for the maintainer** to try something are complete, including the setup, e.g. `fnm use` first if `pnpm` isn't found.
 - **Leave the maintainer's servers alone.** Before you start servers, check whether the ports of `pnpm dev` (5173, 7071-7073) are in use. Don't call, stop or reuse what runs there (local end-to-end tests reuse it automatically). Use other ports, or report what you couldn't test.
 - **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md) and status `proposed` (`**Status**: proposed`). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
 - **Follow [docs/non-functional-requirements.md](docs/non-functional-requirements.md) in every change.**
 - Keep business logic separate from hosting-specific code (NFR-11).
-- **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`).
+- **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`). Agents never call LamaPoll with credentials.
 - The UI is in German. Code, comments and docs are in English.
 
 ## Conventions
@@ -57,7 +57,7 @@ The maintainer asked for these in reviews:
 - No code comments that state the obvious or explain the change.
 - No fragile tests: don't assert source text, resource counts, complete lists or the text of error messages. Checks that no key and no answers leak stay.
 - Prefer a maintained library over own code, and an injected service over a static class.
-- No speculative risks and no safeguards nobody asked for (YAGNI), in code, decision records and reviews.
+- No speculative risks and no safeguards nobody asked for (YAGNI), in code, decision records and reviews. The NFRs and concrete vulnerabilities still count.
 - A pull request delivers something usable, connected to the real data flow, not isolated logic. It shows only its own changes: don't merge another open branch into it.
 - OpenTofu: name a resource `this` unless there are several of the same type. Put locals that several files use into `locals.tf`. Write resource names inline instead of in locals. The production environment is abbreviated `prd`.
 
@@ -66,7 +66,8 @@ The maintainer asked for these in reviews:
 When a maintainer comment, a failed run or a wrong assumption teaches something that applies beyond the current pull request, it belongs in these instructions, not only in an agent's private memory, which nobody else sees.
 
 - **Report:** implementers and reviewers don't edit the instructions in a feature branch. They list the point under "Learnings" in their report.
-- **Add:** the orchestrator collects the learnings and has them added in one separate pull request, e.g. at the end of a session. It is reviewed as usual, and the maintainer decides by merging.
+- **Add:** the orchestrator collects the learnings and has them added in one separate pull request, e.g. at the end of a session. It is reviewed as usual, and the maintainer decides by merging. Without an orchestrator, tell the maintainer about the learnings and offer that pull request.
+- **No issue needed:** the branch is `docs/<slug>`, commits have no issue number, and the pull request says "No issue: learnings".
 - **What qualifies:** general, verified, not obvious and not covered yet. Correct or delete outdated rules instead of only adding.
 - **Where:** maintainer preferences under "Conventions", role-specific points in that agent's or skill's file, technical decisions in a decision record, project facts in the README.
 - The repository is public: no personal data, credentials or details of dismissed security discussions.
