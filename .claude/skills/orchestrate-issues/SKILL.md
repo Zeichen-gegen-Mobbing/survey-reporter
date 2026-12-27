@@ -43,7 +43,7 @@ Tested in this repository:
 
 ## 2. Clarify before starting
 
-For each issue, list the open decisions (scope, names, regions, libraries, trade-offs) and ask the maintainer before any code is written. Ask again when an implementer reports new questions. Don't let agents choose for the maintainer.
+For each issue, list the open decisions (scope, names, regions, libraries, trade-offs) and ask the maintainer before any code is written. Ask again when an implementer reports new questions. Don't let agents choose for the maintainer. For a user-facing feature, show the maintainer a design or mockup with synthetic data before it is built.
 
 ## 3. Implement
 
