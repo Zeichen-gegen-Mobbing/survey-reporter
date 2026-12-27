@@ -143,6 +143,26 @@ describe('ClassAnswers', () => {
     await waitFor(() => expect(metCriteria()).toEqual(['4 von 5']));
   });
 
+  it('combines a column filter with the slider', async () => {
+    const lessOften: Participant = {
+      metCriteria: ['Duration', 'PowerImbalance', 'Harm', 'Helplessness'],
+      answers: { ...situation.answers, frequency: 'LessThanOnceAWeek' },
+    };
+    await renderAnswers({
+      participants: [onlyFrequency, situation, lessOften],
+    });
+
+    // The panel starts with the first filterable column, "Häufigkeit".
+    fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+    const value = await screen.findByPlaceholderText('Wert filtern');
+    fireEvent.change(value, { target: { value: 'erfüllt' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'erfüllt' }));
+    await waitFor(() => expect(metCriteria()).toEqual(['5 von 5', '1 von 5']));
+
+    fireEvent.change(slider(/mindestens/), { target: { value: 4 } });
+    await waitFor(() => expect(metCriteria()).toEqual(['5 von 5']));
+  });
+
   it('searches the answers', async () => {
     await renderAnswers();
 
@@ -167,7 +187,7 @@ describe('ClassAnswers', () => {
     expect(screen.queryByText(/alle fünf Kriterien$/)).toBeNull();
     expect(metCriteria()).toEqual(['2 von 4']);
     expect(
-      screen.queryByRole('columnheader', { name: 'Verletzung' }),
+      screen.queryByRole('columnheader', { name: /^Verletzung/ }),
     ).toBeNull();
   });
 

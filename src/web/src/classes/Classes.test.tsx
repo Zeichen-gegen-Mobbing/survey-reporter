@@ -213,18 +213,29 @@ describe('Classes', () => {
 
     await waitFor(() => expect(screen.getByRole('grid')).toBeVisible());
     expect(heading).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('gridcell', { name: '7A' })).toHaveFocus(),
+    );
   });
 
-  it('stays in the class table if the history has a step from before a reload', async () => {
-    render(
-      <Classes
-        client={apiAnswering(200, [
-          { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 1 },
-        ])}
-        username="user@example.invalid"
-      />,
+  it('shows the class table for a history step other than the opened class', async () => {
+    const client = createApiClient('http://localhost/api', (request) =>
+      request.method === 'POST'
+        ? new Promise(() => {})
+        : Promise.resolve(
+            Response.json([
+              {
+                school: 'schule-a',
+                grade: '7',
+                class: 'a',
+                finishedResponses: 1,
+              },
+            ]),
+          ),
     );
-    await screen.findByRole('grid');
+    render(<Classes client={client} username="user@example.invalid" />);
+    fireEvent.click(await screen.findByRole('gridcell', { name: '7A' }));
+    expect(screen.queryByRole('grid')).toBeNull();
 
     act(() => {
       window.dispatchEvent(
