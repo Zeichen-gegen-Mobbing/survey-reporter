@@ -153,6 +153,11 @@ run "secrets_and_monitoring" {
   }
 
   assert {
+    condition     = azurerm_function_app_flex_consumption.this.tags["hidden-link: /app-insights-resource-id"] == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/microsoft.insights/components/appi-test"
+    error_message = "The Function App must be linked to Application Insights, with the provider name in lower case as Azure writes it."
+  }
+
+  assert {
     condition     = azurerm_application_insights.this.ip_masking_enabled
     error_message = "Client IP addresses must be masked."
   }
