@@ -47,7 +47,7 @@ test('a Social Visionary opens a class, filters the answers and goes back', asyn
   await expect(
     page.getByText('6 von 19 erfüllen alle fünf Kriterien'),
   ).toBeVisible();
-  await expect(page).toHaveURL('/schools/schule-a/grades/10/classes/a');
+  await expect(page).toHaveURL('/class?school=schule-a&grade=10&class=a');
 
   await page.getByRole('slider', { name: /mindestens/ }).press('End');
   const nearMiss = page.getByRole('gridcell', { name: /^4 von 5/ }).first();
@@ -74,7 +74,7 @@ test('a Social Visionary opens a class, filters the answers and goes back', asyn
 test('a link to a class opens it after sign-in and after a reload', async ({
   page,
 }) => {
-  const path = '/schools/schule-b/grades/8/classes/_';
+  const path = '/class?school=schule-b&grade=8&class=';
   const heading = page.getByRole('heading', {
     name: 'schule-b 8',
     exact: true,

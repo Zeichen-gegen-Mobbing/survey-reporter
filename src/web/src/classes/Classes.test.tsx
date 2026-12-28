@@ -184,15 +184,15 @@ describe('Classes', () => {
       fireEvent.click(await cell('7A'));
 
       expect(await heading(headingOf7A)).toHaveFocus();
-      expect(window.location.pathname).toBe(
-        '/schools/schule-a/grades/7/classes/a',
+      expect(window.location.pathname + window.location.search).toBe(
+        '/class?school=schule-a&grade=7&class=a',
       );
       expect(screen.queryByRole('grid')).toBeNull();
       expect(await screen.findByText('0 von 12')).toBeVisible();
     });
 
     it('loads only the class of a direct link', async () => {
-      const requests = renderAt('/schools/schule-a/grades/7/classes/a');
+      const requests = renderAt('/class?school=schule-a&grade=7&class=a');
 
       expect(await screen.findByText('0 von 12')).toBeVisible();
       expect(requests).toEqual([
@@ -201,7 +201,7 @@ describe('Classes', () => {
     });
 
     it('goes back to the class table and the opened class', async () => {
-      renderAt('/schools/SCHULE-A/grades/7/classes/A');
+      renderAt('/class?school=SCHULE-A&grade=7&class=A');
 
       fireEvent.click(
         await screen.findByRole('link', { name: /Zurück zur Klassenauswahl/ }),
@@ -233,13 +233,13 @@ describe('Classes', () => {
     });
 
     it('opens a linked class with empty and encoded keys', async () => {
-      renderAt('/schools/Schule%20%C3%84/grades/7%2F8/classes/_');
+      renderAt('/class?school=Schule%20%C3%84&grade=7%2F8&class=');
 
       expect(await heading('Schule Ä 7/8')).toBeVisible();
     });
 
     it('says that a class has no finished responses', async () => {
-      renderAt('/schools/schule-a/grades/9/classes/z', 0);
+      renderAt('/class?school=schule-a&grade=9&class=z', 0);
 
       expect(
         await screen.findByText(
