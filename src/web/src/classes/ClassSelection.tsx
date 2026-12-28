@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { components } from '../api/schema';
 import { classLabel, orMissing } from './classLabel';
 import { localeText, withoutExport } from './dataGrid';
+import { useTableQuery } from './useTableQuery';
 
 type ClassResponses = components['schemas']['ClassResponses'];
 
@@ -24,6 +25,7 @@ export function ClassSelection({
   onOpen: (row: ClassResponses) => void;
 }) {
   const grid = useGridApiRef();
+  const tableQuery = useTableQuery();
   const lastOpened = useRef<ClassResponses>(undefined);
 
   useEffect(() => {
@@ -68,6 +70,7 @@ export function ClassSelection({
       </p>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <DataGrid
+          {...tableQuery}
           apiRef={grid}
           aria-label="Beendete Antworten je Klasse"
           rows={classes}

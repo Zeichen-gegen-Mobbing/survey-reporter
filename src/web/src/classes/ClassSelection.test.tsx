@@ -5,7 +5,8 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { BrowserRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClassSelection } from './ClassSelection';
 
 const classes = [
@@ -21,7 +22,9 @@ const sortBy = (name: string) =>
   fireEvent.click(screen.getByRole('columnheader', { name }));
 const renderTable = (rows = classes) => {
   const onOpen = vi.fn();
-  render(<ClassSelection classes={rows} onOpen={onOpen} />);
+  render(<ClassSelection classes={rows} onOpen={onOpen} />, {
+    wrapper: BrowserRouter,
+  });
   return onOpen;
 };
 
@@ -39,7 +42,14 @@ const column = (index: number) =>
     .map((row) => within(row).queryAllByRole('gridcell')[index]?.textContent)
     .filter((text) => text !== undefined);
 
+const setQuery = (query: string) =>
+  window.history.replaceState(null, '', `/${query}`);
+const query = () =>
+  Object.fromEntries(new URLSearchParams(window.location.search));
+
 describe('ClassSelection', () => {
+  beforeEach(() => setQuery(''));
+
   it('shows every class with its school and number of finished responses', () => {
     renderTable();
 
@@ -71,6 +81,55 @@ describe('ClassSelection', () => {
 
     await waitFor(() => expect(queryCell('10A')).toBeNull());
     expect(cell('8C')).toBeInTheDocument();
+  });
+
+  it('keeps search, filter and sorting in the URL', async () => {
+    renderTable();
+
+    search('schule-a 5');
+    await waitFor(() => expect(query()).toEqual({ search: 'schule-a 5' }));
+
+    sortBy('Klasse');
+    fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+    fireEvent.change(await screen.findByPlaceholderText('Wert filtern'), {
+      target: { value: 'a' },
+    });
+    await waitFor(() =>
+      expect(query()).toEqual({
+        search: 'schule-a 5',
+        sort: 'class',
+        order: 'asc',
+        filter: 'school',
+        operator: 'contains',
+        value: 'a',
+      }),
+    );
+  });
+
+  it.each([
+    ['?search=schule-a+5', ['5B', '5A']],
+    ['?sort=class&order=desc', ['10A', '8C', '5B', '5A']],
+    ['?filter=school&operator=equals&value=schule-b', ['8C']],
+    ['?filter=class&operator=isAnyOf&value=5A&value=10A', ['10A', '5A']],
+    ['?filter=finishedResponses&operator=%3E&value=20', ['5A', '8C']],
+  ])('starts with %s', (query, expected) => {
+    setQuery(query);
+
+    renderTable();
+
+    expect(column(1)).toEqual(expected);
+  });
+
+  it.each([
+    '?filter=school&operator=unknown&value=x',
+    '?filter=constructor&operator=contains',
+    '?sort=x',
+  ])('ignores the invalid query %s', (query) => {
+    setQuery(query);
+
+    renderTable();
+
+    expect(column(1)).toHaveLength(classes.length);
   });
 
   it('opens the clicked class', () => {
