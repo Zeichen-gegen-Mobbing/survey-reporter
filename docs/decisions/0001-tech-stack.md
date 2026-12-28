@@ -1,6 +1,6 @@
 # 0001: Tech stack
 
-- **Status:** accepted
+- **Status:** proposed
 - **Date:** 2026-12-21
 - **Issue:** #19
 - **Updated:** 2026-12-22 in #20: Node.js 26 LTS instead of 24 (maintainer decision)
