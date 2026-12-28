@@ -12,9 +12,8 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<IReadOnlyList<ClassResponses>> CountFinishedByClassAsync(CancellationToken cancellationToken = default)
     {
-        var responses = await lamaPoll.GetResponsesAsync(cancellationToken).ConfigureAwait(false);
-        return responses
-            .Where(response => response.IsFinished)
+        var finished = await GetFinishedResponsesAsync(cancellationToken).ConfigureAwait(false);
+        return finished
             .GroupBy(response => (response.School.ToUpperInvariant(), response.Grade.ToUpperInvariant(), response.Class.ToUpperInvariant()))
             .Select(group => new ClassResponses(group.First().School, group.First().Grade, group.First().Class, group.Count()))
             .OrderBy(c => c.School, StringComparer.OrdinalIgnoreCase)
@@ -31,13 +30,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<ClassAnswers> GetAnswersAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
     {
-        var responses = await lamaPoll.GetResponsesAsync(cancellationToken).ConfigureAwait(false);
-        var finished = responses
-            .Where(response => response.IsFinished
-                && response.School.Equals(schoolClass.School, StringComparison.OrdinalIgnoreCase)
-                && response.Grade.Equals(schoolClass.Grade, StringComparison.OrdinalIgnoreCase)
-                && response.Class.Equals(schoolClass.Class, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        var finished = await GetFinishedResponsesOfClassAsync(schoolClass, cancellationToken).ConfigureAwait(false);
 
         var criteria = Enum.GetValues<BullyingCriterion>();
         var checkedCriteria = criteria.Where(criterion => finished.All(response => criterion.HasQuestionsIn(response))).ToList();
@@ -58,6 +51,22 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
 
     /// <inheritdoc cref="LamaPollClient.CheckAsync"/>
     public Task CheckAsync(CancellationToken cancellationToken = default) => lamaPoll.CheckAsync(cancellationToken);
+
+    private async Task<IEnumerable<SurveyResponse>> GetFinishedResponsesAsync(CancellationToken cancellationToken)
+    {
+        var responses = await lamaPoll.GetResponsesAsync(cancellationToken).ConfigureAwait(false);
+        return responses.Where(response => response.IsFinished);
+    }
+
+    private async Task<List<SurveyResponse>> GetFinishedResponsesOfClassAsync(SchoolClass schoolClass, CancellationToken cancellationToken)
+    {
+        var finished = await GetFinishedResponsesAsync(cancellationToken).ConfigureAwait(false);
+        return finished
+            .Where(response => response.School.Equals(schoolClass.School, StringComparison.OrdinalIgnoreCase)
+                && response.Grade.Equals(schoolClass.Grade, StringComparison.OrdinalIgnoreCase)
+                && response.Class.Equals(schoolClass.Class, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
 
     /// <summary>Sorts grade 9 before 10. Grades that are no number come first.</summary>
     private static int GradeNumber(string grade) =>
