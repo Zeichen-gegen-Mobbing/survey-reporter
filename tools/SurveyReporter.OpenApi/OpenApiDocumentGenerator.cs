@@ -7,13 +7,14 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Azure.Functions.Worker;
+using SurveyReporter.Api;
 
 namespace SurveyReporter.OpenApi;
 
 /// <summary>
 /// Builds an OpenAPI 3.1 document from Azure Functions HTTP triggers.
 /// Routes and methods come from <see cref="HttpTriggerAttribute"/>, responses from
-/// <see cref="ProducesResponseTypeAttribute"/>, summaries from the &lt;summary&gt; doc comment of the function
+/// <see cref="ProducesResponseTypeAttribute"/>, query parameters from <see cref="QueryParameterAttribute"/>, summaries from the &lt;summary&gt; doc comment of the function
 /// and schemas from <see cref="JsonSchemaExporter"/> with the serializer settings of the API (web defaults).
 /// </summary>
 public static partial class OpenApiDocumentGenerator
@@ -126,6 +127,16 @@ public static partial class OpenApiDocumentGenerator
                 ["in"] = "path",
                 ["required"] = true,
                 ["schema"] = PathParameterSchema(match.Groups["constraints"].Value),
+            });
+        }
+
+        foreach (var query in method.GetCustomAttributes<QueryParameterAttribute>())
+        {
+            parameters.Add(new JsonObject
+            {
+                ["name"] = query.Name,
+                ["in"] = "query",
+                ["schema"] = new JsonObject { ["type"] = "string" },
             });
         }
 

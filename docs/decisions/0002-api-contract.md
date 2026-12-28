@@ -3,6 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-12-22
 - **Issue:** #20
+- **Updated:** 2026-12-28 in #11: query parameters in the custom generator
 
 ## Context
 
@@ -56,7 +57,7 @@ A console tool (`tools/SurveyReporter.OpenApi`) reads the function metadata by r
 - Responses from the standard ASP.NET Core `[ProducesResponseType]`, summaries from the `/// <summary>` doc comment of the function. `[ProducesResponseType]` is the only attribute burden. The generator fails if a function has no `[ProducesResponseType]` or no summary, or if the XML documentation file is missing.
 - Schemas from [`JsonSchemaExporter`](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/extract-schema) with the web serializer defaults (`JsonSerializerOptions.Web`), which the ASP.NET Core integration uses for responses. Property names, types, nullability and `required` match the serializer.
 - Only the .NET base library and the packages the API already uses. No Newtonsoft.
-- About 200 lines of code that we maintain ourselves, with unit tests. Response types must be declared with `[ProducesResponseType]`; the generator can't infer them from `IActionResult`. Path parameters are typed from the route constraints `int`, `long`, `bool` and `guid`, and are strings otherwise. Request bodies and query parameters are not supported yet and are added when the first endpoint needs them.
+- About 200 lines of code that we maintain ourselves, with unit tests. Response types must be declared with `[ProducesResponseType]`; the generator can't infer them from `IActionResult`. Path parameters are typed from the route constraints `int`, `long`, `bool` and `guid`, and are strings otherwise. Query parameters are declared with an own `[QueryParameter]` attribute and are optional strings. Request bodies are not supported yet and are added when the first endpoint needs them.
 
 ### Hand-written description with a strict contract test
 

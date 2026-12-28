@@ -63,6 +63,15 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task DescribesQueryParametersAsOptionalStrings()
+    {
+        var operation = Generate(typeof(QueryFunction))["paths"]!["/query"]!["get"]!;
+
+        await Assert.That(operation["parameters"]!.ToJsonString()).IsEqualTo(
+            """[{"name":"first","in":"query","schema":{"type":"string"}},{"name":"second","in":"query","schema":{"type":"string"}}]""");
+    }
+
+    [Test]
     public async Task DescribesResponsesWithSchemaReferences()
     {
         var responses = Generate(typeof(SampleFunctions))["paths"]![ItemPath]!["get"]!["responses"]!;
@@ -257,6 +266,18 @@ public class OpenApiDocumentGeneratorTests
         [ProducesResponseType(StatusCodes.Status200OK)]
         public static IActionResult Run(
             [HttpTrigger(AuthorizationLevel.Anonymous, Route = "any")] HttpRequest request) =>
+            new OkResult();
+    }
+
+    internal static class QueryFunction
+    {
+        /// <summary>Has two query parameters.</summary>
+        [Function("Query")]
+        [QueryParameter("first")]
+        [QueryParameter("second")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "query")] HttpRequest request) =>
             new OkResult();
     }
 
