@@ -176,7 +176,7 @@ describe('Classes', () => {
     };
     const cell = (name: string) => screen.findByRole('gridcell', { name });
     const heading = (name: string) => screen.findByRole('heading', { name });
-    const headingOf7A = 'Schule: schule-a, Klassenstufe: 7, Klasse: a';
+    const headingOf7A = 'schule-a 7a';
 
     it('opens the answers of a class at its own URL', async () => {
       renderAt('/');
@@ -235,11 +235,7 @@ describe('Classes', () => {
     it('opens a linked class with empty and encoded keys', async () => {
       renderAt('/schools/Schule%20%C3%84/grades/7%2F8/classes/_');
 
-      expect(
-        await heading(
-          'Schule: Schule Ä, Klassenstufe: 7/8, Klasse: ohne Angabe',
-        ),
-      ).toBeVisible();
+      expect(await heading('Schule Ä 7/8')).toBeVisible();
     });
 
     it('says that a class has no finished responses', async () => {

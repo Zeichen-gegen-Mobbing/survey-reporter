@@ -41,7 +41,7 @@ test('a Social Visionary opens a class, filters the answers and goes back', asyn
   // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs).
   await expect(
     page.getByRole('heading', {
-      name: 'Schule: schule-a, Klassenstufe: 10, Klasse: a',
+      name: 'schule-a 10a',
     }),
   ).toBeVisible();
   await expect(
@@ -76,7 +76,8 @@ test('a link to a class opens it after sign-in and after a reload', async ({
 }) => {
   const path = '/schools/schule-b/grades/8/classes/_';
   const heading = page.getByRole('heading', {
-    name: 'Schule: schule-b, Klassenstufe: 8, Klasse: ohne Angabe',
+    name: 'schule-b 8',
+    exact: true,
   });
   await signInAs(page, 'social-visionary', path);
 

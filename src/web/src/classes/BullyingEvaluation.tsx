@@ -44,8 +44,7 @@ export function BullyingEvaluation({
         </Button>
       </Box>
       <h2 ref={heading} tabIndex={-1}>
-        Schule: {orMissing(school)}, Klassenstufe: {orMissing(grade)}, Klasse:{' '}
-        {orMissing(name)}
+        {orMissing(school)} {grade + name || 'ohne Klassenangabe'}
       </h2>
       <SurveyData request={request} username={username}>
         {({ finishedResponses, situations, participants }) =>

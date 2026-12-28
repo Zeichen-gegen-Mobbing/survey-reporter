@@ -110,6 +110,23 @@ describe('BullyingEvaluation', () => {
     );
   });
 
+  it('names a missing school and class as missing', () => {
+    renderInRouter(
+      <BullyingEvaluation
+        client={createApiClient(
+          'http://localhost/api',
+          () => new Promise(() => {}),
+        )}
+        username="user@example.invalid"
+        schoolClass={{ school: '', grade: '', class: '' }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'ohne Angabe ohne Klassenangabe' }),
+    ).toBeVisible();
+  });
+
   it('shows how many meet all five criteria', async () => {
     await renderAnswers();
 
