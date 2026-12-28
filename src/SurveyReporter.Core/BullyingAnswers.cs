@@ -68,6 +68,10 @@ public sealed record BullyingAnswers(
         FeelsHelpless: YesOrNo(response.FeelsHelpless),
         CanStopItAlone: YesOrNo(response.CanStopItAlone));
 
+    /// <summary>
+    /// The answer to a yes/no question: LamaPoll's code <c>1</c> is yes and <c>2</c> is no. Anything else, such as no
+    /// answer, is <c>null</c>.
+    /// </summary>
     private static bool? YesOrNo(string? code) => code switch
     {
         "1" => true,
