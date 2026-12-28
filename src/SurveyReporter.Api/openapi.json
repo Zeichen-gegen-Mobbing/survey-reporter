@@ -52,20 +52,50 @@
         ]
       }
     },
-    "/classes/answers": {
-      "post": {
-        "operationId": "postBullyingEvaluation",
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Health check: 200 if the API is healthy, otherwise 500. No body.",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/schools/{school}/grades/{grade}/classes/{class}/answers": {
+      "get": {
+        "operationId": "getBullyingEvaluation",
         "summary": "The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SchoolClass"
-              }
+        "parameters": [
+          {
+            "name": "school",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grade",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "class",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
-        },
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -76,9 +106,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request"
           },
           "401": {
             "description": "Unauthorized"
@@ -102,20 +129,6 @@
             "bearer": []
           }
         ]
-      }
-    },
-    "/health": {
-      "get": {
-        "operationId": "getHealth",
-        "summary": "Health check: 200 if the API is healthy, otherwise 500. No body.",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        }
       }
     }
   },
@@ -270,25 +283,6 @@
         },
         "required": [
           "error"
-        ]
-      },
-      "SchoolClass": {
-        "type": "object",
-        "properties": {
-          "school": {
-            "type": "string"
-          },
-          "grade": {
-            "type": "string"
-          },
-          "class": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "school",
-          "grade",
-          "class"
         ]
       }
     },

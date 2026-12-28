@@ -2,11 +2,9 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ApiClient } from '../api/client';
-import type { components } from '../api/schema';
 import { AnswersTable } from './AnswersTable';
+import { toPathParams, type SchoolClass } from './classPath';
 import { SurveyData } from './SurveyData';
-
-type SchoolClass = components['schemas']['SchoolClass'];
 
 /** The answers of one class to the bullying questions. */
 export function BullyingEvaluation({
@@ -24,7 +22,9 @@ export function BullyingEvaluation({
 }) {
   const request = useCallback(
     () =>
-      client.POST('/classes/answers', { body: { school, grade, class: name } }),
+      client.GET('/schools/{school}/grades/{grade}/classes/{class}/answers', {
+        params: { path: toPathParams({ school, grade, class: name }) },
+      }),
     [client, school, grade, name],
   );
 

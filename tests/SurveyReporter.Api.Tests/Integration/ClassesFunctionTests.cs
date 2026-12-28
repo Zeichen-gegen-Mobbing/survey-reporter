@@ -11,7 +11,7 @@ using SurveyReporter.Api.Functions;
 
 namespace SurveyReporter.Api.Tests.Integration;
 
-/// <summary>GET /api/classes and POST /api/classes/answers with the services of AddLamaPoll and synthetic LamaPoll answers; no network.</summary>
+/// <summary>GET /api/classes and the answers of a class with the services of AddLamaPoll and synthetic LamaPoll answers; no network.</summary>
 public class ClassesFunctionTests
 {
     private const string Survey = """[{"id":7,"name":"test-survey"}]""";
@@ -75,7 +75,7 @@ public class ClassesFunctionTests
     public async Task ReturnsTheAnswersOfTheRequestedClass()
     {
         var response = await InvokeAnswers(
-            """{"school":"schule-a","grade":"7","class":"a"}""",
+            ("schule-a", "7", "a"),
             Survey,
             Results(
                 Columns + "\n"
@@ -101,41 +101,32 @@ public class ClassesFunctionTests
     }
 
     [Test]
-    [Arguments("")]
-    [Arguments("null")]
-    [Arguments("schule-a")]
-    [Arguments("""{"school":"schule-a","grade":"7"}""")]
-    [Arguments("""{"school":"schule-a","grade":"7","class":null}""")]
-    public async Task RejectsARequestWithoutAClass(string body)
+    public async Task ReadsAnUnderscoreInThePathAsAnEmptyKey()
     {
-        var response = await InvokeAnswers(body);
+        var response = await InvokeAnswers(("_", "_", "_"), Survey, Results($"{Columns}\n1;;;{NoAnswers}\n1;schule-a;7;a{NoAnswers}\n"));
 
-        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status400BadRequest);
-        await Assert.That(string.Join("\n", response.Logs)).DoesNotContain("schule-a");
+        await Assert.That(JsonNode.Parse(response.Body)!["finishedResponses"]!.GetValue<int>()).IsEqualTo(1);
     }
 
     [Test]
-    public async Task NeverLogsTheRequestedClass()
+    public async Task ReadsAnEncodedSlashInThePath()
     {
-        const string body = """{"school":"schule-a","grade":"7","class":"a"}""";
-        var successful = await InvokeAnswers(body, Survey, Results($"{Columns}\n1;schule-a;7;a{NoAnswers}\n"));
-        var failed = await InvokeAnswers(body, "[]");
+        var response = await InvokeAnswers(("schule-a", "7%2F8", "a"), Survey, Results($"{Columns}\n1;schule-a;7/8;a{NoAnswers}\n"));
 
-        await Assert.That(successful.StatusCode).IsEqualTo(StatusCodes.Status200OK);
-        await Assert.That(failed.StatusCode).IsEqualTo(StatusCodes.Status502BadGateway);
-        await Assert.That(string.Join("\n", successful.Logs.Concat(failed.Logs))).DoesNotContain("schule-a");
+        await Assert.That(JsonNode.Parse(response.Body)!["finishedResponses"]!.GetValue<int>()).IsEqualTo(1);
     }
 
     private static string Results(string data) => JsonSerializer.Serialize(new { success = true, data });
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(params string[] answers) =>
-        await Invoke<ClassesFunction>((function, request) => function.Run(request), "", answers);
+        await Invoke<ClassesFunction>((function, request) => function.Run(request), answers);
 
-    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeAnswers(string body, params string[] answers) =>
-        await Invoke<BullyingEvaluationFunction>((function, request) => function.Run(request), body, answers);
+    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeAnswers(
+        (string School, string Grade, string Class) path, params string[] answers) =>
+        await Invoke<BullyingEvaluationFunction>((function, request) => function.Run(request, path.School, path.Grade, path.Class), answers);
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke<TFunction>(
-        Func<TFunction, HttpRequest, Task<IActionResult>> run, string requestBody, string[] answers)
+        Func<TFunction, HttpRequest, Task<IActionResult>> run, string[] answers)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -157,8 +148,6 @@ public class ClassesFunctionTests
         using var body = new MemoryStream();
         var context = new DefaultHttpContext { RequestServices = provider };
         context.Response.Body = body;
-        using var requestStream = new MemoryStream(Encoding.UTF8.GetBytes(requestBody));
-        context.Request.Body = requestStream;
 
         var result = await run(ActivatorUtilities.CreateInstance<TFunction>(provider), context.Request);
         await result.ExecuteResultAsync(new ActionContext { HttpContext = context });

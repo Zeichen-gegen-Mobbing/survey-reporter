@@ -4,12 +4,8 @@ info:
   seq: 7
 
 http:
-  method: POST
-  url: "{{baseUrl}}/api/classes/answers"
-  body:
-    type: json
-    data: |-
-      { "school": "schule-a", "grade": "10", "class": "a" }
+  method: GET
+  url: "{{baseUrl}}/api/schools/schule-a/grades/10/classes/a/answers"
 
 runtime:
   assertions:

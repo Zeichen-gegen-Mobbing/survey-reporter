@@ -89,6 +89,26 @@ const row = (name: RegExp) =>
 const slider = (name: RegExp) => screen.getByRole('slider', { name });
 
 describe('BullyingEvaluation', () => {
+  it('asks for a class with empty keys', () => {
+    const requests: Request[] = [];
+    render(
+      <BullyingEvaluation
+        client={createApiClient('http://localhost/api', (request) => {
+          requests.push(request);
+          return new Promise(() => {});
+        })}
+        username="user@example.invalid"
+        schoolClass={{ school: 'Schule Ä/B', grade: '', class: '' }}
+        label="Schule: Schule Ä/B, Klasse: ohne Klassenangabe"
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(requests[0]!.url).toBe(
+      'http://localhost/api/schools/Schule%20%C3%84%2FB/grades/_/classes/_/answers',
+    );
+  });
+
   it('shows how many meet all five criteria', async () => {
     await renderAnswers();
 

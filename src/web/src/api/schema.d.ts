@@ -21,23 +21,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/classes/answers': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion. */
-    post: operations['postBullyingEvaluation'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/health': {
     parameters: {
       query?: never;
@@ -47,6 +30,23 @@ export interface paths {
     };
     /** Health check: 200 if the API is healthy, otherwise 500. No body. */
     get: operations['getHealth'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/schools/{school}/grades/{grade}/classes/{class}/answers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion. */
+    get: operations['getBullyingEvaluation'];
     put?: never;
     post?: never;
     delete?: never;
@@ -103,11 +103,6 @@ export interface components {
         | 'SurveyNotUnique'
         | 'UnexpectedData';
     };
-    SchoolClass: {
-      school: string;
-      grade: string;
-      class: string;
-    };
   };
   responses: never;
   parameters: never;
@@ -160,18 +155,43 @@ export interface operations {
       };
     };
   };
-  postBullyingEvaluation: {
+  getHealth: {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SchoolClass'];
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
+  };
+  getBullyingEvaluation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        school: string;
+        grade: string;
+        class: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {
@@ -181,13 +201,6 @@ export interface operations {
         content: {
           'application/json': components['schemas']['BullyingEvaluation'];
         };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
       };
       /** @description Unauthorized */
       401: {
@@ -211,31 +224,6 @@ export interface operations {
         content: {
           'application/json': components['schemas']['LamaPollProblem'];
         };
-      };
-    };
-  };
-  getHealth: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
       };
     };
   };

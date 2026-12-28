@@ -168,7 +168,7 @@ describe('Classes', () => {
       requests.push(request);
       return Promise.resolve(
         Response.json(
-          request.method === 'POST'
+          request.url.endsWith('/answers')
             ? {
                 finishedResponses: 12,
                 situations: 0,
@@ -197,12 +197,9 @@ describe('Classes', () => {
     expect(screen.queryByRole('grid')).toBeNull();
     expect(await screen.findByText('0 von 12')).toBeVisible();
     expect(requests).toHaveLength(2);
-    expect(await requests[1]!.json()).toEqual({
-      school: 'schule-a',
-      grade: '7',
-      class: 'a',
-    });
-    expect(requests[1]!.url).toBe('http://localhost/api/classes/answers');
+    expect(requests[1]!.url).toBe(
+      'http://localhost/api/schools/schule-a/grades/7/classes/a/answers',
+    );
     expect(window.location.href).toBe(url);
     expect(JSON.stringify(window.history.state)).not.toContain('schule-a');
 
@@ -219,7 +216,7 @@ describe('Classes', () => {
 
   it('shows the class table for a history step other than the opened class', async () => {
     const client = createApiClient('http://localhost/api', (request) =>
-      request.method === 'POST'
+      request.url.endsWith('/answers')
         ? new Promise(() => {})
         : Promise.resolve(
             Response.json([
