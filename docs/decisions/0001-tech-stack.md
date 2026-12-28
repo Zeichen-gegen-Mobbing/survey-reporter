@@ -52,7 +52,7 @@ Checked against Microsoft docs in December 2026:
 | Authentication | **MSAL React** in the frontend gets an access token for the API (single-tenant app registrations). The API **validates the token in code** with Microsoft.Identity.Web and checks an app role. "Assignment required" is enabled on the API's enterprise application. |
 | Frontend | **React + TypeScript, built with Vite** as a static site. German UI. |
 | Tables | **MUI X Data Grid**, the free Community edition (MIT), with Material UI: sorting, filtering, row selection and German texts are built in ([docs](https://mui.com/x/react-data-grid/)). |
-| Routing | **react-router** (MIT): every class has its own URL for direct links. Proposed in #11. |
+| Routing | **react-router** (MIT): every class has its own URL for direct links ([docs](https://reactrouter.com/start/declarative/routing)). Proposed in #11. |
 | PDF | **Deferred** to #9 (see below). |
 | Unit tests | **TUnit** (.NET), **Vitest** + React Testing Library (frontend) |
 | End-to-end tests | **Playwright** in Chromium, Firefox and WebKit (NFR-41) |
