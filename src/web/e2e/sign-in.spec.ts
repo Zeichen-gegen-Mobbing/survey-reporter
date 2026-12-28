@@ -35,11 +35,14 @@ test('a Social Visionary opens a class, filters the answers and goes back', asyn
   await page.getByRole('button', { name: 'Suchen' }).click();
   await page.getByRole('searchbox').fill('10a');
   await expect(page.getByRole('gridcell', { name: '7A' })).toBeHidden();
+  await expect(page).toHaveURL('/?search=10a');
   await page.getByRole('gridcell', { name: '10A' }).click();
 
   // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs).
   await expect(
-    page.getByRole('heading', { name: 'Schule: schule-a, Klasse: 10A' }),
+    page.getByRole('heading', {
+      name: 'Schule: schule-a, Klassenstufe: 10, Klasse: a',
+    }),
   ).toBeVisible();
   await expect(
     page.getByText('6 von 19 erfüllen alle fünf Kriterien'),
@@ -73,7 +76,7 @@ test('a link to a class opens it after sign-in and after a reload', async ({
 }) => {
   const path = '/schools/schule-b/grades/8/classes/_';
   const heading = page.getByRole('heading', {
-    name: 'Schule: schule-b, Klasse: 8',
+    name: 'Schule: schule-b, Klassenstufe: 8, Klasse: ohne Angabe',
   });
   await signInAs(page, 'social-visionary', path);
 

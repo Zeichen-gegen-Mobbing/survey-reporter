@@ -74,7 +74,6 @@ async function renderAnswers(data: Partial<Data> = {}) {
       )}
       username="user@example.invalid"
       schoolClass={{ school: 'schule-a', grade: '7', class: 'a' }}
-      label="Schule: schule-a, Klasse: 7A"
     />,
   );
   await waitFor(() =>
@@ -103,7 +102,6 @@ describe('BullyingEvaluation', () => {
         })}
         username="user@example.invalid"
         schoolClass={{ school: 'Schule Ä/B', grade: '', class: '' }}
-        label="Schule: Schule Ä/B, Klasse: ohne Klassenangabe"
       />,
     );
 

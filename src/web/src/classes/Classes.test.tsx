@@ -158,7 +158,7 @@ describe('Classes', () => {
       { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 12 },
       { school: 'Schule Ä', grade: '7/8', class: '', finishedResponses: 3 },
     ];
-    const renderAt = (path: string) => {
+    const renderAt = (path: string, finishedResponses = 12) => {
       window.history.replaceState(null, '', path);
       const requests: string[] = [];
       const client = createApiClient('http://localhost/api', ({ url }) => {
@@ -166,7 +166,7 @@ describe('Classes', () => {
         return Promise.resolve(
           Response.json(
             url.endsWith('/answers')
-              ? { finishedResponses: 12, situations: 0, participants: [] }
+              ? { finishedResponses, situations: 0, participants: [] }
               : classes,
           ),
         );
@@ -176,68 +176,81 @@ describe('Classes', () => {
     };
     const cell = (name: string) => screen.findByRole('gridcell', { name });
     const heading = (name: string) => screen.findByRole('heading', { name });
+    const headingOf7A = 'Schule: schule-a, Klassenstufe: 7, Klasse: a';
 
     it('opens the answers of a class at its own URL', async () => {
-      const requests = renderAt('/');
+      renderAt('/');
 
       fireEvent.click(await cell('7A'));
 
-      expect(await heading('Schule: schule-a, Klasse: 7A')).toHaveFocus();
+      expect(await heading(headingOf7A)).toHaveFocus();
       expect(window.location.pathname).toBe(
         '/schools/schule-a/grades/7/classes/a',
       );
       expect(screen.queryByRole('grid')).toBeNull();
       expect(await screen.findByText('0 von 12')).toBeVisible();
+    });
+
+    it('loads only the class of a direct link', async () => {
+      const requests = renderAt('/schools/schule-a/grades/7/classes/a');
+
+      expect(await screen.findByText('0 von 12')).toBeVisible();
       expect(requests).toEqual([
-        'http://localhost/api/classes',
         'http://localhost/api/schools/schule-a/grades/7/classes/a/answers',
       ]);
     });
 
     it('goes back to the class table and the opened class', async () => {
-      renderAt('/schools/schule-a/grades/7/classes/a');
+      renderAt('/schools/SCHULE-A/grades/7/classes/A');
 
       fireEvent.click(
         await screen.findByRole('link', { name: /Zurück zur Klassenauswahl/ }),
       );
 
-      await waitFor(() => expect(screen.getByRole('grid')).toBeVisible());
+      await waitFor(async () => expect(await cell('7A')).toHaveFocus());
       expect(window.location.pathname).toBe('/');
-      await waitFor(() =>
-        expect(screen.getByRole('gridcell', { name: '7A' })).toHaveFocus(),
-      );
-    });
-
-    it('goes back with the browser', async () => {
-      renderAt('/');
-      fireEvent.click(await cell('7A'));
-      await heading('Schule: schule-a, Klasse: 7A');
-
-      act(() => window.history.back());
-
-      await waitFor(() => expect(screen.getByRole('grid')).toBeVisible());
     });
 
     it.each([
-      ['/schools/SCHULE-A/grades/7/classes/A', 'Schule: schule-a, Klasse: 7A'],
       [
-        '/schools/Schule%20%C3%84/grades/7%2F8/classes/_',
-        'Schule: Schule Ä, Klasse: 7/8',
+        'the link',
+        () =>
+          fireEvent.click(
+            screen.getByRole('link', { name: /Zurück zur Klassenauswahl/ }),
+          ),
       ],
-    ])('opens the linked class %s', async (path, name) => {
-      renderAt(path);
+      ['the browser', () => act(() => window.history.back())],
+    ])('keeps the search of the class table with %s', async (_, goBack) => {
+      renderAt('/?search=7a');
+      fireEvent.click(await cell('7A'));
+      await heading(headingOf7A);
 
-      expect(await heading(name)).toBeVisible();
+      goBack();
+
+      expect(await cell('7A')).toBeVisible();
+      expect(screen.queryByRole('gridcell', { name: '7/8' })).toBeNull();
+      expect(window.location.search).toBe('?search=7a');
     });
 
-    it('says that a linked class has no finished responses', async () => {
-      const requests = renderAt('/schools/schule-a/grades/9/classes/z');
+    it('opens a linked class with empty and encoded keys', async () => {
+      renderAt('/schools/Schule%20%C3%84/grades/7%2F8/classes/_');
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Für die verlinkte Klasse gibt es keine beendeten Antworten. Wähle eine Klasse aus der Tabelle.',
-      );
-      expect(screen.getByRole('grid')).toBeVisible();
-      expect(requests).toEqual(['http://localhost/api/classes']);
+      expect(
+        await heading(
+          'Schule: Schule Ä, Klassenstufe: 7/8, Klasse: ohne Angabe',
+        ),
+      ).toBeVisible();
+    });
+
+    it('says that a class has no finished responses', async () => {
+      renderAt('/schools/schule-a/grades/9/classes/z', 0);
+
+      expect(
+        await screen.findByText(
+          'Für diese Klasse gibt es keine beendeten Antworten.',
+        ),
+      ).toBeVisible();
+      expect(screen.queryByText('0 von 0')).toBeNull();
     });
   });
 });

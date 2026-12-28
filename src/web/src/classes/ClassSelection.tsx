@@ -1,13 +1,14 @@
 import { DataGrid, useGridApiRef, type GridColDef } from '@mui/x-data-grid';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { components } from '../api/schema';
 import { classLabel, orMissing } from './classLabel';
+import { isSameClass, type SchoolClass } from './classPath';
 import { localeText, withoutExport } from './dataGrid';
 import { useTableQuery } from './useTableQuery';
 
 type ClassResponses = components['schemas']['ClassResponses'];
 
-const rowId = (row: ClassResponses) =>
+const rowId = (row: SchoolClass) =>
   JSON.stringify([row.school, row.grade, row.class]);
 
 // Sorts 5A before 10A.
@@ -16,25 +17,24 @@ const { compare } = new Intl.Collator('de', { numeric: true });
 /** All classes as a table. */
 export function ClassSelection({
   classes,
-  opened,
+  lastOpened,
   onOpen,
 }: {
   classes: ClassResponses[];
-  /** Hides the table while this class is open, but keeps its filter and sorting. */
-  opened?: ClassResponses;
+  /** Gets the focus. */
+  lastOpened?: SchoolClass;
   onOpen: (row: ClassResponses) => void;
 }) {
   const grid = useGridApiRef();
   const tableQuery = useTableQuery();
-  const lastOpened = useRef<ClassResponses>(undefined);
 
   useEffect(() => {
-    if (opened) {
-      lastOpened.current = opened;
-    } else if (lastOpened.current) {
-      grid.current?.setCellFocus(rowId(lastOpened.current), 'class');
+    const row =
+      lastOpened && classes.find((other) => isSameClass(other, lastOpened));
+    if (row) {
+      grid.current?.setCellFocus(rowId(row), 'class');
     }
-  }, [grid, opened]);
+  }, [grid, classes, lastOpened]);
 
   const columns = useMemo<GridColDef<ClassResponses>[]>(
     () => [
@@ -62,7 +62,7 @@ export function ClassSelection({
   );
 
   return (
-    <div hidden={opened !== undefined}>
+    <>
       <h2>Klassen</h2>
       <p>
         Klicke auf eine Klasse oder drücke in der Tabelle die Eingabetaste, um
@@ -90,6 +90,6 @@ export function ClassSelection({
           sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </div>
-    </div>
+    </>
   );
 }
