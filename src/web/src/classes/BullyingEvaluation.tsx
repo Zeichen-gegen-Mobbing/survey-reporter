@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import { useCallback, useEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import type { ApiClient } from '../api/client';
 import { AnswersTable } from './AnswersTable';
 import { toPathParams, type SchoolClass } from './classPath';
@@ -12,13 +13,11 @@ export function BullyingEvaluation({
   username,
   schoolClass: { school, grade, class: name },
   label,
-  onBack,
 }: {
   client: ApiClient;
   username: string;
   schoolClass: SchoolClass;
   label: string;
-  onBack: () => void;
 }) {
   const request = useCallback(
     () =>
@@ -34,7 +33,7 @@ export function BullyingEvaluation({
   return (
     <>
       <Box sx={{ mt: 1 }}>
-        <Button onClick={onBack} sx={{ textTransform: 'none' }}>
+        <Button component={Link} to="/" sx={{ textTransform: 'none' }}>
           ← Zurück zur Klassenauswahl
         </Button>
       </Box>

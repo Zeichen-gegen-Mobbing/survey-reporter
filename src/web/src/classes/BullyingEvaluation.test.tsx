@@ -5,7 +5,9 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
+import { BrowserRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
 import { createApiClient } from '../api/client';
 import type { components } from '../api/schema';
 import { BullyingEvaluation } from './BullyingEvaluation';
@@ -55,6 +57,9 @@ const onlyFrequency: Participant = {
   answers: { ...noAnswers, frequency: 'AtLeastOnceAWeek', persons: 'One' },
 };
 
+const renderInRouter = (element: ReactElement) =>
+  render(element, { wrapper: BrowserRouter });
+
 async function renderAnswers(data: Partial<Data> = {}) {
   const answer: Data = {
     finishedResponses: 19,
@@ -62,7 +67,7 @@ async function renderAnswers(data: Partial<Data> = {}) {
     participants: [onlyFrequency, situation, nearMiss],
     ...data,
   };
-  render(
+  renderInRouter(
     <BullyingEvaluation
       client={createApiClient('http://localhost/api', () =>
         Promise.resolve(Response.json(answer)),
@@ -70,7 +75,6 @@ async function renderAnswers(data: Partial<Data> = {}) {
       username="user@example.invalid"
       schoolClass={{ school: 'schule-a', grade: '7', class: 'a' }}
       label="Schule: schule-a, Klasse: 7A"
-      onBack={vi.fn()}
     />,
   );
   await waitFor(() =>
@@ -91,7 +95,7 @@ const slider = (name: RegExp) => screen.getByRole('slider', { name });
 describe('BullyingEvaluation', () => {
   it('asks for a class with empty keys', () => {
     const requests: Request[] = [];
-    render(
+    renderInRouter(
       <BullyingEvaluation
         client={createApiClient('http://localhost/api', (request) => {
           requests.push(request);
@@ -100,7 +104,6 @@ describe('BullyingEvaluation', () => {
         username="user@example.invalid"
         schoolClass={{ school: 'Schule Ä/B', grade: '', class: '' }}
         label="Schule: Schule Ä/B, Klasse: ohne Klassenangabe"
-        onBack={vi.fn()}
       />,
     );
 

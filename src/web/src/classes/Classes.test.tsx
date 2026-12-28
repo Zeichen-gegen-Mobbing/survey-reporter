@@ -5,8 +5,9 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { BrowserRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { createApiClient } from '../api/client';
+import { createApiClient, type ApiClient } from '../api/client';
 import { RedirectingError } from '../auth/auth';
 import { Classes } from './Classes';
 
@@ -21,20 +22,24 @@ function apiAnswering(status: number, body?: unknown) {
   );
 }
 
+const renderClasses = (client: ApiClient) =>
+  render(
+    <BrowserRouter>
+      <Classes client={client} username="user@example.invalid" />
+    </BrowserRouter>,
+  );
+
 describe('Classes', () => {
   it('shows the classes', async () => {
-    render(
-      <Classes
-        client={apiAnswering(200, [
-          {
-            school: 'schule-a',
-            grade: '7',
-            class: 'a',
-            finishedResponses: 12,
-          },
-        ])}
-        username="user@example.invalid"
-      />,
+    renderClasses(
+      apiAnswering(200, [
+        {
+          school: 'schule-a',
+          grade: '7',
+          class: 'a',
+          finishedResponses: 12,
+        },
+      ]),
     );
 
     expect(
@@ -43,12 +48,7 @@ describe('Classes', () => {
   });
 
   it('says that there are no finished responses yet', async () => {
-    render(
-      <Classes
-        client={apiAnswering(200, [])}
-        username="user@example.invalid"
-      />,
-    );
+    renderClasses(apiAnswering(200, []));
 
     expect(
       await screen.findByText('Es gibt noch keine beendeten Antworten.'),
@@ -62,7 +62,7 @@ describe('Classes', () => {
       () => new Promise(() => {}),
     );
 
-    render(<Classes client={client} username="user@example.invalid" />);
+    renderClasses(client);
 
     expect(screen.getByText('Antworten werden geladen …')).toBeInTheDocument();
   });
@@ -89,12 +89,7 @@ describe('Classes', () => {
       'Die Antworten aus LamaPoll haben ein unerwartetes Format. Wende dich an die IT.',
     ],
   ])('explains the LamaPoll error %s', async (error, message) => {
-    render(
-      <Classes
-        client={apiAnswering(502, { error })}
-        username="user@example.invalid"
-      />,
-    );
+    renderClasses(apiAnswering(502, { error }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
@@ -121,7 +116,7 @@ describe('Classes', () => {
       ),
     ],
   ])('shows a general error for %s', async (_, client) => {
-    render(<Classes client={client} username="user@example.invalid" />);
+    renderClasses(client);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal.',
@@ -129,9 +124,7 @@ describe('Classes', () => {
   });
 
   it('explains that the account has no access (403)', async () => {
-    render(
-      <Classes client={apiAnswering(403)} username="user@example.invalid" />,
-    );
+    renderClasses(apiAnswering(403));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Dein Konto user@example.invalid ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
@@ -139,9 +132,7 @@ describe('Classes', () => {
   });
 
   it('says that sign-in failed if the API rejects the token (401)', async () => {
-    render(
-      <Classes client={apiAnswering(401)} username="user@example.invalid" />,
-    );
+    renderClasses(apiAnswering(401));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.',
@@ -155,90 +146,98 @@ describe('Classes', () => {
       () => Promise.reject(new RedirectingError()),
     );
 
-    render(<Classes client={client} username="user@example.invalid" />);
+    renderClasses(client);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.getByText('Antworten werden geladen …')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('opens the answers of a class as a step in the history', async () => {
-    const requests: Request[] = [];
-    const client = createApiClient('http://localhost/api', (request) => {
-      requests.push(request);
-      return Promise.resolve(
-        Response.json(
-          request.url.endsWith('/answers')
-            ? {
-                finishedResponses: 12,
-                situations: 0,
-                participants: [],
-              }
-            : [
-                {
-                  school: 'schule-a',
-                  grade: '7',
-                  class: 'a',
-                  finishedResponses: 12,
-                },
-              ],
-        ),
-      );
-    });
-    render(<Classes client={client} username="user@example.invalid" />);
-    const url = window.location.href;
-
-    fireEvent.click(await screen.findByRole('gridcell', { name: '7A' }));
-
-    const heading = screen.getByRole('heading', {
-      name: 'Schule: schule-a, Klasse: 7A',
-    });
-    expect(heading).toHaveFocus();
-    expect(screen.queryByRole('grid')).toBeNull();
-    expect(await screen.findByText('0 von 12')).toBeVisible();
-    expect(requests).toHaveLength(2);
-    expect(requests[1]!.url).toBe(
-      'http://localhost/api/schools/schule-a/grades/7/classes/a/answers',
-    );
-    expect(window.location.href).toBe(url);
-    expect(JSON.stringify(window.history.state)).not.toContain('schule-a');
-
-    fireEvent.click(
-      screen.getByRole('button', { name: /Zurück zur Klassenauswahl/ }),
-    );
-
-    await waitFor(() => expect(screen.getByRole('grid')).toBeVisible());
-    expect(heading).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole('gridcell', { name: '7A' })).toHaveFocus(),
-    );
-  });
-
-  it('shows the class table for a history step other than the opened class', async () => {
-    const client = createApiClient('http://localhost/api', (request) =>
-      request.url.endsWith('/answers')
-        ? new Promise(() => {})
-        : Promise.resolve(
-            Response.json([
-              {
-                school: 'schule-a',
-                grade: '7',
-                class: 'a',
-                finishedResponses: 1,
-              },
-            ]),
+  describe('with classes', () => {
+    const classes = [
+      { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 12 },
+      { school: 'Schule Ä', grade: '7/8', class: '', finishedResponses: 3 },
+    ];
+    const renderAt = (path: string) => {
+      window.history.replaceState(null, '', path);
+      const requests: string[] = [];
+      const client = createApiClient('http://localhost/api', ({ url }) => {
+        requests.push(url);
+        return Promise.resolve(
+          Response.json(
+            url.endsWith('/answers')
+              ? { finishedResponses: 12, situations: 0, participants: [] }
+              : classes,
           ),
-    );
-    render(<Classes client={client} username="user@example.invalid" />);
-    fireEvent.click(await screen.findByRole('gridcell', { name: '7A' }));
-    expect(screen.queryByRole('grid')).toBeNull();
+        );
+      });
+      renderClasses(client);
+      return requests;
+    };
+    const cell = (name: string) => screen.findByRole('gridcell', { name });
+    const heading = (name: string) => screen.findByRole('heading', { name });
 
-    act(() => {
-      window.dispatchEvent(
-        new PopStateEvent('popstate', { state: { step: 'other' } }),
+    it('opens the answers of a class at its own URL', async () => {
+      const requests = renderAt('/');
+
+      fireEvent.click(await cell('7A'));
+
+      expect(await heading('Schule: schule-a, Klasse: 7A')).toHaveFocus();
+      expect(window.location.pathname).toBe(
+        '/schools/schule-a/grades/7/classes/a',
+      );
+      expect(screen.queryByRole('grid')).toBeNull();
+      expect(await screen.findByText('0 von 12')).toBeVisible();
+      expect(requests).toEqual([
+        'http://localhost/api/classes',
+        'http://localhost/api/schools/schule-a/grades/7/classes/a/answers',
+      ]);
+    });
+
+    it('goes back to the class table and the opened class', async () => {
+      renderAt('/schools/schule-a/grades/7/classes/a');
+
+      fireEvent.click(
+        await screen.findByRole('link', { name: /Zurück zur Klassenauswahl/ }),
+      );
+
+      await waitFor(() => expect(screen.getByRole('grid')).toBeVisible());
+      expect(window.location.pathname).toBe('/');
+      await waitFor(() =>
+        expect(screen.getByRole('gridcell', { name: '7A' })).toHaveFocus(),
       );
     });
 
-    expect(screen.getByRole('grid')).toBeVisible();
+    it('goes back with the browser', async () => {
+      renderAt('/');
+      fireEvent.click(await cell('7A'));
+      await heading('Schule: schule-a, Klasse: 7A');
+
+      act(() => window.history.back());
+
+      await waitFor(() => expect(screen.getByRole('grid')).toBeVisible());
+    });
+
+    it.each([
+      ['/schools/SCHULE-A/grades/7/classes/A', 'Schule: schule-a, Klasse: 7A'],
+      [
+        '/schools/Schule%20%C3%84/grades/7%2F8/classes/_',
+        'Schule: Schule Ä, Klasse: 7/8',
+      ],
+    ])('opens the linked class %s', async (path, name) => {
+      renderAt(path);
+
+      expect(await heading(name)).toBeVisible();
+    });
+
+    it('says that a linked class has no finished responses', async () => {
+      const requests = renderAt('/schools/schule-a/grades/9/classes/z');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Für die verlinkte Klasse gibt es keine beendeten Antworten. Wähle eine Klasse aus der Tabelle.',
+      );
+      expect(screen.getByRole('grid')).toBeVisible();
+      expect(requests).toEqual(['http://localhost/api/classes']);
+    });
   });
 });

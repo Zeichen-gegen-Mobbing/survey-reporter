@@ -80,7 +80,6 @@ describe('ClassSelection', () => {
 
     expect(onOpen).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ school: 'schule-b', grade: '8', class: 'c' }),
-      'Schule: schule-b, Klasse: 8C',
     );
   });
 
@@ -91,7 +90,6 @@ describe('ClassSelection', () => {
 
     expect(onOpen).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ grade: '5', class: 'b' }),
-      'Schule: schule-a, Klasse: 5B',
     );
   });
 
@@ -103,7 +101,6 @@ describe('ClassSelection', () => {
 
     expect(onOpen).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ school: '', grade: '', class: '' }),
-      'Schule: ohne Angabe, Klasse: ohne Klassenangabe',
     );
   });
 

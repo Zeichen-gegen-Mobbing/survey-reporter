@@ -1,28 +1,10 @@
 import { DataGrid, useGridApiRef, type GridColDef } from '@mui/x-data-grid';
 import { useEffect, useMemo, useRef } from 'react';
 import type { components } from '../api/schema';
+import { classLabel, orMissing } from './classLabel';
 import { localeText, withoutExport } from './dataGrid';
 
-export type ClassResponses = components['schemas']['ClassResponses'];
-
-const orMissing = (value: string) => value || 'ohne Angabe';
-
-const shortLabel = (row: ClassResponses) =>
-  `${row.grade}${row.class}`.toUpperCase() || 'ohne Klassenangabe';
-
-/** Different classes can have the same short label, e.g. grade 1 with class 1A and grade 11 with class A. */
-function classLabel(row: ClassResponses, classes: ClassResponses[]) {
-  const label = shortLabel(row);
-  const isUnique = !classes.some(
-    (other) =>
-      other !== row &&
-      other.school.toLowerCase() === row.school.toLowerCase() &&
-      shortLabel(other) === label,
-  );
-  return isUnique
-    ? label
-    : `${label} (Klassenstufe: ${orMissing(row.grade)}, Klasse: ${orMissing(row.class)})`;
-}
+type ClassResponses = components['schemas']['ClassResponses'];
 
 const rowId = (row: ClassResponses) =>
   JSON.stringify([row.school, row.grade, row.class]);
@@ -33,30 +15,24 @@ const { compare } = new Intl.Collator('de', { numeric: true });
 /** All classes as a table. */
 export function ClassSelection({
   classes,
-  hidden = false,
+  opened,
   onOpen,
 }: {
   classes: ClassResponses[];
-  /** Hides the table, but keeps its filter and sorting. */
-  hidden?: boolean;
-  onOpen: (row: ClassResponses, label: string) => void;
+  /** Hides the table while this class is open, but keeps its filter and sorting. */
+  opened?: ClassResponses;
+  onOpen: (row: ClassResponses) => void;
 }) {
   const grid = useGridApiRef();
   const lastOpened = useRef<ClassResponses>(undefined);
 
-  const open = (row: ClassResponses) => {
-    lastOpened.current = row;
-    onOpen(
-      row,
-      `Schule: ${orMissing(row.school)}, Klasse: ${classLabel(row, classes)}`,
-    );
-  };
-
   useEffect(() => {
-    if (!hidden && lastOpened.current) {
+    if (opened) {
+      lastOpened.current = opened;
+    } else if (lastOpened.current) {
       grid.current?.setCellFocus(rowId(lastOpened.current), 'class');
     }
-  }, [grid, hidden]);
+  }, [grid, opened]);
 
   const columns = useMemo<GridColDef<ClassResponses>[]>(
     () => [
@@ -84,7 +60,7 @@ export function ClassSelection({
   );
 
   return (
-    <div hidden={hidden}>
+    <div hidden={opened !== undefined}>
       <h2>Klassen</h2>
       <p>
         Klicke auf eine Klasse oder drücke in der Tabelle die Eingabetaste, um
@@ -102,10 +78,10 @@ export function ClassSelection({
           slotProps={{ toolbar: withoutExport }}
           disableColumnSelector
           rowSelection={false}
-          onRowClick={({ row }) => open(row)}
+          onRowClick={({ row }) => onOpen(row)}
           onCellKeyDown={({ row }, { key }) => {
             if (key === 'Enter') {
-              open(row);
+              onOpen(row);
             }
           }}
           sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}

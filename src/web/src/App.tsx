@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import CssBaseline from '@mui/material/CssBaseline';
 import { useMemo } from 'react';
+import { BrowserRouter } from 'react-router';
 import { createApiClient, type ApiClient } from './api/client';
 import type { Auth } from './auth/auth';
 import { SignIn } from './auth/SignIn';
@@ -19,7 +20,11 @@ export function App({ auth, client }: { auth: Auth; client?: ApiClient }) {
       <CssBaseline />
       <h1>Umfrageauswertung</h1>
       <SignIn auth={auth}>
-        {(account) => <Classes client={api} username={account.username} />}
+        {(account) => (
+          <BrowserRouter>
+            <Classes client={api} username={account.username} />
+          </BrowserRouter>
+        )}
       </SignIn>
     </Box>
   );
