@@ -127,13 +127,13 @@ public class ClassesFunctionTests
     private static string Results(string data) => JsonSerializer.Serialize(new { success = true, data });
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(params string[] answers) =>
-        await Invoke((function, request) => function.Run(request), "", answers);
+        await Invoke<ClassesFunction>((function, request) => function.Run(request), "", answers);
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeAnswers(string body, params string[] answers) =>
-        await Invoke((function, request) => function.GetAnswers(request), body, answers);
+        await Invoke<ClassAnswersFunction>((function, request) => function.Run(request), body, answers);
 
-    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(
-        Func<ClassesFunction, HttpRequest, Task<IActionResult>> run, string requestBody, string[] answers)
+    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke<TFunction>(
+        Func<TFunction, HttpRequest, Task<IActionResult>> run, string requestBody, string[] answers)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -158,7 +158,7 @@ public class ClassesFunctionTests
         using var requestStream = new MemoryStream(Encoding.UTF8.GetBytes(requestBody));
         context.Request.Body = requestStream;
 
-        var result = await run(ActivatorUtilities.CreateInstance<ClassesFunction>(provider), context.Request);
+        var result = await run(ActivatorUtilities.CreateInstance<TFunction>(provider), context.Request);
         await result.ExecuteResultAsync(new ActionContext { HttpContext = context });
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(body.ToArray()), context.Response.Headers, logs.Messages);
