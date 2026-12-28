@@ -169,8 +169,9 @@ public class LamaPollClientTests
     [Arguments("1;1;\"\"\r\"SYNTHETIC\";7;a;t;1\n", "a carriage return between two quoted values")]
     public async Task MalformedRowsAreAnErrorInsteadOfWrongCounts(string rows, string reason)
     {
-        using var lamaPoll = new FakeLamaPoll(Polls, // Without the defect, the rows would have all columns.
-        Csv(Header + rows.Replace("1\n", "1" + NoAnswers + "\n", StringComparison.Ordinal)));
+        // Without the defect, the rows would have all columns.
+        var csv = Csv(Header + rows.Replace("1\n", "1" + NoAnswers + "\n", StringComparison.Ordinal));
+        using var lamaPoll = new FakeLamaPoll(Polls, csv);
 
         var exception = await ExceptionOf(lamaPoll);
 
