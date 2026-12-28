@@ -103,7 +103,6 @@ public class SurveyServiceTests
 
         await Assert.That(answers.FinishedResponses).IsEqualTo(4);
         await Assert.That(answers.Situations).IsEqualTo(1);
-        await Assert.That(answers.UncheckedCriteria).IsEmpty();
         await Assert.That(answers.Participants.Select(participant => participant.MetCriteria.Count)).IsEquivalentTo([4, 5]);
         var nearMiss = answers.Participants.Single(participant => participant.MetCriteria.Count == 4);
         await Assert.That(nearMiss.MetCriteria).DoesNotContain(BullyingCriterion.PowerImbalance);
@@ -127,46 +126,21 @@ public class SurveyServiceTests
         await Assert.That(answers.Participants.Count).IsEqualTo(2);
     }
 
-    [Test]
-    [Arguments("V14", BullyingCriterion.Frequency)]
-    [Arguments("V15", BullyingCriterion.Duration)]
-    [Arguments("V197", BullyingCriterion.PowerImbalance)]
-    [Arguments("V17", BullyingCriterion.PowerImbalance)]
-    [Arguments("V18", BullyingCriterion.PowerImbalance)]
-    [Arguments("V19", BullyingCriterion.PowerImbalance)]
-    [Arguments("V20", BullyingCriterion.PowerImbalance)]
-    [Arguments("V21", BullyingCriterion.PowerImbalance)]
-    [Arguments("V42", BullyingCriterion.PowerImbalance)]
-    [Arguments("V93", BullyingCriterion.Harm)]
-    [Arguments("V198", BullyingCriterion.Helplessness)]
-    [Arguments("V102", BullyingCriterion.Helplessness)]
-    public async Task ChecksOnlyTheOtherCriteriaIfTheSurveyLacksAQuestion(string missing, BullyingCriterion criterion)
-    {
-        var columns = (BullyingColumns + ";").Replace($";{missing};", ";OTHER;", StringComparison.Ordinal).TrimEnd(';');
-
-        var answers = await GetAnswers([$"1;schule-a;7;a;{AllCriteria}"], columns);
-
-        await Assert.That(answers.Situations).IsNull();
-        await Assert.That(answers.UncheckedCriteria).IsEquivalentTo([criterion]);
-        await Assert.That(answers.Participants.Single().MetCriteria.Count).IsEqualTo(4);
-        await Assert.That(answers.Participants.Single().MetCriteria).DoesNotContain(criterion);
-    }
-
     private static async Task<IReadOnlyList<ClassResponses>> CountFinishedByClass(string[] rows)
     {
-        using var lamaPoll = LamaPollWith(rows);
+        using var lamaPoll = LamaPollWith([.. rows.Select(row => $"{row};{NoAnswers}")]);
         return await new SurveyService(lamaPoll.Client).CountFinishedByClassAsync();
     }
 
-    private static async Task<ClassAnswers> GetAnswers(string[] rows, string columns = BullyingColumns)
+    private static async Task<ClassAnswers> GetAnswers(string[] rows)
     {
-        using var lamaPoll = LamaPollWith(rows, columns);
+        using var lamaPoll = LamaPollWith(rows);
         return await new SurveyService(lamaPoll.Client).GetAnswersAsync(new SchoolClass("schule-a", "7", "a"));
     }
 
-    private static FakeLamaPoll LamaPollWith(string[] rows, string moreColumns = "")
+    private static FakeLamaPoll LamaPollWith(string[] rows)
     {
-        var data = string.Concat(rows.Prepend("vFINISHED;vATTR1;vATTR2;vATTR3" + moreColumns).Select(row => row + "\n"));
+        var data = string.Concat(rows.Prepend("vFINISHED;vATTR1;vATTR2;vATTR3" + BullyingColumns).Select(row => row + "\n"));
         return new FakeLamaPoll("""[{"id":7,"name":"test-survey"}]""", JsonSerializer.Serialize(new { success = true, data }));
     }
 }

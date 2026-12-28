@@ -61,10 +61,7 @@ export interface components {
   schemas: {
     ClassAnswers: {
       finishedResponses: number;
-      situations: number | null;
-      uncheckedCriteria: (
-        'Frequency' | 'Duration' | 'PowerImbalance' | 'Harm' | 'Helplessness'
-      )[];
+      situations: number;
       participants: {
         metCriteria: (
           'Frequency' | 'Duration' | 'PowerImbalance' | 'Harm' | 'Helplessness'

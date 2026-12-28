@@ -128,22 +128,7 @@
             "type": "integer"
           },
           "situations": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "uncheckedCriteria": {
-            "type": "array",
-            "items": {
-              "enum": [
-                "Frequency",
-                "Duration",
-                "PowerImbalance",
-                "Harm",
-                "Helplessness"
-              ]
-            }
+            "type": "integer"
           },
           "participants": {
             "type": "array",
@@ -244,7 +229,6 @@
         "required": [
           "finishedResponses",
           "situations",
-          "uncheckedCriteria",
           "participants"
         ]
       },

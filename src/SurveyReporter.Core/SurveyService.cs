@@ -33,19 +33,15 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
         var finished = await GetFinishedResponsesOfClassAsync(schoolClass, cancellationToken).ConfigureAwait(false);
 
         var criteria = Enum.GetValues<BullyingCriterion>();
-        var checkedCriteria = criteria.Where(criterion => finished.All(response => criterion.HasQuestionsIn(response))).ToList();
         var participants = finished
             .Select(BullyingAnswers.Of)
-            .Select(answers => new ParticipantAnswers(checkedCriteria.FindAll(criterion => criterion.IsMetBy(answers)), answers))
+            .Select(answers => new ParticipantAnswers([.. criteria.Where(criterion => criterion.IsMetBy(answers))], answers))
             .Where(participant => participant.MetCriteria.Count > 0)
             .ToList();
 
         return new ClassAnswers(
             finished.Count,
-            checkedCriteria.Count == criteria.Length
-                ? participants.Count(participant => participant.MetCriteria.Count == criteria.Length)
-                : null,
-            criteria.Except(checkedCriteria).ToList(),
+            participants.Count(participant => participant.MetCriteria.Count == criteria.Length),
             participants);
     }
 

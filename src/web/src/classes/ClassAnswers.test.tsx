@@ -59,7 +59,6 @@ async function renderAnswers(data: Partial<Data> = {}) {
   const answer: Data = {
     finishedResponses: 19,
     situations: 1,
-    uncheckedCriteria: [],
     participants: [onlyFrequency, situation, nearMiss],
     ...data,
   };
@@ -172,53 +171,6 @@ describe('ClassAnswers', () => {
     });
 
     await waitFor(() => expect(metCriteria()).toEqual(['5 von 5']));
-  });
-
-  it('warns about missing questions and shows the other criteria', async () => {
-    await renderAnswers({
-      situations: null,
-      uncheckedCriteria: ['Harm'],
-      participants: [
-        { ...onlyFrequency, metCriteria: ['Frequency', 'Duration'] },
-      ],
-    });
-
-    expect(screen.getByRole('alert')).toHaveTextContent('Verletzung');
-    expect(screen.queryByText(/alle fünf Kriterien$/)).toBeNull();
-    expect(metCriteria()).toEqual(['2 von 4']);
-    expect(
-      screen.queryByRole('columnheader', { name: /^Verletzung/ }),
-    ).toBeNull();
-  });
-
-  it('speaks only of the other criteria if questions are missing', async () => {
-    await renderAnswers({
-      situations: null,
-      uncheckedCriteria: ['Harm'],
-      participants: [],
-    });
-
-    expect(
-      screen.getByText(
-        'In dieser Klasse erfüllt niemand eines der übrigen Kriterien.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('says nothing about the criteria if all questions are missing', async () => {
-    await renderAnswers({
-      situations: null,
-      uncheckedCriteria: [
-        'Frequency',
-        'Duration',
-        'PowerImbalance',
-        'Harm',
-        'Helplessness',
-      ],
-      participants: [],
-    });
-
-    expect(screen.queryByText(/erfüllt niemand/)).toBeNull();
   });
 
   it('says if nobody meets a criterion', async () => {

@@ -15,11 +15,14 @@ namespace SurveyReporter.Api.Tests.Integration;
 public class ClassesFunctionTests
 {
     private const string Survey = """[{"id":7,"name":"test-survey"}]""";
+    private const string BullyingColumns = "V14;V15;V197;V17;V18;V19;V20;V21;V42;V93;V198;V102";
+    private const string NoAnswers = ";;;;;;;;;;;;";
+    private const string Columns = "vFINISHED;vATTR1;vATTR2;vATTR3;" + BullyingColumns;
 
     [Test]
     public async Task ReturnsTheClassesWithTheirFinishedResponses()
     {
-        var response = await Invoke(Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n1;schule-a;7;a\n0;schule-a;7;a\n"));
+        var response = await Invoke(Survey, Results($"{Columns}\n1;schule-a;7;a{NoAnswers}\n0;schule-a;7;a{NoAnswers}\n"));
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
         await Assert.That(JsonNode.DeepEquals(
@@ -31,7 +34,7 @@ public class ClassesFunctionTests
     public async Task ForbidsStoringTheAnswer()
     {
         // NFR-21: not even in the browser's cache.
-        var response = await Invoke(Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n"));
+        var response = await Invoke(Survey, Results(Columns + "\n"));
 
         await Assert.That(response.Headers.CacheControl.ToString()).IsEqualTo("no-store");
     }
@@ -51,9 +54,9 @@ public class ClassesFunctionTests
     {
         // Synthetic answer codes and free text with everything CSV has to quote.
         const string answers = "SYNTHETIC-CODE;\"SYNTHETIC-TEXT; \"\"quoted\"\"\nSYNTHETIC-LINE;1\"";
-        var successful = await Invoke(Survey, Results($"vID;vFINISHED;vATTR1;vATTR2;vATTR3;V1;V57\n1;1;schule-a;7;a;{answers}\n"));
-        var missingColumn = await Invoke(Survey, Results($"vID;vFINISHED;vATTR1;vATTR2;V1;V57\n1;1;schule-a;7;{answers}\n"));
-        var brokenRow = await Invoke(Survey, Results($"V1;V57;vFINISHED;vATTR1;vATTR2;vATTR3\n{answers}\n"));
+        var successful = await Invoke(Survey, Results($"vID;vFINISHED;vATTR1;vATTR2;vATTR3;V1;V57;{BullyingColumns}\n1;1;schule-a;7;a;{answers}{NoAnswers}\n"));
+        var missingColumn = await Invoke(Survey, Results($"vID;vFINISHED;vATTR1;vATTR2;V1;V57;{BullyingColumns}\n1;1;schule-a;7;{answers}{NoAnswers}\n"));
+        var brokenRow = await Invoke(Survey, Results($"V1;V57;vFINISHED;vATTR1;vATTR2;vATTR3;{BullyingColumns}\n{answers}\n"));
 
         await Assert.That(successful.StatusCode).IsEqualTo(StatusCodes.Status200OK);
         foreach (var response in new[] { successful, missingColumn, brokenRow })
@@ -75,7 +78,7 @@ public class ClassesFunctionTests
             """{"school":"schule-a","grade":"7","class":"a"}""",
             Survey,
             Results(
-                "vFINISHED;vATTR1;vATTR2;vATTR3;V14;V15;V197;V17;V18;V19;V20;V21;V42;V93;V198;V102\n"
+                Columns + "\n"
                 + "1;schule-a;7;a;1;1;1;;1;;;;;5;;2\n1;schule-a;7;b;1;;;;;;;;;;;\n"));
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
@@ -86,7 +89,6 @@ public class ClassesFunctionTests
                 {
                   "finishedResponses": 1,
                   "situations": 0,
-                  "uncheckedCriteria": [],
                   "participants": [{
                     "metCriteria": ["Frequency", "PowerImbalance", "Helplessness"],
                     "answers": {
@@ -116,7 +118,7 @@ public class ClassesFunctionTests
     public async Task NeverLogsTheRequestedClass()
     {
         const string body = """{"school":"schule-a","grade":"7","class":"a"}""";
-        var successful = await InvokeAnswers(body, Survey, Results("vFINISHED;vATTR1;vATTR2;vATTR3\n1;schule-a;7;a\n"));
+        var successful = await InvokeAnswers(body, Survey, Results($"{Columns}\n1;schule-a;7;a{NoAnswers}\n"));
         var failed = await InvokeAnswers(body, "[]");
 
         await Assert.That(successful.StatusCode).IsEqualTo(StatusCodes.Status200OK);

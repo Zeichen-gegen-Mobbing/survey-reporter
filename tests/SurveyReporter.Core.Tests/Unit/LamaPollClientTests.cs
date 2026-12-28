@@ -6,18 +6,20 @@ namespace SurveyReporter.Core.Tests.Unit;
 /// <summary>The LamaPoll client against synthetic answers in the documented format; no network.</summary>
 public class LamaPollClientTests
 {
-    private const string Header = "vID;vFINISHED;vATTR1;vATTR2;vATTR3;V57;V1\n";
+    private const string BullyingColumns = "V14;V15;V197;V17;V18;V19;V20;V21;V42;V93;V198;V102";
+    private const string NoAnswers = ";;;;;;;;;;;;";
+    private const string Header = "vID;vFINISHED;vATTR1;vATTR2;vATTR3;V57;V1;" + BullyingColumns + "\n";
     private const string Polls = """[{"id":6,"name":"test-survey-old"},{"id":7,"name":"test-survey"}]""";
 
     [Test]
     public async Task ReadsTheExportOfTheConfiguredSurvey()
     {
-        using var lamaPoll = new FakeLamaPoll(Polls, Csv(Header + "1;1;schule-a;7;a;;2\n2;0;schule-b;8;;;3\n"));
+        using var lamaPoll = new FakeLamaPoll(Polls, Csv($"{Header}1;1;schule-a;7;a;;2{NoAnswers}\n2;0;schule-b;8;;;3{NoAnswers}\n"));
 
         var responses = await lamaPoll.Client.GetResponsesAsync();
 
         await Assert.That(responses).IsEquivalentTo(
-            [new SurveyResponse("1", "schule-a", "7", "a"), new SurveyResponse("0", "schule-b", "8", "")]);
+            [Unanswered("1", "schule-a", "7", "a"), Unanswered("0", "schule-b", "8", "")]);
         await Assert.That(lamaPoll.Requests.Select(request => request.RequestUri!.AbsoluteUri).ToList()).IsEquivalentTo(
         [
             "https://lamapoll.test/api/v2/polls?search=test-survey&limit=1000",
@@ -47,18 +49,18 @@ public class LamaPollClientTests
     {
         // The row after the free text must still be read correctly.
         const string freeText = "\"free; \"\"text\"\"\n1;1;schule-x;\"";
-        var data = $"{Header}1;1;\"schule;\"\"ä\"\"\";7;a;{freeText};1\n2;1;schule-b;8;b;{freeText};1\n";
+        var data = $"{Header}1;1;\"schule;\"\"ä\"\"\";7;a;{freeText};1{NoAnswers}\n2;1;schule-b;8;b;{freeText};1{NoAnswers}\n";
         using var lamaPoll = new FakeLamaPoll(Polls, Csv(data.Replace("\n", lineEnd, StringComparison.Ordinal)));
 
         await Assert.That(await lamaPoll.Client.GetResponsesAsync()).IsEquivalentTo(
-            [new SurveyResponse("1", "schule;\"ä\"", "7", "a"), new SurveyResponse("1", "schule-b", "8", "b")]);
+            [Unanswered("1", "schule;\"ä\"", "7", "a"), Unanswered("1", "schule-b", "8", "b")]);
     }
 
     [Test]
     public async Task ReadsAnExportAsWideAsTheRealOne()
     {
         // The real export has 145 columns; the values are synthetic.
-        var names = string.Join(';', Enumerable.Range(1, 141).Select(number => $"V{number}"));
+        var names = string.Join(';', Enumerable.Range(1, 139).Select(number => $"V{number}").Append("V197").Append("V198"));
         var answers = string.Join(';', Enumerable.Repeat("2", 141));
         var rows = string.Concat(Enumerable.Repeat($"1;schule-a;7;a;{answers}\n", 1000));
         using var lamaPoll = new FakeLamaPoll(Polls, Csv($"vFINISHED;vATTR1;vATTR2;vATTR3;{names}\n{rows}"));
@@ -167,7 +169,8 @@ public class LamaPollClientTests
     [Arguments("1;1;\"\"\r\"SYNTHETIC\";7;a;t;1\n", "a carriage return between two quoted values")]
     public async Task MalformedRowsAreAnErrorInsteadOfWrongCounts(string rows, string reason)
     {
-        using var lamaPoll = new FakeLamaPoll(Polls, Csv(Header + rows));
+        using var lamaPoll = new FakeLamaPoll(Polls, // Without the defect, the rows would have all columns.
+        Csv(Header + rows.Replace("1\n", "1" + NoAnswers + "\n", StringComparison.Ordinal)));
 
         var exception = await ExceptionOf(lamaPoll);
 
@@ -175,6 +178,20 @@ public class LamaPollClientTests
         await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC").Because(reason);
         await Assert.That(exception.ToString()).DoesNotContain("schule-a").Because(reason);
     }
+
+    [Test]
+    public async Task AMissingBullyingQuestionIsAnError()
+    {
+        using var lamaPoll = new FakeLamaPoll(Polls, Csv("vFINISHED;vATTR1;vATTR2;vATTR3;" + BullyingColumns.Replace(";V93", "", StringComparison.Ordinal) + "\n"));
+
+        var exception = await ExceptionOf(lamaPoll);
+
+        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData);
+        await Assert.That(exception.Message).Contains("V93");
+    }
+
+    private static SurveyResponse Unanswered(string finished, string school, string grade, string name) =>
+        new(finished, school, grade, name, "", "", "", "", "", "", "", "", "", "", "", "");
 
     private static async Task<LamaPollError> ErrorOf(FakeLamaPoll lamaPoll) => (await ExceptionOf(lamaPoll)).Error;
 

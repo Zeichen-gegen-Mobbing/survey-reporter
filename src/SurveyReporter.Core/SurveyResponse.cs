@@ -7,8 +7,7 @@ namespace SurveyReporter.Core;
 /// Every value can be empty. Never log it (NFR-22).
 /// </summary>
 /// <remarks>
-/// The answers to the bullying questions (codes in issue #11) are <c>null</c> if the survey doesn't have the question.
-/// CsvHelper treats parameters with a default value as optional columns.
+/// The survey must have all these columns, also the ones for the bullying questions (codes in issue #11).
 /// </remarks>
 /// <param name="Finished"><c>1</c> if the response is finished, see <see cref="IsFinished"/>.</param>
 /// <param name="School">The school's key, e.g. <c>schule-a</c>.</param>
@@ -32,18 +31,18 @@ public sealed partial record SurveyResponse(
     [property: CsvColumn("vATTR1")] string School,
     [property: CsvColumn("vATTR2")] string Grade,
     [property: CsvColumn("vATTR3")] string Class,
-    [property: CsvColumn("V14")] string? Frequency = null,
-    [property: CsvColumn("V15")] string? Duration = null,
-    [property: CsvColumn("V197")] string? NumberOfPersons = null,
-    [property: CsvColumn("V17")] string? IsStronger = null,
-    [property: CsvColumn("V18")] string? IsOlder = null,
-    [property: CsvColumn("V19")] string? IsMorePopular = null,
-    [property: CsvColumn("V20")] string? IsSmarter = null,
-    [property: CsvColumn("V21")] string? IsSuperiorOtherwise = null,
-    [property: CsvColumn("V42")] string? HasNoCharacteristic = null,
-    [property: CsvColumn("V93")] string? Feeling = null,
-    [property: CsvColumn("V198")] string? FeelsHelpless = null,
-    [property: CsvColumn("V102")] string? CanStopItAlone = null)
+    [property: CsvColumn("V14")] string Frequency,
+    [property: CsvColumn("V15")] string Duration,
+    [property: CsvColumn("V197")] string NumberOfPersons,
+    [property: CsvColumn("V17")] string IsStronger,
+    [property: CsvColumn("V18")] string IsOlder,
+    [property: CsvColumn("V19")] string IsMorePopular,
+    [property: CsvColumn("V20")] string IsSmarter,
+    [property: CsvColumn("V21")] string IsSuperiorOtherwise,
+    [property: CsvColumn("V42")] string HasNoCharacteristic,
+    [property: CsvColumn("V93")] string Feeling,
+    [property: CsvColumn("V198")] string FeelsHelpless,
+    [property: CsvColumn("V102")] string CanStopItAlone)
 {
     public bool IsFinished => Finished == "1";
 }

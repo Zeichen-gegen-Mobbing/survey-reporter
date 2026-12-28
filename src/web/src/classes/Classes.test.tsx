@@ -172,7 +172,6 @@ describe('Classes', () => {
             ? {
                 finishedResponses: 12,
                 situations: 0,
-                uncheckedCriteria: [],
                 participants: [],
               }
             : [

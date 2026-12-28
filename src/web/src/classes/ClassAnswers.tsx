@@ -1,11 +1,9 @@
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ApiClient } from '../api/client';
 import type { components } from '../api/schema';
 import { AnswersTable } from './AnswersTable';
-import { criteria } from './bullyingQuestions';
 import { SurveyData } from './SurveyData';
 
 type SchoolClass = components['schemas']['SchoolClass'];
@@ -44,46 +42,19 @@ export function ClassAnswers({
         {label}
       </h2>
       <SurveyData request={request} username={username}>
-        {({
-          finishedResponses,
-          situations,
-          uncheckedCriteria,
-          participants,
-        }) => (
+        {({ finishedResponses, situations, participants }) => (
           <>
-            {situations === null ? (
-              <Alert severity="warning" sx={{ mb: 2 }}>
-                In der Umfrage fehlen Fragen zu:{' '}
-                {criteria
-                  .filter(({ key }) => uncheckedCriteria.includes(key))
-                  .map((criterion) => criterion.name)
-                  .join(', ')}
-                . Deshalb kann nicht gezählt werden, wie viele alle fünf
-                Kriterien erfüllen. Wende dich an die IT.
-              </Alert>
+            <p>
+              <strong>
+                {situations} von {finishedResponses}
+              </strong>{' '}
+              {situations === 1 ? 'erfüllt' : 'erfüllen'} alle fünf Kriterien
+            </p>
+            {participants.length > 0 ? (
+              <AnswersTable participants={participants} />
             ) : (
-              <p>
-                <strong>
-                  {situations} von {finishedResponses}
-                </strong>{' '}
-                {situations === 1 ? 'erfüllt' : 'erfüllen'} alle fünf Kriterien
-              </p>
+              <p>In dieser Klasse erfüllt niemand eines der Kriterien.</p>
             )}
-            {participants.length > 0 && (
-              <AnswersTable
-                participants={participants}
-                checkedCriteria={criteria.filter(
-                  ({ key }) => !uncheckedCriteria.includes(key),
-                )}
-              />
-            )}
-            {participants.length === 0 &&
-              uncheckedCriteria.length < criteria.length && (
-                <p>
-                  In dieser Klasse erfüllt niemand eines der{' '}
-                  {uncheckedCriteria.length > 0 && 'übrigen '}Kriterien.
-                </p>
-              )}
           </>
         )}
       </SurveyData>

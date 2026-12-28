@@ -38,24 +38,4 @@ public static class BullyingCriteria
         BullyingCriterion.Helplessness => answers.FeelsHelpless is true || answers.CanStopItAlone is false,
         _ => throw new ArgumentOutOfRangeException(nameof(criterion)),
     };
-
-    /// <summary>Whether the survey has all questions of the criterion. Without one of them, the result could be wrong.</summary>
-    public static bool HasQuestionsIn(this BullyingCriterion criterion, SurveyResponse response) => criterion switch
-    {
-        BullyingCriterion.Frequency => response.Frequency is not null,
-        BullyingCriterion.Duration => response.Duration is not null,
-        BullyingCriterion.PowerImbalance => response is
-        {
-            NumberOfPersons: not null,
-            IsStronger: not null,
-            IsOlder: not null,
-            IsMorePopular: not null,
-            IsSmarter: not null,
-            IsSuperiorOtherwise: not null,
-            HasNoCharacteristic: not null,
-        },
-        BullyingCriterion.Harm => response.Feeling is not null,
-        BullyingCriterion.Helplessness => response is { FeelsHelpless: not null, CanStopItAlone: not null },
-        _ => throw new ArgumentOutOfRangeException(nameof(criterion)),
-    };
 }
