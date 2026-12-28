@@ -106,7 +106,7 @@ describe('BullyingEvaluation', () => {
     );
 
     expect(requests[0]!.url).toBe(
-      'http://localhost/api/schools/Schule%20%C3%84%2FB/grades/_/classes/_/answers',
+      'http://localhost/api/bullying-evaluation?school=Schule%20%C3%84%2FB&grade=&class=',
     );
   });
 

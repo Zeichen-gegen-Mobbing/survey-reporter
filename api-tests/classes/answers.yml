@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/schools/schule-a/grades/10/classes/a/answers"
+  url: "{{baseUrl}}/api/bullying-evaluation?school=schule-a&grade=10&class=a"
 
 runtime:
   assertions:

@@ -75,7 +75,7 @@ public class ClassesFunctionTests
     public async Task ReturnsTheAnswersOfTheRequestedClass()
     {
         var response = await InvokeAnswers(
-            ("schule-a", "7", "a"),
+            "?school=schule-a&grade=7&class=a",
             Survey,
             Results(
                 Columns + "\n"
@@ -101,17 +101,11 @@ public class ClassesFunctionTests
     }
 
     [Test]
-    public async Task ReadsAnUnderscoreInThePathAsAnEmptyKey()
+    [Arguments("?school=&grade=&class=")]
+    [Arguments("")]
+    public async Task ReadsEmptyAndMissingQueryParametersAsEmptyKeys(string query)
     {
-        var response = await InvokeAnswers(("_", "_", "_"), Survey, Results($"{Columns}\n1;;;{NoAnswers}\n1;schule-a;7;a{NoAnswers}\n"));
-
-        await Assert.That(JsonNode.Parse(response.Body)!["finishedResponses"]!.GetValue<int>()).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task ReadsAnEncodedSlashInThePath()
-    {
-        var response = await InvokeAnswers(("schule-a", "7%2F8", "a"), Survey, Results($"{Columns}\n1;schule-a;7/8;a{NoAnswers}\n"));
+        var response = await InvokeAnswers(query, Survey, Results($"{Columns}\n1;;;{NoAnswers}\n1;schule-a;7;a{NoAnswers}\n"));
 
         await Assert.That(JsonNode.Parse(response.Body)!["finishedResponses"]!.GetValue<int>()).IsEqualTo(1);
     }
@@ -122,8 +116,14 @@ public class ClassesFunctionTests
         await Invoke<ClassesFunction>((function, request) => function.Run(request), answers);
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeAnswers(
-        (string School, string Grade, string Class) path, params string[] answers) =>
-        await Invoke<BullyingEvaluationFunction>((function, request) => function.Run(request, path.School, path.Grade, path.Class), answers);
+        string query, params string[] answers) =>
+        await Invoke<BullyingEvaluationFunction>(
+            (function, request) =>
+            {
+                request.QueryString = new QueryString(query);
+                return function.Run(request);
+            },
+            answers);
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke<TFunction>(
         Func<TFunction, HttpRequest, Task<IActionResult>> run, string[] answers)

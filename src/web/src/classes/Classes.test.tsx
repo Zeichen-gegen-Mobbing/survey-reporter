@@ -165,7 +165,7 @@ describe('Classes', () => {
         requests.push(url);
         return Promise.resolve(
           Response.json(
-            url.endsWith('/answers')
+            url.includes('/bullying-evaluation?')
               ? { finishedResponses, situations: 0, participants: [] }
               : classes,
           ),
@@ -196,7 +196,7 @@ describe('Classes', () => {
 
       expect(await screen.findByText('0 von 12')).toBeVisible();
       expect(requests).toEqual([
-        'http://localhost/api/schools/schule-a/grades/7/classes/a/answers',
+        'http://localhost/api/bullying-evaluation?school=schule-a&grade=7&class=a',
       ]);
     });
 

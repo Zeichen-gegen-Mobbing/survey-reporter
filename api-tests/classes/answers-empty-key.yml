@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/schools/schule-b/grades/8/classes/_/answers"
+  url: "{{baseUrl}}/api/bullying-evaluation?school=schule-b&grade=8&class="
 
 runtime:
   assertions:
@@ -23,7 +23,7 @@ runtime:
         req.setHeader("Authorization", "Bearer " + response.data.access_token);
     - type: tests
       code: |-
-        test("reads _ as empty", function () {
+        test("reads an empty value as empty", function () {
           expect(res.getBody().finishedResponses).to.equal(12);
         });
 

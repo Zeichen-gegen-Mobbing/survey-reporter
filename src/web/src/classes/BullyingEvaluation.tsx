@@ -5,7 +5,7 @@ import { Link, useLocation, type Location } from 'react-router';
 import type { ApiClient } from '../api/client';
 import { AnswersTable } from './AnswersTable';
 import { orMissing } from './classLabel';
-import { toPathParams, type SchoolClass } from './classPath';
+import type { SchoolClass } from './classPath';
 import { SurveyData } from './SurveyData';
 
 /** The answers of one class to the bullying questions. */
@@ -22,8 +22,8 @@ export function BullyingEvaluation({
   const { state } = useLocation() as Location<{ tableQuery?: string } | null>;
   const request = useCallback(
     () =>
-      client.GET('/schools/{school}/grades/{grade}/classes/{class}/answers', {
-        params: { path: toPathParams({ school, grade, class: name }) },
+      client.GET('/bullying-evaluation', {
+        params: { query: { school, grade, class: name } },
       }),
     [client, school, grade, name],
   );

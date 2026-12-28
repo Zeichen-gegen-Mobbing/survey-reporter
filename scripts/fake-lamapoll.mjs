@@ -21,6 +21,8 @@ const classes = [
   { school: 'schule-a', grade: '10', class: 'a', finished: 19, unfinished: 1 },
   { school: 'schule-b', grade: '8', class: '', finished: 12, unfinished: 0 },
   { school: 'schule-b', grade: '9', class: 'c', finished: 0, unfinished: 3 },
+  // A slash in a value, which has to survive the query string.
+  { school: 'schule-b', grade: '5/6', class: 'a', finished: 3, unfinished: 0 },
 ];
 
 /**
