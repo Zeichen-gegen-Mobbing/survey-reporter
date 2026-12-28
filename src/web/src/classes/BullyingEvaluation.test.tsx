@@ -8,9 +8,9 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '../api/client';
 import type { components } from '../api/schema';
-import { ClassAnswers } from './ClassAnswers';
+import { BullyingEvaluation } from './BullyingEvaluation';
 
-type Data = components['schemas']['ClassAnswers'];
+type Data = components['schemas']['BullyingEvaluation'];
 type Participant = Data['participants'][number];
 
 const noAnswers: Participant['answers'] = {
@@ -63,7 +63,7 @@ async function renderAnswers(data: Partial<Data> = {}) {
     ...data,
   };
   render(
-    <ClassAnswers
+    <BullyingEvaluation
       client={createApiClient('http://localhost/api', () =>
         Promise.resolve(Response.json(answer)),
       )}
@@ -88,7 +88,7 @@ const row = (name: RegExp) =>
   );
 const slider = (name: RegExp) => screen.getByRole('slider', { name });
 
-describe('ClassAnswers', () => {
+describe('BullyingEvaluation', () => {
   it('shows how many meet all five criteria', async () => {
     await renderAnswers();
 

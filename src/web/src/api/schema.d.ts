@@ -31,7 +31,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion. */
-    post: operations['postClassAnswers'];
+    post: operations['postBullyingEvaluation'];
     delete?: never;
     options?: never;
     head?: never;
@@ -59,7 +59,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    ClassAnswers: {
+    BullyingEvaluation: {
       finishedResponses: number;
       situations: number;
       participants: {
@@ -160,7 +160,7 @@ export interface operations {
       };
     };
   };
-  postClassAnswers: {
+  postBullyingEvaluation: {
     parameters: {
       query?: never;
       header?: never;
@@ -179,7 +179,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ClassAnswers'];
+          'application/json': components['schemas']['BullyingEvaluation'];
         };
       };
       /** @description Bad Request */

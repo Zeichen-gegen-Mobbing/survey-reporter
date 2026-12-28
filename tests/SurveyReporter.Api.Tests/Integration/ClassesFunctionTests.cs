@@ -132,7 +132,7 @@ public class ClassesFunctionTests
         await Invoke<ClassesFunction>((function, request) => function.Run(request), "", answers);
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeAnswers(string body, params string[] answers) =>
-        await Invoke<ClassAnswersFunction>((function, request) => function.Run(request), body, answers);
+        await Invoke<BullyingEvaluationFunction>((function, request) => function.Run(request), body, answers);
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke<TFunction>(
         Func<TFunction, HttpRequest, Task<IActionResult>> run, string requestBody, string[] answers)

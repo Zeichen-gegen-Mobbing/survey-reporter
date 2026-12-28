@@ -6,7 +6,7 @@ using SurveyReporter.Core;
 
 namespace SurveyReporter.Api.Functions;
 
-public sealed class ClassAnswersFunction(SurveyService surveys, SurveyReader reader)
+public sealed class BullyingEvaluationFunction(SurveyService surveys, SurveyReader reader)
 {
     private static readonly JsonSerializerOptions _requestOptions = new(JsonSerializerOptions.Web)
     {
@@ -18,9 +18,9 @@ public sealed class ClassAnswersFunction(SurveyService surveys, SurveyReader rea
     /// The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion.
     /// </summary>
     /// <remarks>The class is in the body, because URLs end up in logs and in the browser history.</remarks>
-    [Function("ClassAnswers")]
+    [Function("BullyingEvaluation")]
     [Consumes(typeof(SchoolClass), "application/json")]
-    [ProducesResponseType<ClassAnswers>(StatusCodes.Status200OK)]
+    [ProducesResponseType<BullyingEvaluation>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -43,6 +43,6 @@ public sealed class ClassAnswersFunction(SurveyService surveys, SurveyReader rea
 
         return schoolClass is null
             ? new BadRequestResult()
-            : await reader.ReadAsync(request, cancellationToken => surveys.GetAnswersAsync(schoolClass, cancellationToken)).ConfigureAwait(false);
+            : await reader.ReadAsync(request, cancellationToken => surveys.GetBullyingEvaluationAsync(schoolClass, cancellationToken)).ConfigureAwait(false);
     }
 }

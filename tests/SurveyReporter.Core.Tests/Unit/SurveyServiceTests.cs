@@ -132,10 +132,10 @@ public class SurveyServiceTests
         return await new SurveyService(lamaPoll.Client).CountFinishedByClassAsync();
     }
 
-    private static async Task<ClassAnswers> GetAnswers(string[] rows)
+    private static async Task<BullyingEvaluation> GetAnswers(string[] rows)
     {
         using var lamaPoll = LamaPollWith(rows);
-        return await new SurveyService(lamaPoll.Client).GetAnswersAsync(new SchoolClass("schule-a", "7", "a"));
+        return await new SurveyService(lamaPoll.Client).GetBullyingEvaluationAsync(new SchoolClass("schule-a", "7", "a"));
     }
 
     private static FakeLamaPoll LamaPollWith(string[] rows)

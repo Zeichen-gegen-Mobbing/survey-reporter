@@ -1,7 +1,7 @@
 import type { components } from '../api/schema';
 
 export type Participant =
-  components['schemas']['ClassAnswers']['participants'][number];
+  components['schemas']['BullyingEvaluation']['participants'][number];
 export type Criterion = Participant['metCriteria'][number];
 type Answers = Participant['answers'];
 

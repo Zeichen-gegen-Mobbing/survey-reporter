@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { ApiClient } from '../api/client';
-import { ClassAnswers } from './ClassAnswers';
+import { BullyingEvaluation } from './BullyingEvaluation';
 import { ClassSelection, type ClassResponses } from './ClassSelection';
 import { SurveyData } from './SurveyData';
 import { useHistoryStep } from './useHistoryStep';
@@ -32,7 +32,7 @@ export function Classes({
               onOpen={(row, label) => open({ row, label })}
             />
             {opened && (
-              <ClassAnswers
+              <BullyingEvaluation
                 key={JSON.stringify(opened.row)}
                 client={client}
                 username={username}

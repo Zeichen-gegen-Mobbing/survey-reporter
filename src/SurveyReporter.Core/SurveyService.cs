@@ -28,7 +28,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     /// <see cref="CountFinishedByClassAsync"/>.
     /// </summary>
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
-    public async Task<ClassAnswers> GetAnswersAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
+    public async Task<BullyingEvaluation> GetBullyingEvaluationAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
     {
         var finished = await GetFinishedResponsesOfClassAsync(schoolClass, cancellationToken).ConfigureAwait(false);
 
@@ -39,7 +39,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
             .Where(participant => participant.MetCriteria.Count > 0)
             .ToList();
 
-        return new ClassAnswers(
+        return new BullyingEvaluation(
             finished.Count,
             participants.Count(participant => participant.MetCriteria.Count == criteria.Length),
             participants);

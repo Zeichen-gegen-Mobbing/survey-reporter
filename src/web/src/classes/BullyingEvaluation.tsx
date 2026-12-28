@@ -9,7 +9,7 @@ import { SurveyData } from './SurveyData';
 type SchoolClass = components['schemas']['SchoolClass'];
 
 /** The answers of one class to the bullying questions. */
-export function ClassAnswers({
+export function BullyingEvaluation({
   client,
   username,
   schoolClass: { school, grade, class: name },

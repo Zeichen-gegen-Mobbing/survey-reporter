@@ -1,13 +1,10 @@
 namespace SurveyReporter.Core;
 
-/// <summary>A school class as LamaPoll knows it. Every key can be empty. Never log it.</summary>
-public sealed record SchoolClass(string School, string Grade, string Class);
-
-/// <summary>The answers of a class to the bullying questions.</summary>
+/// <summary>How the bullying criteria apply to a class.</summary>
 /// <param name="FinishedResponses">The number of finished responses, including those not in <paramref name="Participants"/>.</param>
 /// <param name="Situations">The number of responses that meet all five criteria.</param>
 /// <param name="Participants">Only those who meet at least one criterion.</param>
-public sealed record ClassAnswers(
+public sealed record BullyingEvaluation(
     int FinishedResponses,
     int Situations,
     IReadOnlyList<ParticipantAnswers> Participants);

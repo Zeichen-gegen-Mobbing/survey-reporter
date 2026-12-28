@@ -54,7 +54,7 @@
     },
     "/classes/answers": {
       "post": {
-        "operationId": "postClassAnswers",
+        "operationId": "postBullyingEvaluation",
         "summary": "The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion.",
         "requestBody": {
           "required": true,
@@ -72,7 +72,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ClassAnswers"
+                  "$ref": "#/components/schemas/BullyingEvaluation"
                 }
               }
             }
@@ -121,7 +121,7 @@
   },
   "components": {
     "schemas": {
-      "ClassAnswers": {
+      "BullyingEvaluation": {
         "type": "object",
         "properties": {
           "finishedResponses": {
