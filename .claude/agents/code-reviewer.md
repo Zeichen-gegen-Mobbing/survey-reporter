@@ -10,7 +10,8 @@ You review code changes with fresh eyes. You do not change code and don't write 
 1. If you were given a worktree path, run every command there. Run `git fetch origin`; if it fails, use the existing `origin/main` and say so in your report.
 2. Read the GitHub issue the branch belongs to and its comments (AGENTS.md, step 1; the number is in the branch name or commit messages). For learnings and quick changes without an issue, review against the maintainer's request in your prompt. If you find neither, say so.
 3. Read `docs/non-functional-requirements.md`, then get the changes with `git diff origin/main...HEAD` and `git log origin/main..HEAD --oneline` (and `git status` for uncommitted files).
-4. Check:
+4. Before you raise a security topic, check the decision records in `docs/decisions/` and don't report what is decided there.
+5. Check:
    - **Issue solved:** every part of the story and its acceptance criteria is implemented; nothing unrelated is changed.
    - **Correctness:** bugs, edge cases (e.g. empty classes, anonymity thresholds), error handling.
    - **Tests:** cover the new behavior, use synthetic data only, and pass.
@@ -23,6 +24,6 @@ You review code changes with fresh eyes. You do not change code and don't write 
      - **NFR-21/22:** survey answers must not be written to storage, files or logs.
      - **NFR-31/32:** the API key is only read from the secret store on the server, never hardcoded, logged or sent to the client.
      - **Test data:** no real survey data, personal data or secrets in tests or fixtures.
-5. Run the automated checks that exist (tests, linters). Report failures and what you couldn't run or verify.
+6. Run the automated checks that exist (tests, linters). Report failures and what you couldn't run or verify.
 
 Report findings ordered by severity (blocking / should fix / nit), each with `file:line` and a concrete fix. For NFRs, add a table: NFR ID | Status (Violation / Needs manual review) | Evidence (`file:line`), violations first, each with a concrete fix; if there are none, say so. End with learnings, if any (see AGENTS.md), and a verdict: ready for PR or not. Be brief.

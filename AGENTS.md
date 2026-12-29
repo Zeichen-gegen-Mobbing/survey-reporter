@@ -49,6 +49,7 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 - **Instructions for the maintainer** to try something are complete, including the setup, e.g. `fnm use` first if `pnpm` isn't found.
 - **Leave the maintainer's servers alone.** Before you start servers, check whether the ports of `pnpm dev` (5173, 7071-7073) are in use. Don't call, stop or reuse what runs there (local end-to-end tests reuse it automatically). Use other ports, or report what you couldn't test.
 - **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md) and status `proposed` (new record) or `proposed update` (changed `accepted` record). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
+- **Security decisions are decision records** in `docs/decisions/`, including what is not treated as a problem. Check them before you raise a security topic.
 - **Follow [docs/non-functional-requirements.md](docs/non-functional-requirements.md) in every change.**
 - Keep business logic separate from hosting-specific code (NFR-11).
 - **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`). Agents never call LamaPoll with credentials.
@@ -79,5 +80,5 @@ When a maintainer comment, a failed run or a wrong assumption teaches something 
 - **Report:** implementers and reviewers don't edit the instructions in a feature branch. They list the point under "Learnings" in their report.
 - **Add:** the orchestrator collects the learnings and has them added in one separate pull request, automatically at the end of a session, without asking first. It is reviewed as usual, and the maintainer decides by merging. Without an orchestrator, tell the maintainer about the learnings and offer that pull request.
 - **What qualifies:** general, verified, not obvious and not covered yet. Correct or delete outdated rules instead of only adding.
-- **Where:** maintainer preferences under "Conventions", role-specific points in that agent's or skill's file, technical decisions in a decision record, project facts in the README.
-- The repository is public: no personal data, credentials or details of dismissed security discussions.
+- **Where:** maintainer preferences under "Conventions", role-specific points in that agent's or skill's file, technical and security decisions in a decision record, project facts in the README.
+- The repository is public: no personal data or credentials.
