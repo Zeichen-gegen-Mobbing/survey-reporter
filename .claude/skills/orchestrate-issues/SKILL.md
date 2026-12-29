@@ -100,4 +100,4 @@ Then remove it (`git worktree remove <path>`), delete the branch (`git branch -D
 
 ## 8. Learnings
 
-Collect the learnings from all reports and your own. At the end of the session, have an implementer add them as described in AGENTS.md under "Learnings".
+Collect the learnings from all reports and your own. At the end of the session, don't ask: have an implementer add them and open the pull request, as described in AGENTS.md under "Learnings". The usual reviews apply.

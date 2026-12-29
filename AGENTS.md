@@ -74,10 +74,10 @@ The maintainer asked for these in reviews:
 
 ## Learnings
 
-When a maintainer comment, a failed run or a wrong assumption teaches something that applies beyond the current pull request, it belongs in these instructions, not only in an agent's private memory, which nobody else sees.
+When a maintainer comment, a failed run or a wrong assumption teaches something that applies beyond the current pull request, it belongs in these instructions. Agents don't save project knowledge to their private memory: it doesn't survive a machine change and other developers don't get it.
 
 - **Report:** implementers and reviewers don't edit the instructions in a feature branch. They list the point under "Learnings" in their report.
-- **Add:** the orchestrator collects the learnings and has them added in one separate pull request, e.g. at the end of a session. It is reviewed as usual, and the maintainer decides by merging. Without an orchestrator, tell the maintainer about the learnings and offer that pull request.
+- **Add:** the orchestrator collects the learnings and has them added in one separate pull request, automatically at the end of a session, without asking first. It is reviewed as usual, and the maintainer decides by merging. Without an orchestrator, tell the maintainer about the learnings and offer that pull request.
 - **What qualifies:** general, verified, not obvious and not covered yet. Correct or delete outdated rules instead of only adding.
 - **Where:** maintainer preferences under "Conventions", role-specific points in that agent's or skill's file, technical decisions in a decision record, project facts in the README.
 - The repository is public: no personal data, credentials or details of dismissed security discussions.
