@@ -48,7 +48,7 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 - The Static Web Apps emulator (`swa start`) looks for `staticwebapp.config.json` under the current folder, not the served one: pass `--swa-config-location <folder>`.
 - **Instructions for the maintainer** to try something are complete, including the setup, e.g. `fnm use` first if `pnpm` isn't found.
 - **Leave the maintainer's servers alone.** Before you start servers, check whether the ports of `pnpm dev` (5173, 7071-7073) are in use. Don't call, stop or reuse what runs there (local end-to-end tests reuse it automatically). Use other ports, or report what you couldn't test.
-- **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md) and status `proposed` (`**Status**: proposed`). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
+- **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md) and status `proposed` (new record) or `proposed update` (changed `accepted` record). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
 - **Follow [docs/non-functional-requirements.md](docs/non-functional-requirements.md) in every change.**
 - Keep business logic separate from hosting-specific code (NFR-11).
 - **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`). Agents never call LamaPoll with credentials.
