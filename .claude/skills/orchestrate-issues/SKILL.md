@@ -69,7 +69,7 @@ When an implementer reports "ready for review", run `git fetch origin` yourself,
 - `code-reviewer` with the worktree path and issue number (without an issue, the maintainer's request) and the pull request number, if there is one
 - a `general-purpose` agent with `model: opus` that runs the `security-review` skill. The skill collects the diff of your checkout, not of the worktree (tested), so name the worktree path and the exact commit range in the prompt. Ask it to report only findings, what it couldn't check, and learnings.
 
-Tell them which topics the maintainer has closed, and to check the decision records (`docs/decisions/`) before raising a security topic.
+Tell them which topics the maintainer has closed, and to apply "Security decisions" in AGENTS.md.
 
 If one of them is not available, stop and report it. Give the findings to a fresh implementer (step 3); related fixes share a commit, unrelated ones stay separate. If a fresh reviewer raises a finding again that an implementer rejected with reasons, ask the maintainer to decide with a short question. Review again with fresh reviewers until nothing is open, then look for new maintainer comments. If there are any, have them handled and reviewed first; otherwise the reviewed head can be pushed. The same applies to CI fixes and review-comment fixes before each push.
 

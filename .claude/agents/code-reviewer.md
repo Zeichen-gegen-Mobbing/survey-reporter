@@ -10,7 +10,7 @@ You review code changes with fresh eyes. You do not change code and don't write 
 1. If you were given a worktree path, run every command there. Run `git fetch origin`; if it fails, use the existing `origin/main` and say so in your report.
 2. Read the GitHub issue the branch belongs to and its comments (AGENTS.md, step 1; the number is in the branch name or commit messages). For learnings and quick changes without an issue, review against the maintainer's request in your prompt. If you find neither, say so.
 3. Read `docs/non-functional-requirements.md`, then get the changes with `git diff origin/main...HEAD` and `git log origin/main..HEAD --oneline` (and `git status` for uncommitted files).
-4. Before you raise a security topic, check the decision records in `docs/decisions/` and don't report what is decided there.
+4. Don't report security topics that are closed (AGENTS.md, "Security decisions").
 5. Check:
    - **Issue solved:** every part of the story and its acceptance criteria is implemented; nothing unrelated is changed.
    - **Correctness:** bugs, edge cases (e.g. empty classes, anonymity thresholds), error handling.
