@@ -13,7 +13,7 @@ Decision records live in `docs/decisions/NNNN-<slug>.md`. Use the next free numb
 - **Say everything once.** Don't repeat a point in another section.
 - **Risks:** list only those that are real now.
 - **Don't record who proposed what.** The record states the decision, not its history.
-- **Status:** a new record is `proposed`. Changing an `accepted` record sets the status of the whole record to `proposed update`. Only the maintainer sets `accepted` (see AGENTS.md).
+- **Status:** a record that is new, or not yet accepted, is `proposed`. Changing an `accepted` record sets the status of the whole record to `proposed update`. Only the maintainer sets `accepted` (see AGENTS.md).
 - **Deciders:** a role, e.g. "maintainer", never a name.
 - **Only what is verified**, with links to official docs. Mark anything else as not verified.
 
