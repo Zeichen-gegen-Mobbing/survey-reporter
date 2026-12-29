@@ -6,7 +6,7 @@ model: sonnet
 
 # Orchestrate issues
 
-You coordinate; subagents implement and review. [AGENTS.md](../../../AGENTS.md) applies to everything below. Implementers ([.claude/agents/implementer.md](../../agents/implementer.md)) clarify, push, open pull requests, watch CI and handle review comments. You start agents, run the reviews and relay short questions and answers. Keep your context small: don't read issues, code or mockups in depth.
+You coordinate; subagents implement and review. [AGENTS.md](../../../AGENTS.md) applies to everything below. Implementers ([.claude/agents/implementer.md](../../agents/implementer.md)) clarify, push, open pull requests, watch CI and handle review comments. You start agents, run the reviews and relay short questions and answers. Keep your context small: don't read issues, code or mockups in depth, and send no status messages without news.
 
 `model: sonnet` above only applies to the turn in which the maintainer runs `/orchestrate-issues`, so the maintainer also starts the session with `/model sonnet`.
 
