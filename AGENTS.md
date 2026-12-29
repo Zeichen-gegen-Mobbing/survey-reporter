@@ -70,7 +70,7 @@ The maintainer asked for these in reviews:
 - Search, filter and sorting state goes into URL query parameters, never anything that contains survey answers. Prefer query parameters over long paths, in page and API URLs.
 - Headings are short and plain, without field labels.
 - One library per purpose across the app; if it can't do something, switch entirely. Keep the first version of a feature small.
-- In the web app, only a service uses the API client.
+- In the web app, only a service uses the LamaPoll client (Core).
 - OpenTofu: name a resource `this` unless there are several of the same type. Put locals that several files use into `locals.tf`. Write resource names inline instead of in locals. The production environment is abbreviated `prd`.
 
 ## Learnings
