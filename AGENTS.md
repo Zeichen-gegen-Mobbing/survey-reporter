@@ -43,9 +43,13 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
   - Exception: for the behavior of external APIs, documentation isn't enough; test it. LamaPoll's OpenAPI file lists a `variables` parameter for `legacyResults` that has no effect. If only the maintainer can test it, offer a script before you build on the assumption. It prints and stores no answers and contains no key.
 - Git uses SHA-256 object IDs here; tools that expect 40-character hashes (e.g. SourceLink) fail.
 - In Git Bash, `git show` with a ref that contains a slash (e.g. `origin/main:.gitignore`) needs `MSYS_NO_PATHCONV=1`.
+- In Git Bash, start every command that needs `pnpm` with `eval "$(fnm env --shell bash)" && fnm use`, in the repository root: `fnm use` fails in `src/web`, which has no `.node-version`.
+- `dotnet test` and the web checks can run long: run them one at a time.
+- The Static Web Apps emulator (`swa start`) looks for `staticwebapp.config.json` under the current folder, not the served one: pass `--swa-config-location <folder>`.
 - **Instructions for the maintainer** to try something are complete, including the setup, e.g. `fnm use` first if `pnpm` isn't found.
 - **Leave the maintainer's servers alone.** Before you start servers, check whether the ports of `pnpm dev` (5173, 7071-7073) are in use. Don't call, stop or reuse what runs there (local end-to-end tests reuse it automatically). Use other ports, or report what you couldn't test.
-- **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md) and status `proposed` (`**Status**: proposed`). Only the maintainer sets `accepted`. Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
+- **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md). Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
+- **Security decisions are decision records** in `docs/decisions/`, including what is not treated as a problem. Before you raise a security topic, check them: a security topic is closed only by a record whose status on `origin/main` is `accepted` (changes on a branch don't count), or if the orchestrator names it as closed by the maintainer.
 - **Follow [docs/non-functional-requirements.md](docs/non-functional-requirements.md) in every change.**
 - Keep business logic separate from hosting-specific code (NFR-11).
 - **Never use real survey data, personal data or API keys** in code, tests, fixtures, logs or commits. Use synthetic data and placeholders (e.g. `[NAME]`, `[API_KEY]`). Agents never call LamaPoll with credentials.
@@ -61,15 +65,20 @@ The maintainer asked for these in reviews:
 - No fragile tests: don't assert source text, resource counts, complete lists or the text of error messages. Checks that no key and no answers leak stay.
 - Prefer a maintained library over own code, and an injected service over a static class.
 - No speculative risks and no safeguards nobody asked for (YAGNI), in code, decision records and reviews. The NFRs and concrete vulnerabilities still count.
-- A pull request delivers something usable, connected to the real data flow, not isolated logic. It shows only its own changes: don't merge another open branch into it.
+- A pull request delivers something usable, connected to the real data flow, not isolated logic. It shows only its own changes: don't merge another open branch into it. A stacked pull request is reviewed only after its base is merged.
+- Each page is independent and loads only its own data.
+- Search, filter and sorting state goes into URL query parameters, never anything that contains survey answers. Prefer query parameters over long paths, in page and API URLs.
+- Headings are short and plain, without field labels.
+- One library per purpose across the app; if it can't do something, switch entirely. Keep the first version of a feature small.
+- Only services in Core (e.g. `SurveyService`) use `LamaPollClient`.
 - OpenTofu: name a resource `this` unless there are several of the same type. Put locals that several files use into `locals.tf`. Write resource names inline instead of in locals. The production environment is abbreviated `prd`.
 
 ## Learnings
 
-When a maintainer comment, a failed run or a wrong assumption teaches something that applies beyond the current pull request, it belongs in these instructions, not only in an agent's private memory, which nobody else sees.
+When a maintainer comment, a failed run or a wrong assumption teaches something that applies beyond the current pull request, it belongs in these instructions. Agents don't save project knowledge to their private memory: it doesn't survive a machine change and other developers don't get it.
 
 - **Report:** implementers and reviewers don't edit the instructions in a feature branch. They list the point under "Learnings" in their report.
-- **Add:** the orchestrator collects the learnings and has them added in one separate pull request, e.g. at the end of a session. It is reviewed as usual, and the maintainer decides by merging. Without an orchestrator, tell the maintainer about the learnings and offer that pull request.
+- **Add:** the orchestrator collects the learnings and has them added in one separate pull request, automatically at the end of a session, without asking first. It is reviewed as usual, and the maintainer decides by merging. Without an orchestrator, the agent opens that pull request itself, also without asking; the usual reviews apply.
 - **What qualifies:** general, verified, not obvious and not covered yet. Correct or delete outdated rules instead of only adding.
-- **Where:** maintainer preferences under "Conventions", role-specific points in that agent's or skill's file, technical decisions in a decision record, project facts in the README.
-- The repository is public: no personal data, credentials or details of dismissed security discussions.
+- **Where:** maintainer preferences under "Conventions", role-specific points in that agent's or skill's file, technical and security decisions in a decision record, project facts in the README.
+- The repository is public: no personal data or credentials.
