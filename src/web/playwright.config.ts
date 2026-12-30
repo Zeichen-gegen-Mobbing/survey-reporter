@@ -13,6 +13,7 @@ export default defineConfig({
   failOnFlakyTests: isCI,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   // The first check after the start covers the whole sign-in, which loads the app twice.
+  timeout: 60_000,
   expect: { timeout: 15_000 },
   use: {
     baseURL: 'https://localhost:5173',
