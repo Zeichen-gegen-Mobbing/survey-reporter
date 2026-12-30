@@ -37,6 +37,7 @@ export function ClassToolbar() {
         render={(props, { value }) => (
           <div {...props}>
             <QuickFilterControl
+              autoFocus
               placeholder={localeText.toolbarQuickFilterPlaceholder}
               size="small"
               slotProps={{

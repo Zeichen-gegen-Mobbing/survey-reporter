@@ -82,6 +82,39 @@ describe('ClassSelection', () => {
     fireEvent.blur(input);
 
     expect(input).toBeVisible();
+    expect(input).not.toHaveAttribute('tabindex', '-1');
+  });
+
+  it('focuses the search after loading', () => {
+    renderTable();
+
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('focuses the search if the last opened class is not listed', () => {
+    render(
+      <ClassSelection
+        classes={classes}
+        lastOpened={{ school: 'schule-c', grade: '6', class: 'a' }}
+        onOpen={vi.fn()}
+      />,
+      { wrapper: BrowserRouter },
+    );
+
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('focuses the last opened class instead of the search', async () => {
+    render(
+      <ClassSelection
+        classes={classes}
+        lastOpened={classes[3]}
+        onOpen={vi.fn()}
+      />,
+      { wrapper: BrowserRouter },
+    );
+
+    await waitFor(() => expect(cell('8C')).toHaveFocus());
   });
 
   it('clears the search', async () => {
