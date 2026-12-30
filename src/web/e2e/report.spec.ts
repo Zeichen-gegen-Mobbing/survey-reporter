@@ -29,13 +29,14 @@ test('a Social Visionary reviews the free text and downloads the report', async 
     page.getByRole('heading', { name: 'Freitexte prüfen: schule-a 10a' }),
   ).toBeVisible();
   await expect(page).toHaveURL('/report?school=schule-a&grade=10&class=a');
-  const answer = page
-    .getByRole('region', { name: 'Was möchtest du noch sagen?' })
-    .getByRole('textbox', { name: 'Antwort 1' });
+  const question = page.getByRole('region', {
+    name: 'Was möchtest du noch sagen?',
+  });
+  const answer = question.getByRole('textbox', { name: 'Antwort 1' });
   await answer.selectText();
-  await page
+  await question
     .getByRole('button', { name: /Markierten Text/ })
-    .nth(3)
+    .first()
     .click();
   await expect(answer).toHaveValue('[Name entfernt]');
   await page.getByRole('button', { name: 'Antwort weglassen' }).first().click();
