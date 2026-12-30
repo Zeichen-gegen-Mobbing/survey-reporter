@@ -57,7 +57,7 @@
           "502": {
             "description": "Bad Gateway",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/LamaPollProblem"
                 }
@@ -99,7 +99,7 @@
           "502": {
             "description": "Bad Gateway",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/LamaPollProblem"
                 }
@@ -268,6 +268,36 @@
       "LamaPollProblem": {
         "type": "object",
         "properties": {
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "error": {
             "enum": [
               "Unavailable",

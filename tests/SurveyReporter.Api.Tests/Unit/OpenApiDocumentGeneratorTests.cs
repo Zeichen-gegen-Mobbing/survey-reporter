@@ -84,6 +84,16 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task DescribesProblemDetailsWithTheirMediaType()
+    {
+        var content = Generate(typeof(ProblemFunction))["paths"]!["/problem"]!["get"]!["responses"]!["502"]!["content"]!;
+
+        await Assert.That(content.AsObject().Select(mediaType => mediaType.Key).ToList()).IsEquivalentTo(["application/problem+json"]);
+        await Assert.That(content["application/problem+json"]!["schema"]!["$ref"]!.GetValue<string>())
+            .IsEqualTo("#/components/schemas/SampleProblem");
+    }
+
+    [Test]
     public async Task DescribesListsAsArraysOfTheirItemSchema()
     {
         var document = Generate(typeof(ListFunction));
@@ -240,6 +250,18 @@ public class OpenApiDocumentGeneratorTests
         public static IActionResult Run(
             [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "list")] HttpRequest request) =>
             new OkResult();
+    }
+
+    internal static class ProblemFunction
+    {
+        /// <summary>Fails.</summary>
+        [Function("Problem")]
+        [ProducesResponseType<SampleProblem>(StatusCodes.Status502BadGateway)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "problem")] HttpRequest request) =>
+            new OkResult();
+
+        public sealed class SampleProblem : ProblemDetails;
     }
 
     internal static class NonHttpFunctions

@@ -22,7 +22,7 @@ public sealed partial class SurveyReader(ILogger<SurveyReader> logger)
         catch (LamaPollException exception)
         {
             LogLamaPollFailed(logger, exception.Error, exception.Message, exception);
-            return new ObjectResult(new LamaPollProblem(exception.Error)) { StatusCode = StatusCodes.Status502BadGateway };
+            return new ObjectResult(new LamaPollProblem(exception.Error));
         }
     }
 
@@ -31,4 +31,14 @@ public sealed partial class SurveyReader(ILogger<SurveyReader> logger)
 }
 
 /// <summary>Why the API got no usable answer from LamaPoll.</summary>
-public sealed record LamaPollProblem(LamaPollError Error);
+public sealed class LamaPollProblem : ProblemDetails
+{
+    public LamaPollProblem(LamaPollError error)
+    {
+        Title = "The survey data can't be read from LamaPoll.";
+        Status = StatusCodes.Status502BadGateway;
+        Error = error;
+    }
+
+    public LamaPollError Error { get; }
+}

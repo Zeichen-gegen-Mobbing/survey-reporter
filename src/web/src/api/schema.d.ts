@@ -95,6 +95,11 @@ export interface components {
       finishedResponses: number;
     };
     LamaPollProblem: {
+      type?: string | null;
+      title?: string | null;
+      status?: number | null;
+      detail?: string | null;
+      instance?: string | null;
       /** @enum {unknown} */
       error:
         | 'Unavailable'
@@ -154,7 +159,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['LamaPollProblem'];
+          'application/problem+json': components['schemas']['LamaPollProblem'];
         };
       };
     };
@@ -197,7 +202,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['LamaPollProblem'];
+          'application/problem+json': components['schemas']['LamaPollProblem'];
         };
       };
     };

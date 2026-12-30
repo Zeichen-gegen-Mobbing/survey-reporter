@@ -159,9 +159,10 @@ public static partial class OpenApiDocumentGenerator
             var responseNode = new JsonObject { ["description"] = description.Length > 0 ? description : "Response" };
             if (response.Type is { } type && type != typeof(void))
             {
+                var mediaType = type.IsAssignableTo(typeof(ProblemDetails)) ? "application/problem+json" : "application/json";
                 responseNode["content"] = new JsonObject
                 {
-                    ["application/json"] = new JsonObject
+                    [mediaType] = new JsonObject
                     {
                         ["schema"] = Schema(type, schemas),
                     },
