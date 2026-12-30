@@ -7,7 +7,8 @@ async function downloadReport(page: Page) {
   await page.getByRole('button', { name: 'Bericht herunterladen' }).click();
   const download = await downloading;
   return {
-    name: download.suggestedFilename(),
+    // WebKit on Linux suggests the name with underscores instead of spaces.
+    name: download.suggestedFilename().replaceAll('_', ' '),
     pdf: await readFile(await download.path(), 'latin1'),
   };
 }
