@@ -74,6 +74,22 @@ describe('SignIn', () => {
     expect(auth.signOut).toHaveBeenCalled();
   });
 
+  it('hides the content if the browser restores the page', async () => {
+    const auth = fakeAuth({
+      status: 'signedIn',
+      account: { name: '[NAME]', username: 'user@example.invalid' },
+    });
+    render(<SignIn auth={auth}>{content}</SignIn>);
+    await screen.findByText('Inhalt');
+
+    fireEvent(
+      window,
+      Object.assign(new Event('pageshow'), { persisted: true }),
+    );
+
+    expect(screen.queryByText('Inhalt')).not.toBeInTheDocument();
+  });
+
   it('shows an account without a display name only once', async () => {
     const username = 'user@example.invalid';
     const auth = fakeAuth({

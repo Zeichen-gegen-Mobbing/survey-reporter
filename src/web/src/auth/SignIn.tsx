@@ -69,6 +69,23 @@ export function SignIn({
     };
   }, [auth, signIn]);
 
+  const signedIn = view.status === 'signedIn';
+  useEffect(() => {
+    if (!signedIn) {
+      return;
+    }
+    // After a logout, the browser's back button can restore this page with the answers still on it. Only a
+    // reload checks the session: the restored MSAL client still returns the account of the earlier sign-in.
+    const reload = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setView({ status: 'loading' });
+        window.location.reload();
+      }
+    };
+    window.addEventListener('pageshow', reload);
+    return () => window.removeEventListener('pageshow', reload);
+  }, [signedIn]);
+
   switch (view.status) {
     case 'loading':
       return (
