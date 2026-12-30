@@ -2,6 +2,9 @@ import type { SchoolClass } from './classPath';
 
 export const orMissing = (value: string) => value || 'ohne Angabe';
 
+export const orMissingClass = ({ grade, class: name }: SchoolClass) =>
+  grade + name || 'ohne Klassenangabe';
+
 const shortLabel = (row: SchoolClass) =>
   `${row.grade}${row.class}`.toUpperCase() || 'ohne Klassenangabe';
 
