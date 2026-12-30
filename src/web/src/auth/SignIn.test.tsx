@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SignIn } from './SignIn';
 import type { Auth, SessionState } from './auth';
@@ -12,7 +18,7 @@ function fakeAuth(state: SessionState): Auth {
   };
 }
 
-const content = () => <p>Inhalt</p>;
+const content = <p>Inhalt</p>;
 
 describe('SignIn', () => {
   it('forwards to the sign-in page without a click', async () => {
@@ -53,25 +59,61 @@ describe('SignIn', () => {
     expect(auth.signIn).toHaveBeenCalledOnce();
   });
 
-  it('shows the content to the signed-in user and signs out', async () => {
+  it('shows the content and who is signed in, and logs out', async () => {
     const auth = fakeAuth({
       status: 'signedIn',
       account: { name: '[NAME]', username: 'user@example.invalid' },
     });
-    render(
-      <SignIn auth={auth}>
-        {(account) => <p>Inhalt für {account.username}</p>}
-      </SignIn>,
+    render(<SignIn auth={auth}>{content}</SignIn>);
+
+    expect(await screen.findByText('Inhalt')).toBeInTheDocument();
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByText('[NAME]')).toBeInTheDocument();
+    expect(header.getByText('user@example.invalid')).toBeInTheDocument();
+    fireEvent.click(header.getByRole('button', { name: 'Abmelden' }));
+    expect(auth.signOut).toHaveBeenCalled();
+  });
+
+  it('shows an account without a display name only once', async () => {
+    const username = 'user@example.invalid';
+    const auth = fakeAuth({
+      status: 'signedIn',
+      account: { name: username, username },
+    });
+    render(<SignIn auth={auth}>{content}</SignIn>);
+
+    expect(await screen.findAllByText(username)).toHaveLength(1);
+  });
+
+  it('says that the logout also covers Microsoft', async () => {
+    render(<SignIn auth={fakeAuth({ status: 'denied' })}>{content}</SignIn>);
+
+    fireEvent.mouseOver(
+      await screen.findByRole('button', { name: 'Abmelden' }),
     );
 
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Microsoft');
     expect(
-      await screen.findByText('Angemeldet als [NAME]'),
-    ).toBeInTheDocument();
+      screen.getByRole('button', { name: 'Abmelden' }),
+    ).toHaveAccessibleDescription(/Microsoft/);
+  });
+
+  it.each<SessionState>([
+    { status: 'signedOut' },
+    { status: 'loggedOut' },
+    { status: 'denied' },
+    { status: 'error' },
+  ])('has the same top bar when $status', async (state) => {
+    render(<SignIn auth={fakeAuth(state)}>{content}</SignIn>);
+
+    await waitFor(() =>
+      expect(screen.queryByText('Wird geladen …')).not.toBeInTheDocument(),
+    );
     expect(
-      screen.getByText('Inhalt für user@example.invalid'),
+      within(screen.getByRole('banner')).getByRole('heading', {
+        name: 'Umfrageauswertung',
+      }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Abmelden' }));
-    expect(auth.signOut).toHaveBeenCalled();
   });
 
   it('explains that the account has no access if sign-in was denied', async () => {

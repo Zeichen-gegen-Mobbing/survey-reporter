@@ -42,7 +42,7 @@ describe('App', () => {
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Dein Konto user@example.invalid ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
+      'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
     );
     expect(screen.getByRole('button', { name: 'Abmelden' })).toBeVisible();
   });

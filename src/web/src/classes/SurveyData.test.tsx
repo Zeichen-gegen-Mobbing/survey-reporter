@@ -18,9 +18,7 @@ describe('SurveyData', () => {
     const first = pendingRequest();
     const second = pendingRequest();
     const view = (request: typeof first.request) => (
-      <SurveyData request={request} username="user@example.invalid">
-        {(data) => <p>{data}</p>}
-      </SurveyData>
+      <SurveyData request={request}>{(data) => <p>{data}</p>}</SurveyData>
     );
     const { rerender } = render(view(first.request));
 

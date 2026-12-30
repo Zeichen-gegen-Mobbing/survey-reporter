@@ -7,13 +7,7 @@ import { ClassSelection } from './ClassSelection';
 import { SurveyData } from './SurveyData';
 
 /** The answers of the class in the URL, or else all classes. Each page loads only its own data. */
-export function Classes({
-  client,
-  username,
-}: {
-  client: ApiClient;
-  username: string;
-}) {
+export function Classes({ client }: { client: ApiClient }) {
   const request = useCallback(() => client.GET('/classes'), [client]);
   const linked = useLinkedClass();
   const navigate = useNavigate();
@@ -26,13 +20,12 @@ export function Classes({
       <BullyingEvaluation
         key={classPath(linked)}
         client={client}
-        username={username}
         schoolClass={linked}
       />
     );
   }
   return (
-    <SurveyData request={request} username={username}>
+    <SurveyData request={request}>
       {(classes) =>
         classes.length === 0 ? (
           <p>Es gibt noch keine beendeten Antworten.</p>

@@ -25,7 +25,7 @@ function apiAnswering(status: number, body?: unknown) {
 const renderClasses = (client: ApiClient) =>
   render(
     <BrowserRouter>
-      <Classes client={client} username="user@example.invalid" />
+      <Classes client={client} />
     </BrowserRouter>,
   );
 
@@ -126,7 +126,7 @@ describe('Classes', () => {
     renderClasses(apiAnswering(403));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Dein Konto user@example.invalid ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
+      'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
     );
   });
 
