@@ -1,9 +1,9 @@
 # 0002: API contract
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Issue:** #20
-- **Updated:** 2026-12-28 in #11: query parameters in the custom generator (proposed)
+- **Updated:** 2026-12-28 in #11: query parameters in the custom generator (maintainer decision)
 
 ## Context
 
