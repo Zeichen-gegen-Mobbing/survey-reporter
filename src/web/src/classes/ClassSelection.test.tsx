@@ -29,7 +29,6 @@ const renderTable = (rows = classes) => {
 };
 
 function search(text: string) {
-  fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
   fireEvent.change(screen.getByRole('searchbox'), {
     target: { value: text },
   });
@@ -72,6 +71,67 @@ describe('ClassSelection', () => {
     sortBy('Beendete Antworten');
 
     expect(column(2)).toEqual(['9', '11', '24', '100']);
+  });
+
+  it('shows the search after loading and after leaving it empty', () => {
+    renderTable();
+    const input = screen.getByRole('searchbox');
+    expect(input).toBeVisible();
+
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+
+    expect(input).toBeVisible();
+    expect(input).not.toHaveAttribute('tabindex', '-1');
+  });
+
+  it('focuses the search after loading', () => {
+    renderTable();
+
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('focuses the search if the last opened class is not listed', () => {
+    render(
+      <ClassSelection
+        classes={classes}
+        lastOpened={{ school: 'schule-c', grade: '6', class: 'a' }}
+        onOpen={vi.fn()}
+      />,
+      { wrapper: BrowserRouter },
+    );
+
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('focuses the last opened class instead of the search', async () => {
+    render(
+      <ClassSelection
+        classes={classes}
+        lastOpened={classes[3]}
+        onOpen={vi.fn()}
+      />,
+      { wrapper: BrowserRouter },
+    );
+
+    await waitFor(() => expect(cell('8C')).toHaveFocus());
+  });
+
+  it('clears the search', async () => {
+    setQuery('?search=8c');
+    renderTable();
+    expect(column(1)).toEqual(['8C']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }));
+
+    await waitFor(() => expect(column(1)).toHaveLength(classes.length));
+    expect(query()).toEqual({});
+  });
+
+  it('offers no export', () => {
+    renderTable();
+
+    expect(screen.queryByRole('button', { name: /Export/ })).toBeNull();
   });
 
   it('filters by the class as shown', async () => {

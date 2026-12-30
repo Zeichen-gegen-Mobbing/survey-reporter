@@ -3,7 +3,8 @@ import { useEffect, useMemo } from 'react';
 import type { components } from '../api/schema';
 import { classLabel, orMissing } from './classLabel';
 import { isSameClass, type SchoolClass } from './classPath';
-import { localeText, withoutExport } from './dataGrid';
+import { ClassToolbar } from './ClassToolbar';
+import { localeText } from './dataGrid';
 import { useTableQuery } from './useTableQuery';
 
 type ClassResponses = components['schemas']['ClassResponses'];
@@ -78,7 +79,7 @@ export function ClassSelection({
           getRowId={rowId}
           localeText={localeText}
           showToolbar
-          slotProps={{ toolbar: withoutExport }}
+          slots={{ toolbar: ClassToolbar }}
           disableColumnSelector
           rowSelection={false}
           onRowClick={({ row }) => onOpen(row)}
