@@ -25,7 +25,7 @@ export function useReportDownload(schoolClass: SchoolClass) {
     creating: 'Bericht wird erstellt …',
     downloaded: `${fileName(schoolClass)} wurde heruntergeladen.`,
     failed:
-      'Der Bericht konnte nicht erstellt werden. Lade die Seite neu und versuche es noch einmal.',
+      'Der Bericht konnte nicht erstellt werden. Versuche es noch einmal. Hilft das nicht, lade die Seite neu. Dabei gehen Änderungen an Freitexten verloren.',
   };
   return {
     download,
