@@ -8,6 +8,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { SignIn } from './SignIn';
 import type { Auth, SessionState } from './auth';
+import { deniedMessage, signInFailedMessage } from './messages';
 
 function fakeAuth(state: SessionState): Auth {
   return {
@@ -153,9 +154,7 @@ describe('SignIn', () => {
   it('explains that the account has no access if sign-in was denied', async () => {
     render(<SignIn auth={fakeAuth({ status: 'denied' })}>{content}</SignIn>);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(deniedMessage);
     expect(screen.getByRole('button', { name: 'Abmelden' })).toBeVisible();
     expect(screen.queryByText('Inhalt')).not.toBeInTheDocument();
   });
@@ -164,7 +163,7 @@ describe('SignIn', () => {
     render(<SignIn auth={fakeAuth({ status: 'error' })}>{content}</SignIn>);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.',
+      signInFailedMessage,
     );
     expect(screen.queryByText('Inhalt')).not.toBeInTheDocument();
   });

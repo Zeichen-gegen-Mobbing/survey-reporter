@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { createApiClient, type ApiClient } from '../api/client';
 import { RedirectingError } from '../auth/auth';
 import { Classes } from './Classes';
+import { deniedMessage, signInFailedMessage } from '../auth/messages';
 
 function apiAnswering(status: number, body?: unknown) {
   return createApiClient('http://localhost/api', () =>
@@ -125,16 +126,14 @@ describe('Classes', () => {
   it('explains that the account has no access (403)', async () => {
     renderClasses(apiAnswering(403));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(deniedMessage);
   });
 
   it('says that sign-in failed if the API rejects the token (401)', async () => {
     renderClasses(apiAnswering(401));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.',
+      signInFailedMessage,
     );
   });
 

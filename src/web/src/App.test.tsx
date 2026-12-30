@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from './api/client';
 import { App } from './App';
 import type { Auth, SessionState } from './auth/auth';
+import { deniedMessage } from './auth/messages';
 
 const authWith = (state: SessionState): Auth => ({
   start: vi.fn(() => Promise.resolve(state)),
@@ -41,9 +42,7 @@ describe('App', () => {
       />,
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(deniedMessage);
     expect(screen.getByRole('button', { name: 'Abmelden' })).toBeVisible();
   });
 });
