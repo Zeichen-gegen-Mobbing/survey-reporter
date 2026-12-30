@@ -5,9 +5,14 @@ import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Page } from '../Page';
 import type { Auth, SessionState } from './auth';
-import { deniedMessage, signInFailedMessage } from './messages';
+import {
+  deniedMessage,
+  signInFailedMessage,
+  signOutFailedMessage,
+} from './messages';
 
-type ViewState = { status: 'loading' } | SessionState;
+type ViewState =
+  { status: 'loading' } | { status: 'logoutFailed' } | SessionState;
 
 function Notice({ children }: { children: ReactNode }) {
   return (
@@ -50,7 +55,9 @@ export function SignIn({
     setView({ status: 'signedOut' });
     auth.signIn().catch(() => setView({ status: 'error' }));
   }, [auth]);
-  const signOut = () => void auth.signOut();
+  const signOut = () => {
+    auth.signOut().catch(() => setView({ status: 'logoutFailed' }));
+  };
 
   useEffect(() => {
     let active = true;
@@ -129,6 +136,20 @@ export function SignIn({
               <NoticeHeading>Kein Zugriff</NoticeHeading>
               <Typography>{deniedMessage}</Typography>
             </div>
+          </Notice>
+        </Page>
+      );
+    case 'logoutFailed':
+      return (
+        <Page>
+          <Notice>
+            <div role="alert">
+              <NoticeHeading>Abmeldung fehlgeschlagen</NoticeHeading>
+              <Typography>{signOutFailedMessage}</Typography>
+            </div>
+            <Button variant="contained" onClick={signOut} sx={{ mt: 3 }}>
+              Erneut abmelden
+            </Button>
           </Notice>
         </Page>
       );

@@ -74,6 +74,24 @@ describe('SignIn', () => {
     expect(auth.signOut).toHaveBeenCalled();
   });
 
+  it('hides the content after a failed logout and tries again', async () => {
+    const auth = fakeAuth({
+      status: 'signedIn',
+      account: { name: '[NAME]', username: 'user@example.invalid' },
+    });
+    vi.mocked(auth.signOut).mockRejectedValueOnce(new Error('offline'));
+    render(<SignIn auth={auth}>{content}</SignIn>);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Abmelden' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Abmeldung fehlgeschlagen' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Inhalt')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Erneut abmelden' }));
+    expect(auth.signOut).toHaveBeenCalledTimes(2);
+  });
+
   it('hides the content if the browser restores the page', async () => {
     const auth = fakeAuth({
       status: 'signedIn',
