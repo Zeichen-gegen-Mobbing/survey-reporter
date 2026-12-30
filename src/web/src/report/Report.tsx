@@ -7,6 +7,7 @@ import { orMissing, orMissingClass } from '../classes/classLabel';
 import { classPath, useClassInQuery } from '../classes/classPath';
 import { SurveyData } from '../classes/SurveyData';
 import { FreeTextReview } from './FreeTextReview';
+import { tooFewResponsesText } from './reportTexts';
 
 /** Prepares the report of the class in the URL: review the free text, then download it. */
 export function Report({
@@ -52,7 +53,7 @@ export function Report({
       >
         {(report) =>
           report.content === 'None' ? (
-            <p>Erst ab 5 beendeten Antworten gibt es einen Bericht.</p>
+            <p>{tooFewResponsesText}</p>
           ) : (
             <FreeTextReview report={report} schoolClass={schoolClass} />
           )

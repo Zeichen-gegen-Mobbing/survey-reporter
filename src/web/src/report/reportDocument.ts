@@ -2,6 +2,7 @@ import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { SchoolClass } from '../classes/classPath';
 import { inFonts, mainFont } from './fontNames';
 import { dark, matrixColor } from './matrixColors';
+import { percentagesOnlyText } from './reportTexts';
 import { reportTitle } from './reportTitle';
 import type { ClassReport, ReportQuestion } from './reportTypes';
 
@@ -17,11 +18,7 @@ export const chartWidth = ({ freeTexts }: ReportQuestion) =>
   freeTexts.length > 0 ? contentWidth - textsWidth - columnGap : contentWidth;
 
 const hints = ({ content, hiddenQuestions }: ClassReport) => [
-  ...(content === 'PercentagesOnly'
-    ? [
-        'Der Bericht enthält nur Prozentwerte und keine Freitexte, weil weniger als 10 Antworten beendet sind.',
-      ]
-    : []),
+  ...(content === 'PercentagesOnly' ? [percentagesOnlyText] : []),
   ...(hiddenQuestions > 0
     ? [
         `${hiddenQuestions === 1 ? 'Eine Frage fehlt' : `${hiddenQuestions} Fragen fehlen`}, weil weniger als 5 Personen geantwortet haben.`,

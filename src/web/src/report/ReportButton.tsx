@@ -7,13 +7,13 @@ import type { SchoolClass } from '../classes/classPath';
 import { loadSurveyData } from '../classes/loadSurveyData';
 import { loadPdfCreation } from './downloadReport';
 import { reportPath } from './reportPath';
+import { percentagesOnlyText, tooFewResponsesText } from './reportTexts';
 import type { ClassReport } from './reportTypes';
 import { useReportDownload } from './useReportDownload';
 
 const hints: Record<ClassReport['content'], string> = {
-  None: 'Erst ab 5 beendeten Antworten gibt es einen Bericht.',
-  PercentagesOnly:
-    'Der Bericht enthält nur Prozentwerte und keine Freitexte, weil weniger als 10 Antworten beendet sind.',
+  None: tooFewResponsesText,
+  PercentagesOnly: percentagesOnlyText,
   Full: 'Vor dem Herunterladen prüfst du die Freitexte.',
 };
 
