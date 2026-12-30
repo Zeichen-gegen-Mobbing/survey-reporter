@@ -5,7 +5,7 @@ using SurveyReporter.Core;
 
 namespace SurveyReporter.Api.Functions;
 
-public sealed class BullyingEvaluationFunction(SurveyService surveys, SurveyReader reader)
+public sealed class BullyingEvaluationFunction(SurveyService surveys)
 {
     /// <summary>
     /// The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion.
@@ -15,8 +15,11 @@ public sealed class BullyingEvaluationFunction(SurveyService surveys, SurveyRead
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<LamaPollProblem>(StatusCodes.Status502BadGateway)]
-    public Task<IActionResult> Run(
+    public async Task<IActionResult> Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "bullying-evaluation")] HttpRequest request,
-        SchoolClass query) => // The worker binds the query string only to a parameter named "query".
-        reader.ReadAsync(request, cancellationToken => surveys.GetBullyingEvaluationAsync(query, cancellationToken));
+        SchoolClass query) // The worker binds the query string only to a parameter named "query".
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new OkObjectResult(await surveys.GetBullyingEvaluationAsync(query, request.HttpContext.RequestAborted).ConfigureAwait(false));
+    }
 }

@@ -16,7 +16,6 @@ public static class LamaPollServiceCollectionExtensions
         services.AddHttpClient<LamaPollClient, LamaPollClient>(
             (http, provider) => new LamaPollClient(http, provider.GetRequiredService<IOptions<LamaPollOptions>>().Value));
         services.AddTransient<SurveyService>();
-        services.AddTransient<SurveyReader>();
         services.AddHealthChecks().AddCheck<LamaPollHealthCheck>("lamapoll");
         return services;
     }

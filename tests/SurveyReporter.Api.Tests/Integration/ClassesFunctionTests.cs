@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -12,7 +13,7 @@ using SurveyReporter.Core;
 
 namespace SurveyReporter.Api.Tests.Integration;
 
-/// <summary>GET /api/classes and the answers of a class with the services of AddLamaPoll and synthetic LamaPoll answers; no network.</summary>
+/// <summary>GET /api/classes and the answers of a class with the services of AddLamaPoll, the middlewares and synthetic LamaPoll answers; no network.</summary>
 public class ClassesFunctionTests
 {
     private const string Survey = """[{"id":7,"name":"test-survey"}]""";
@@ -136,10 +137,39 @@ public class ClassesFunctionTests
         var context = new DefaultHttpContext { RequestServices = provider };
         context.Response.Body = body;
 
-        var result = await run(ActivatorUtilities.CreateInstance<TFunction>(provider), context.Request);
-        await result.ExecuteResultAsync(new ActionContext { HttpContext = context });
+        async Task RunFunction(FunctionContext functionContext)
+        {
+            var result = await run(ActivatorUtilities.CreateInstance<TFunction>(provider), context.Request);
+            await result.ExecuteResultAsync(new ActionContext { HttpContext = context });
+        }
+
+        var problems = ActivatorUtilities.CreateInstance<LamaPollProblemMiddleware>(provider);
+        await new NoStoreMiddleware().Invoke(
+            new HttpFunctionContext(context), functionContext => problems.Invoke(functionContext, RunFunction));
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(body.ToArray()), context.Response.Headers, logs.Messages);
+    }
+
+    private sealed class HttpFunctionContext(HttpContext httpContext) : FunctionContext
+    {
+        // GetHttpContext() of the ASP.NET Core integration reads this key.
+        public override IDictionary<object, object> Items { get; set; } = new Dictionary<object, object> { ["HttpRequestContext"] = httpContext };
+
+        public override IServiceProvider InstanceServices { get; set; } = httpContext.RequestServices;
+
+        public override string InvocationId => throw new NotSupportedException();
+
+        public override string FunctionId => throw new NotSupportedException();
+
+        public override TraceContext TraceContext => throw new NotSupportedException();
+
+        public override BindingContext BindingContext => throw new NotSupportedException();
+
+        public override RetryContext RetryContext => throw new NotSupportedException();
+
+        public override FunctionDefinition FunctionDefinition => throw new NotSupportedException();
+
+        public override IInvocationFeatures Features => throw new NotSupportedException();
     }
 
     private sealed class AnswersInOrder(IEnumerable<string> answers) : HttpMessageHandler
