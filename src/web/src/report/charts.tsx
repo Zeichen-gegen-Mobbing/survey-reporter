@@ -71,6 +71,7 @@ function HorizontalBars({
   width,
   rowHeight,
   series,
+  labelSize = () => fontSize,
   textColor,
   children,
 }: {
@@ -81,6 +82,7 @@ function HorizontalBars({
   width: number;
   rowHeight: number;
   series: ComponentProps<typeof BarChart>['series'];
+  labelSize?: (seriesId: string, dataIndex: number) => number;
   textColor?: (seriesId: string) => string;
   children?: ReactNode;
 }) {
@@ -123,8 +125,11 @@ function HorizontalBars({
         ),
       }}
       slotProps={{
-        barLabel: ({ seriesId }) => ({
-          style: { fontSize, fill: textColor?.(String(seriesId)) },
+        barLabel: ({ seriesId, dataIndex }) => ({
+          style: {
+            fontSize: labelSize(String(seriesId), dataIndex),
+            fill: textColor?.(String(seriesId)),
+          },
         }),
       }}
     >
@@ -187,19 +192,32 @@ export function MatrixChart({
   items: ReportQuestion['items'];
   width: number;
 }) {
+  const labelWidth = width * 0.45;
+  const segmentWidth = (percent: number) =>
+    ((width - labelWidth) * percent) / 100;
+  /** A label is wider than a narrow segment and would cover its neighbours. */
+  const label = (percent: number) => {
+    if (segmentWidth(percent) >= 24) return `${percent} %`;
+    return segmentWidth(percent) >= 10 ? `${percent}%` : null;
+  };
   return (
     <HorizontalBars
       labels={items.map(({ text }) => text)}
-      labelWidth={width * 0.45}
+      labelWidth={labelWidth}
       width={width}
       rowHeight={30}
+      labelSize={(seriesId, dataIndex) =>
+        segmentWidth(items[dataIndex]!.options[Number(seriesId)]!.percent) >= 24
+          ? fontSize
+          : smallestFontSize
+      }
       textColor={(seriesId) => matrixColor(Number(seriesId)).text}
       series={(items[0]?.options ?? []).map((_, index) => ({
         id: String(index),
         stack: 'item',
         color: matrixColor(index).color,
         data: items.map(({ options }) => options[index]!.percent),
-        barLabel: ({ value }) => (value ? `${value} %` : null),
+        barLabel: ({ value }) => label(value ?? 0),
       }))}
     />
   );

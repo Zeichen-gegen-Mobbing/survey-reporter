@@ -53,4 +53,26 @@ describe('charts', () => {
       expect.arrayContaining(['Zeile 1', '25 %', '75 %']),
     );
   });
+
+  it('shortens the label of a narrow segment and omits it if nothing fits', () => {
+    const [svg] = renderSvg([
+      <MatrixChart
+        width={648}
+        items={[
+          {
+            text: 'Zeile 1',
+            options: [
+              { label: 'oft', percent: 3, count: 1 },
+              { label: 'manchmal', percent: 1, count: 1 },
+              { label: 'nie', percent: 96, count: 96 },
+            ],
+          },
+        ]}
+      />,
+    ]);
+
+    const texts = textsOf(svg!);
+    expect(texts).toEqual(expect.arrayContaining(['3%', '96 %']));
+    expect(texts.join()).not.toMatch(/(^|,)1 ?%/);
+  });
 });
