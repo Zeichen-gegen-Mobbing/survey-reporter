@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Account, Auth, SessionState } from './auth';
 import { deniedMessage, signInFailedMessage } from './messages';
 
@@ -17,17 +17,27 @@ export function SignIn({
 }) {
   const [view, setView] = useState<ViewState>({ status: 'loading' });
 
+  const signIn = useCallback(() => {
+    setView({ status: 'signedOut' });
+    auth.signIn().catch(() => setView({ status: 'error' }));
+  }, [auth]);
+
   useEffect(() => {
     let active = true;
     void auth.start().then((session) => {
-      if (active) {
+      if (!active) {
+        return;
+      }
+      if (session.status === 'signedOut') {
+        signIn();
+      } else {
         setView(session);
       }
     });
     return () => {
       active = false;
     };
-  }, [auth]);
+  }, [auth, signIn]);
 
   const signOut = (
     <button type="button" onClick={() => void auth.signOut()}>
@@ -39,9 +49,12 @@ export function SignIn({
     <>
       {view.status === 'loading' && <p>Wird geladen …</p>}
       {view.status === 'signedOut' && (
+        <p role="status">Du wirst zur Anmeldung weitergeleitet …</p>
+      )}
+      {view.status === 'loggedOut' && (
         <>
-          <p>Bitte melde dich mit deinem Arbeitskonto an.</p>
-          <button type="button" onClick={() => void auth.signIn()}>
+          <h2>Du bist abgemeldet</h2>
+          <button type="button" onClick={signIn}>
             Anmelden
           </button>
         </>
@@ -62,7 +75,9 @@ export function SignIn({
       {view.status === 'error' && (
         <>
           <p role="alert">{signInFailedMessage}</p>
-          {signOut}
+          <button type="button" onClick={signIn}>
+            Erneut anmelden
+          </button>
         </>
       )}
     </>

@@ -20,17 +20,6 @@ const clientAnswering = (response: Response) =>
   createApiClient('http://localhost/api', () => Promise.resolve(response));
 
 describe('App', () => {
-  it('shows the heading and the sign-in', async () => {
-    render(<App auth={authWith({ status: 'signedOut' })} />);
-
-    expect(
-      screen.getByRole('heading', { name: 'Umfrageauswertung' }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByRole('button', { name: 'Anmelden' }),
-    ).toBeInTheDocument();
-  });
-
   it('shows the classes after sign-in', async () => {
     const classes = [
       { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 12 },

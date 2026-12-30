@@ -40,6 +40,8 @@ function isAccessDenied(error: unknown): boolean {
   );
 }
 
+const loggedOutKey = 'survey-reporter.logged-out';
+
 export function createMsalAuth(
   client: IPublicClientApplication,
   apiScope: string,
@@ -67,7 +69,15 @@ export function createMsalAuth(
           client.setActiveAccount(result.account);
         }
         const current = result?.account ?? account();
-        return current ? toSession(current) : { status: 'signedOut' };
+        if (current) {
+          sessionStorage.removeItem(loggedOutKey);
+          return toSession(current);
+        }
+        return {
+          status: sessionStorage.getItem(loggedOutKey)
+            ? 'loggedOut'
+            : 'signedOut',
+        };
       } catch (error) {
         return { status: isAccessDenied(error) ? 'denied' : 'error' };
       }
@@ -78,6 +88,7 @@ export function createMsalAuth(
     },
 
     async signOut() {
+      sessionStorage.setItem(loggedOutKey, 'true');
       await client.logoutRedirect({ account: account() });
     },
 

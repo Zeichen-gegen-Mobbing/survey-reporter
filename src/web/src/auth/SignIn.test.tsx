@@ -15,16 +15,42 @@ function fakeAuth(state: SessionState): Auth {
 const content = () => <p>Inhalt</p>;
 
 describe('SignIn', () => {
-  it('asks to sign in with the work account', async () => {
+  it('forwards to the sign-in page without a click', async () => {
     const auth = fakeAuth({ status: 'signedOut' });
     render(<SignIn auth={auth}>{content}</SignIn>);
 
     expect(
-      await screen.findByText('Bitte melde dich mit deinem Arbeitskonto an.'),
+      await screen.findByText('Du wirst zur Anmeldung weitergeleitet …'),
     ).toBeInTheDocument();
+    expect(auth.signIn).toHaveBeenCalledOnce();
     expect(screen.queryByText('Inhalt')).not.toBeInTheDocument();
+  });
+
+  it('shows an error if forwarding fails and tries again on request', async () => {
+    const auth = fakeAuth({ status: 'signedOut' });
+    vi.mocked(auth.signIn).mockRejectedValueOnce(new Error('offline'));
+    render(<SignIn auth={auth}>{content}</SignIn>);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Erneut anmelden' }),
+    );
+
+    expect(auth.signIn).toHaveBeenCalledTimes(2);
+    expect(
+      screen.getByText('Du wirst zur Anmeldung weitergeleitet …'),
+    ).toBeInTheDocument();
+  });
+
+  it('signs in again after a logout only on request', async () => {
+    const auth = fakeAuth({ status: 'loggedOut' });
+    render(<SignIn auth={auth}>{content}</SignIn>);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Du bist abgemeldet' }),
+    ).toBeInTheDocument();
+    expect(auth.signIn).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Anmelden' }));
-    expect(auth.signIn).toHaveBeenCalled();
+    expect(auth.signIn).toHaveBeenCalledOnce();
   });
 
   it('shows the content to the signed-in user and signs out', async () => {
