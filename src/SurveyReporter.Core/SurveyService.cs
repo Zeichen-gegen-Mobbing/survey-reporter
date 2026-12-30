@@ -62,8 +62,8 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
 
     private async Task<IEnumerable<SurveyResponse>> GetFinishedResponsesAsync(CancellationToken cancellationToken)
     {
-        var responses = await lamaPoll.GetResponsesAsync(cancellationToken);
-        return responses.Where(response => response.IsFinished);
+        var results = await lamaPoll.GetResultsAsync(cancellationToken);
+        return results.Responses.Select(item => item.Response).Where(response => response.IsFinished);
     }
 
     private async Task<List<SurveyResponse>> GetFinishedResponsesOfClassAsync(SchoolClass schoolClass, CancellationToken cancellationToken)

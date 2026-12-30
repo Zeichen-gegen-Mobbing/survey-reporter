@@ -161,10 +161,10 @@ public class SurveyServiceTests
         return await new SurveyService(lamaPoll.Client).GetBullyingEvaluationAsync(new SchoolClass("schule-a", "7", "a"));
     }
 
-    private static FakeLamaPoll LamaPollWith(string[] rows, params string[] questions)
+    private static FakeLamaPoll LamaPollWith(string[] rows, string questions = "[]")
     {
         var data = string.Concat(rows.Prepend("vFINISHED;vATTR1;vATTR2;vATTR3" + BullyingColumns).Select(row => row + "\n"));
         return new FakeLamaPoll(
-            ["""[{"id":7,"name":"test-survey"}]""", .. questions, JsonSerializer.Serialize(new { success = true, data })]);
+            """[{"id":7,"name":"test-survey"}]""", questions, JsonSerializer.Serialize(new { success = true, data }));
     }
 }
