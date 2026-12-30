@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SurveyReporter.Api;
@@ -14,6 +15,7 @@ public static class ApiDocument
     private static readonly JsonSerializerOptions _writeOptions = new()
     {
         WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         IndentSize = 2,
         NewLine = "\n",
     };

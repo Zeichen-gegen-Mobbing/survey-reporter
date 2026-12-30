@@ -1,93 +1,51 @@
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useLocation, useNavigate, type Location } from 'react-router';
 import type { ApiClient } from '../api/client';
-import type { components } from '../api/schema';
-import { RedirectingError } from '../auth/auth';
-import { deniedMessage, signInFailedMessage } from '../auth/messages';
-import { ClassSelection, type ClassResponses } from './ClassSelection';
+import { BullyingEvaluation } from './BullyingEvaluation';
+import { classPath, useLinkedClass, type SchoolClass } from './classPath';
+import { ClassSelection } from './ClassSelection';
+import { SurveyData } from './SurveyData';
 
-type LamaPollError = components['schemas']['LamaPollProblem']['error'];
-
-type ViewState =
-  | { status: 'loading' }
-  | { status: 'loaded'; classes: ClassResponses[] }
-  | { status: 'failed'; message: string };
-
-const lamaPollMessages: Record<LamaPollError, string> = {
-  Unavailable:
-    'LamaPoll ist gerade nicht erreichbar. Versuche es später noch einmal.',
-  AccessDenied:
-    'LamaPoll verweigert der Umfrageauswertung den Zugriff. Wende dich an die IT.',
-  SurveyNotFound:
-    'Die Umfrage wurde in LamaPoll nicht gefunden. Wende dich an die IT.',
-  SurveyNotUnique:
-    'In LamaPoll gibt es mehrere Umfragen mit dem gesuchten Namen. Wende dich an die IT.',
-  UnexpectedData:
-    'Die Antworten aus LamaPoll haben ein unerwartetes Format. Wende dich an die IT.',
-};
-const generalMessage =
-  'Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal.';
-
-async function loadClasses(
-  client: ApiClient,
-  username: string,
-): Promise<ViewState> {
-  try {
-    const { data, error, response } = await client.GET('/classes');
-    if (data) {
-      return { status: 'loaded', classes: data };
-    }
-    if (response.status === 403) {
-      return { status: 'failed', message: deniedMessage(username) };
-    }
-    if (response.status === 401) {
-      return { status: 'failed', message: signInFailedMessage };
-    }
-    // The body isn't always a LamaPollProblem, e.g. a gateway answers with an HTML page and openapi-fetch
-    // then returns its text.
-    const reason = error?.error;
-    return {
-      status: 'failed',
-      message: (reason && lamaPollMessages[reason]) || generalMessage,
-    };
-  } catch (error) {
-    // A redirect to the sign-in page is under way: keep loading instead of flashing an error.
-    return error instanceof RedirectingError
-      ? { status: 'loading' }
-      : { status: 'failed', message: generalMessage };
-  }
-}
-
-/** All schools and classes with their number of finished responses. */
+/** The answers of the class in the URL, or else all classes. Each page loads only its own data. */
 export function Classes({
   client,
   username,
 }: {
   client: ApiClient;
-  /** Named in the message if the account has no access. */
   username: string;
 }) {
-  const [view, setView] = useState<ViewState>({ status: 'loading' });
+  const request = useCallback(() => client.GET('/classes'), [client]);
+  const linked = useLinkedClass();
+  const navigate = useNavigate();
+  const { search, state } = useLocation() as Location<{
+    lastOpened?: SchoolClass;
+  } | null>;
 
-  useEffect(() => {
-    let active = true;
-    void loadClasses(client, username).then((next) => {
-      if (active) {
-        setView(next);
+  if (linked) {
+    return (
+      <BullyingEvaluation
+        key={classPath(linked)}
+        client={client}
+        username={username}
+        schoolClass={linked}
+      />
+    );
+  }
+  return (
+    <SurveyData request={request} username={username}>
+      {(classes) =>
+        classes.length === 0 ? (
+          <p>Es gibt noch keine beendeten Antworten.</p>
+        ) : (
+          <ClassSelection
+            classes={classes}
+            lastOpened={state?.lastOpened}
+            onOpen={(row) =>
+              void navigate(classPath(row), { state: { tableQuery: search } })
+            }
+          />
+        )
       }
-    });
-    return () => {
-      active = false;
-    };
-  }, [client, username]);
-
-  if (view.status === 'loading') {
-    return <p>Antworten werden geladen …</p>;
-  }
-  if (view.status === 'failed') {
-    return <p role="alert">{view.message}</p>;
-  }
-  if (view.classes.length === 0) {
-    return <p>Es gibt noch keine beendeten Antworten.</p>;
-  }
-  return <ClassSelection classes={view.classes} />;
+    </SurveyData>
+  );
 }

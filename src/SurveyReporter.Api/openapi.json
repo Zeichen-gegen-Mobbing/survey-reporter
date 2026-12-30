@@ -10,6 +10,74 @@
     }
   ],
   "paths": {
+    "/bullying-evaluation": {
+      "get": {
+        "operationId": "getBullyingEvaluation",
+        "summary": "The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion.",
+        "parameters": [
+          {
+            "name": "school",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BullyingEvaluation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LamaPollProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/classes": {
       "get": {
         "operationId": "getClasses",
@@ -34,10 +102,10 @@
           "403": {
             "description": "Forbidden"
           },
-          "502": {
-            "description": "Bad Gateway",
+          "500": {
+            "description": "Internal Server Error",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/LamaPollProblem"
                 }
@@ -69,6 +137,117 @@
   },
   "components": {
     "schemas": {
+      "BullyingEvaluation": {
+        "type": "object",
+        "properties": {
+          "finishedResponses": {
+            "type": "integer"
+          },
+          "situations": {
+            "type": "integer"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "metCriteria": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "Frequency",
+                      "Duration",
+                      "PowerImbalance",
+                      "Harm",
+                      "Helplessness"
+                    ]
+                  }
+                },
+                "answers": {
+                  "type": "object",
+                  "properties": {
+                    "frequency": {
+                      "enum": [
+                        "AtLeastOnceAWeek",
+                        "LessThanOnceAWeek",
+                        null
+                      ]
+                    },
+                    "duration": {
+                      "enum": [
+                        "LessThanOneMonth",
+                        "AtLeastOneMonth",
+                        "AtLeastThreeMonths",
+                        null
+                      ]
+                    },
+                    "persons": {
+                      "enum": [
+                        "One",
+                        "Several",
+                        null
+                      ]
+                    },
+                    "characteristics": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "Stronger",
+                          "Older",
+                          "MorePopular",
+                          "Smarter",
+                          "Other",
+                          "None"
+                        ]
+                      }
+                    },
+                    "feeling": {
+                      "enum": [
+                        "Hurtful",
+                        "RatherHurtful",
+                        "Normal",
+                        "RatherFun",
+                        "Fun",
+                        null
+                      ]
+                    },
+                    "feelsHelpless": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "canStopItAlone": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "frequency",
+                    "duration",
+                    "persons",
+                    "characteristics",
+                    "feeling",
+                    "feelsHelpless",
+                    "canStopItAlone"
+                  ]
+                }
+              },
+              "required": [
+                "metCriteria",
+                "answers"
+              ]
+            }
+          }
+        },
+        "required": [
+          "finishedResponses",
+          "situations",
+          "participants"
+        ]
+      },
       "ClassResponses": {
         "type": "object",
         "properties": {
@@ -95,6 +274,36 @@
       "LamaPollProblem": {
         "type": "object",
         "properties": {
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "error": {
             "enum": [
               "Unavailable",

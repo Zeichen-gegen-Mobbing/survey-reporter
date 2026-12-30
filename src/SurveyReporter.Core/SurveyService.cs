@@ -12,9 +12,8 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<IReadOnlyList<ClassResponses>> CountFinishedByClassAsync(CancellationToken cancellationToken = default)
     {
-        var responses = await lamaPoll.GetResponsesAsync(cancellationToken).ConfigureAwait(false);
-        return responses
-            .Where(response => response.IsFinished)
+        var finished = await GetFinishedResponsesAsync(cancellationToken);
+        return finished
             .GroupBy(response => (response.School.ToUpperInvariant(), response.Grade.ToUpperInvariant(), response.Class.ToUpperInvariant()))
             .Select(group => new ClassResponses(group.First().School, group.First().Grade, group.First().Class, group.Count()))
             .OrderBy(c => c.School, StringComparer.OrdinalIgnoreCase)
@@ -24,8 +23,46 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
             .ToList();
     }
 
+    /// <summary>
+    /// The answers to the bullying questions in the finished responses of one class. Case is ignored, like in
+    /// <see cref="CountFinishedByClassAsync"/>.
+    /// </summary>
+    /// <exception cref="LamaPollException">The responses can't be read.</exception>
+    public async Task<BullyingEvaluation> GetBullyingEvaluationAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
+    {
+        var finished = await GetFinishedResponsesOfClassAsync(schoolClass, cancellationToken);
+
+        var criteria = Enum.GetValues<BullyingCriterion>();
+        var participants = finished
+            .Select(BullyingAnswers.Of)
+            .Select(answers => new ParticipantAnswers([.. criteria.Where(criterion => criterion.IsMetBy(answers))], answers))
+            .Where(participant => participant.MetCriteria.Count > 0)
+            .ToList();
+
+        return new BullyingEvaluation(
+            finished.Count,
+            participants.Count(participant => participant.MetCriteria.Count == criteria.Length),
+            participants);
+    }
+
     /// <inheritdoc cref="LamaPollClient.CheckAsync"/>
     public Task CheckAsync(CancellationToken cancellationToken = default) => lamaPoll.CheckAsync(cancellationToken);
+
+    private async Task<IEnumerable<SurveyResponse>> GetFinishedResponsesAsync(CancellationToken cancellationToken)
+    {
+        var responses = await lamaPoll.GetResponsesAsync(cancellationToken);
+        return responses.Where(response => response.IsFinished);
+    }
+
+    private async Task<List<SurveyResponse>> GetFinishedResponsesOfClassAsync(SchoolClass schoolClass, CancellationToken cancellationToken)
+    {
+        var finished = await GetFinishedResponsesAsync(cancellationToken);
+        return finished
+            .Where(response => response.School.Equals(schoolClass.School, StringComparison.OrdinalIgnoreCase)
+                && response.Grade.Equals(schoolClass.Grade, StringComparison.OrdinalIgnoreCase)
+                && response.Class.Equals(schoolClass.Class, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
 
     /// <summary>Sorts grade 9 before 10. Grades that are no number come first.</summary>
     private static int GradeNumber(string grade) =>

@@ -13,7 +13,8 @@ namespace SurveyReporter.OpenApi;
 /// <summary>
 /// Builds an OpenAPI 3.1 document from Azure Functions HTTP triggers.
 /// Routes and methods come from <see cref="HttpTriggerAttribute"/>, responses from
-/// <see cref="ProducesResponseTypeAttribute"/>, summaries from the &lt;summary&gt; doc comment of the function
+/// <see cref="ProducesResponseTypeAttribute"/>, query parameters from the type of the parameter named "query",
+/// summaries from the &lt;summary&gt; doc comment of the function
 /// and schemas from <see cref="JsonSchemaExporter"/> with the serializer settings of the API (web defaults).
 /// </summary>
 public static partial class OpenApiDocumentGenerator
@@ -129,6 +130,23 @@ public static partial class OpenApiDocumentGenerator
             });
         }
 
+        // The Functions worker binds the query string to the parameter with this name.
+        if (method.GetParameters().FirstOrDefault(parameter => parameter.Name == "query") is { } query)
+        {
+            var schema = _responseOptions.GetJsonSchemaAsNode(query.ParameterType, _schemaOptions);
+            var required = schema["required"]?.AsArray().Select(property => property!.GetValue<string>()).ToHashSet() ?? [];
+            foreach (var (property, propertySchema) in schema["properties"]!.AsObject())
+            {
+                parameters.Add(new JsonObject
+                {
+                    ["name"] = property,
+                    ["in"] = "query",
+                    ["required"] = required.Contains(property),
+                    ["schema"] = propertySchema!.DeepClone(),
+                });
+            }
+        }
+
         if (parameters.Count > 0)
         {
             operation["parameters"] = parameters;
@@ -147,9 +165,10 @@ public static partial class OpenApiDocumentGenerator
             var responseNode = new JsonObject { ["description"] = description.Length > 0 ? description : "Response" };
             if (response.Type is { } type && type != typeof(void))
             {
+                var mediaType = type.IsAssignableTo(typeof(ProblemDetails)) ? "application/problem+json" : "application/json";
                 responseNode["content"] = new JsonObject
                 {
-                    ["application/json"] = new JsonObject
+                    [mediaType] = new JsonObject
                     {
                         ["schema"] = Schema(type, schemas),
                     },

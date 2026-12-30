@@ -8,6 +8,8 @@ builder.ConfigureFunctionsWebApplication();
 
 builder.Services.AddLamaPoll(builder.Configuration);
 builder.Services.AddApiAuthentication(builder.Configuration);
+builder.UseMiddleware<NoStoreMiddleware>();
 builder.UseMiddleware<AuthorizationMiddleware>();
+builder.UseMiddleware<LamaPollProblemMiddleware>();
 
 builder.Build().Run();

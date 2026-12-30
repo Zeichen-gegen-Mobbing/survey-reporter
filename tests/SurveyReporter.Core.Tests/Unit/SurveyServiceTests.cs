@@ -84,11 +84,63 @@ public class SurveyServiceTests
         await Assert.That(await CountFinishedByClass([])).IsEmpty();
     }
 
+    private const string BullyingColumns = ";V14;V15;V197;V17;V18;V19;V20;V21;V42;V93;V198;V102";
+    private const string AllCriteria = "1;3;1;;1;;;;;2;2;2";
+    private const string AllButPowerImbalance = "1;2;1;;;;;;1;1;1;1";
+    private const string NoCriteria = "2;1;1;;;;;;1;5;2;1";
+    private const string NoAnswers = ";;;;;;;;;;;";
+
+    [Test]
+    public async Task GivesTheAnswersOfParticipantsWhoMeetAtLeastOneCriterion()
+    {
+        var answers = await GetAnswers(
+        [
+            $"1;schule-a;7;a;{NoCriteria}",
+            $"1;schule-a;7;a;{AllButPowerImbalance}",
+            $"1;schule-a;7;a;{NoAnswers}",
+            $"1;schule-a;7;a;{AllCriteria}",
+        ]);
+
+        await Assert.That(answers.FinishedResponses).IsEqualTo(4);
+        await Assert.That(answers.Situations).IsEqualTo(1);
+        await Assert.That(answers.Participants.Select(participant => participant.MetCriteria.Count)).IsEquivalentTo([4, 5]);
+        var nearMiss = answers.Participants.Single(participant => participant.MetCriteria.Count == 4);
+        await Assert.That(nearMiss.MetCriteria).DoesNotContain(BullyingCriterion.PowerImbalance);
+        await Assert.That(nearMiss.Answers.Characteristics).IsEquivalentTo([PersonCharacteristic.None]);
+    }
+
+    [Test]
+    public async Task GivesOnlyTheAnswersOfTheClassInFinishedResponses()
+    {
+        var answers = await GetAnswers(
+        [
+            $"1;schule-a;7;a;{AllCriteria}",
+            $"1;Schule-A;7;A;{AllCriteria}",
+            $"0;schule-a;7;a;{AllCriteria}",
+            $"1;schule-a;7;b;{AllCriteria}",
+            $"1;schule-a;8;a;{AllCriteria}",
+            $"1;schule-b;7;a;{AllCriteria}",
+        ]);
+
+        await Assert.That(answers.FinishedResponses).IsEqualTo(2);
+        await Assert.That(answers.Participants.Count).IsEqualTo(2);
+    }
+
     private static async Task<IReadOnlyList<ClassResponses>> CountFinishedByClass(string[] rows)
     {
-        var data = string.Concat(rows.Prepend("vFINISHED;vATTR1;vATTR2;vATTR3").Select(row => row + "\n"));
-        using var lamaPoll = new FakeLamaPoll("""[{"id":7,"name":"test-survey"}]""", JsonSerializer.Serialize(new { success = true, data }));
-
+        using var lamaPoll = LamaPollWith([.. rows.Select(row => $"{row};{NoAnswers}")]);
         return await new SurveyService(lamaPoll.Client).CountFinishedByClassAsync();
+    }
+
+    private static async Task<BullyingEvaluation> GetAnswers(string[] rows)
+    {
+        using var lamaPoll = LamaPollWith(rows);
+        return await new SurveyService(lamaPoll.Client).GetBullyingEvaluationAsync(new SchoolClass("schule-a", "7", "a"));
+    }
+
+    private static FakeLamaPoll LamaPollWith(string[] rows)
+    {
+        var data = string.Concat(rows.Prepend("vFINISHED;vATTR1;vATTR2;vATTR3" + BullyingColumns).Select(row => row + "\n"));
+        return new FakeLamaPoll("""[{"id":7,"name":"test-survey"}]""", JsonSerializer.Serialize(new { success = true, data }));
     }
 }

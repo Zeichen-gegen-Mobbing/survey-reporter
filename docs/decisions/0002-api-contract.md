@@ -3,6 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-12-22
 - **Issue:** #20
+- **Updated:** 2026-12-28 in #11: query parameters in the custom generator (maintainer decision)
 
 ## Context
 
@@ -53,10 +54,10 @@ Researched in December 2026 against Microsoft Learn, GitHub and NuGet.
 A console tool (`tools/SurveyReporter.OpenApi`) reads the function metadata by reflection and builds the document:
 
 - Routes and methods from `[HttpTrigger]`, which the Functions runtime itself uses, so they can't drift.
-- Responses from the standard ASP.NET Core `[ProducesResponseType]`, summaries from the `/// <summary>` doc comment of the function. `[ProducesResponseType]` is the only attribute burden. The generator fails if a function has no `[ProducesResponseType]` or no summary, or if the XML documentation file is missing.
+- Responses from the standard ASP.NET Core `[ProducesResponseType]`, summaries from the `/// <summary>` doc comment of the function. The only attribute burden is `[ProducesResponseType]`. The generator fails if a function has no `[ProducesResponseType]` or no summary, or if the XML documentation file is missing. Types derived from ASP.NET Core's `ProblemDetails` get the media type `application/problem+json`.
 - Schemas from [`JsonSchemaExporter`](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/extract-schema) with the web serializer defaults (`JsonSerializerOptions.Web`), which the ASP.NET Core integration uses for responses. Property names, types, nullability and `required` match the serializer.
 - Only the .NET base library and the packages the API already uses. No Newtonsoft.
-- About 200 lines of code that we maintain ourselves, with unit tests. Response types must be declared with `[ProducesResponseType]`; the generator can't infer them from `IActionResult`. Path parameters are typed from the route constraints `int`, `long`, `bool` and `guid`, and are strings otherwise. Request bodies and query parameters are not supported yet and are added when the first endpoint needs them.
+- About 200 lines of code that we maintain ourselves, with unit tests. Response types must be declared with `[ProducesResponseType]`; the generator can't infer them from `IActionResult`. Path parameters are typed from the route constraints `int`, `long`, `bool` and `guid`, and are strings otherwise. Query parameters come from the type of the function parameter named `query`, to which the Functions worker binds the query string, so a query parameter can't itself be named `query`. A property with a default value is optional. Request bodies are not supported yet and are added when the first endpoint needs them.
 
 ### Hand-written description with a strict contract test
 
@@ -84,4 +85,4 @@ To change the API:
 
 - API changes touch three files: the C# code, `openapi.json` and the generated `schema.d.ts`. CI fails if one is outdated.
 - If Azure Functions or ASP.NET Core gain build-time OpenAPI support for Functions later, the custom generator can be replaced without changing the frontend.
-- If the generator becomes too complicated to keep up with the real API (for example request bodies, query parameters or authentication), we switch to a hand-written description with a strict contract test instead of extending it.
+- If the generator becomes too complicated to keep up with the real API (for example request bodies or authentication), we switch to a hand-written description with a strict contract test instead of extending it.

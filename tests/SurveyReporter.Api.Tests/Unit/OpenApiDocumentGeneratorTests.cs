@@ -63,6 +63,15 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task DescribesThePropertiesOfTheQueryObjectAsQueryParameters()
+    {
+        var operation = Generate(typeof(QueryFunction))["paths"]!["/query"]!["get"]!;
+
+        await Assert.That(operation["parameters"]!.ToJsonString()).IsEqualTo(
+            """[{"name":"first","in":"query","required":true,"schema":{"type":"string"}},{"name":"second","in":"query","required":false,"schema":{"type":"string","default":""}}]""");
+    }
+
+    [Test]
     public async Task DescribesResponsesWithSchemaReferences()
     {
         var responses = Generate(typeof(SampleFunctions))["paths"]![ItemPath]!["get"]!["responses"]!;
@@ -72,6 +81,16 @@ public class OpenApiDocumentGeneratorTests
             .IsEqualTo("#/components/schemas/SampleItem");
         await Assert.That(responses["404"]!["description"]!.GetValue<string>()).IsEqualTo("Not Found");
         await Assert.That(responses["404"]!["content"]).IsNull();
+    }
+
+    [Test]
+    public async Task DescribesProblemDetailsWithTheirMediaType()
+    {
+        var content = Generate(typeof(ProblemFunction))["paths"]!["/problem"]!["get"]!["responses"]!["502"]!["content"]!;
+
+        await Assert.That(content.AsObject().Select(mediaType => mediaType.Key).ToList()).IsEquivalentTo(["application/problem+json"]);
+        await Assert.That(content["application/problem+json"]!["schema"]!["$ref"]!.GetValue<string>())
+            .IsEqualTo("#/components/schemas/SampleProblem");
     }
 
     [Test]
@@ -233,6 +252,18 @@ public class OpenApiDocumentGeneratorTests
             new OkResult();
     }
 
+    internal static class ProblemFunction
+    {
+        /// <summary>Fails.</summary>
+        [Function("Problem")]
+        [ProducesResponseType<SampleProblem>(StatusCodes.Status502BadGateway)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "problem")] HttpRequest request) =>
+            new OkResult();
+
+        public sealed class SampleProblem : ProblemDetails;
+    }
+
     internal static class NonHttpFunctions
     {
         [Function("NotHttp")]
@@ -258,6 +289,18 @@ public class OpenApiDocumentGeneratorTests
         public static IActionResult Run(
             [HttpTrigger(AuthorizationLevel.Anonymous, Route = "any")] HttpRequest request) =>
             new OkResult();
+    }
+
+    internal static class QueryFunction
+    {
+        /// <summary>Has two query parameters.</summary>
+        [Function("Query")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public static IActionResult Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "query")] HttpRequest request, SampleQuery query) =>
+            new OkResult();
+
+        public sealed record SampleQuery(string First, string Second = "");
     }
 
     internal static class NoRouteFunction

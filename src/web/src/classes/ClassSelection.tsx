@@ -1,38 +1,40 @@
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
-import { deDE } from '@mui/x-data-grid/locales';
-import { useMemo, useState } from 'react';
+import { DataGrid, useGridApiRef, type GridColDef } from '@mui/x-data-grid';
+import { useEffect, useMemo } from 'react';
 import type { components } from '../api/schema';
+import { classLabel, orMissing } from './classLabel';
+import { isSameClass, type SchoolClass } from './classPath';
+import { localeText, withoutExport } from './dataGrid';
+import { useTableQuery } from './useTableQuery';
 
-export type ClassResponses = components['schemas']['ClassResponses'];
+type ClassResponses = components['schemas']['ClassResponses'];
 
-const orMissing = (value: string) => value || 'ohne Angabe';
-
-const shortLabel = (row: ClassResponses) =>
-  `${row.grade}${row.class}`.toUpperCase() || 'ohne Klassenangabe';
-
-/** Different classes can have the same short label, e.g. grade 1 with class 1A and grade 11 with class A. */
-function classLabel(row: ClassResponses, classes: ClassResponses[]) {
-  const label = shortLabel(row);
-  const isUnique = !classes.some(
-    (other) =>
-      other !== row &&
-      other.school.toLowerCase() === row.school.toLowerCase() &&
-      shortLabel(other) === label,
-  );
-  return isUnique
-    ? label
-    : `${label} (Klassenstufe: ${orMissing(row.grade)}, Klasse: ${orMissing(row.class)})`;
-}
-
-const rowId = (row: ClassResponses) =>
+const rowId = (row: SchoolClass) =>
   JSON.stringify([row.school, row.grade, row.class]);
 
 // Sorts 5A before 10A.
 const { compare } = new Intl.Collator('de', { numeric: true });
 
-/** All classes as a table. The selected class is only in memory: in the URL it would end up in the browser history. */
-export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
-  const [selected, setSelected] = useState<ClassResponses>();
+/** All classes as a table. */
+export function ClassSelection({
+  classes,
+  lastOpened,
+  onOpen,
+}: {
+  classes: ClassResponses[];
+  /** Gets the focus. */
+  lastOpened?: SchoolClass;
+  onOpen: (row: ClassResponses) => void;
+}) {
+  const grid = useGridApiRef();
+  const tableQuery = useTableQuery();
+
+  useEffect(() => {
+    const row =
+      lastOpened && classes.find((other) => isSameClass(other, lastOpened));
+    if (row) {
+      grid.current?.setCellFocus(rowId(row), 'class');
+    }
+  }, [grid, classes, lastOpened]);
 
   const columns = useMemo<GridColDef<ClassResponses>[]>(
     () => [
@@ -61,32 +63,31 @@ export function ClassSelection({ classes }: { classes: ClassResponses[] }) {
 
   return (
     <>
-      <h2 id="selected-class">Ausgewählte Klasse</h2>
-      <p role="status" aria-labelledby="selected-class">
-        {selected
-          ? `Schule: ${orMissing(selected.school)}, Klasse: ${classLabel(selected, classes)}, beendete Antworten: ${selected.finishedResponses}`
-          : 'Klicke in der Tabelle auf eine Klasse oder drücke dort Umschalt+Leertaste.'}
+      <h2>Klassen</h2>
+      <p>
+        Klicke auf eine Klasse oder drücke in der Tabelle die Eingabetaste, um
+        die Antworten der Klasse zu sehen.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <DataGrid
+          {...tableQuery}
+          apiRef={grid}
           aria-label="Beendete Antworten je Klasse"
           rows={classes}
           columns={columns}
           getRowId={rowId}
-          localeText={deDE.components.MuiDataGrid.defaultProps.localeText}
+          localeText={localeText}
           showToolbar
-          slotProps={{
-            toolbar: {
-              csvOptions: { disableToolbarButton: true },
-              printOptions: { disableToolbarButton: true },
-            },
-          }}
+          slotProps={{ toolbar: withoutExport }}
           disableColumnSelector
-          disableMultipleRowSelection
-          keepNonExistentRowsSelected
-          onRowSelectionModelChange={({ ids }) =>
-            setSelected(classes.find((row) => ids.has(rowId(row))))
-          }
+          rowSelection={false}
+          onRowClick={({ row }) => onOpen(row)}
+          onCellKeyDown={({ row }, { key }) => {
+            if (key === 'Enter') {
+              onOpen(row);
+            }
+          }}
+          sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </div>
     </>

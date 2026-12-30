@@ -5,7 +5,8 @@
 - **Issue:** #19
 - **Updated:** 2026-12-22 in #20: Node.js 26 LTS instead of 24 (maintainer decision)
 - **Updated:** 2026-12-24 in #2: build output scan for NFR-32 removed (maintainer decision)
-- **Updated:** 2026-12-26 in #5: MUI X Data Grid for tables (proposed)
+- **Updated:** 2026-12-26 in #5: MUI X Data Grid for tables
+- **Updated:** 2026-12-28 in #11: react-router for URLs (maintainer decision)
 
 ## Context
 
@@ -50,7 +51,8 @@ Checked against Microsoft docs in December 2026:
 | Core | **Separate class library** with no Azure or hosting packages (NFR-11). The Functions project references the core, never the other way round. |
 | Authentication | **MSAL React** in the frontend gets an access token for the API (single-tenant app registrations). The API **validates the token in code** with Microsoft.Identity.Web and checks an app role. "Assignment required" is enabled on the API's enterprise application. |
 | Frontend | **React + TypeScript, built with Vite** as a static site. German UI. |
-| Tables | **MUI X Data Grid**, the free Community edition (MIT), with Material UI: sorting, filtering, row selection and German texts are built in ([docs](https://mui.com/x/react-data-grid/)). Proposed in #5. |
+| Tables | **MUI X Data Grid**, the free Community edition (MIT), with Material UI: sorting, filtering, row selection and German texts are built in ([docs](https://mui.com/x/react-data-grid/)). |
+| Routing | **react-router** (MIT): every class has its own URL for direct links ([docs](https://reactrouter.com/start/declarative/routing)). |
 | PDF | **Deferred** to #9 (see below). |
 | Unit tests | **TUnit** (.NET), **Vitest** + React Testing Library (frontend) |
 | End-to-end tests | **Playwright** in Chromium, Firefox and WebKit (NFR-41) |

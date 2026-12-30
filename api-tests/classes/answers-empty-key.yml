@@ -1,0 +1,35 @@
+info:
+  name: "Bullying evaluation: of a class with an empty key"
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/bullying-evaluation?school=schule-b&grade=8&class="
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+  scripts:
+    - type: before-request
+      code: |-
+        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): a Social Visionary using the frontend.
+        const response = await bru.sendRequest({
+          method: "GET",
+          url: bru.interpolate("{{issuerUrl}}/test-token?persona=social-visionary"),
+        });
+        req.setHeader("Authorization", "Bearer " + response.data.access_token);
+    - type: tests
+      code: |-
+        test("reads an empty value as empty", function () {
+          expect(res.getBody().finishedResponses).to.equal(12);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0
+  forwardAuthorizationHeader: false
