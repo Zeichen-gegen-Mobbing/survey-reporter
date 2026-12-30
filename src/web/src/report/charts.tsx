@@ -7,6 +7,8 @@ import type { ReportOption, ReportQuestion } from './reportTypes';
 const fontSize = 11;
 const smallestFontSize = 7;
 const maxHeight = 240;
+/** Leaves room for a title of three lines and a legend of two. */
+const maxMatrixHeight = 200;
 const barColor = '#1b64be';
 
 function wrap(text: string, maxLength: number) {
@@ -72,6 +74,7 @@ function HorizontalBars({
   rowHeight,
   series,
   labelSize = () => fontSize,
+  heightLimit = maxHeight,
   textColor,
   children,
 }: {
@@ -83,10 +86,11 @@ function HorizontalBars({
   rowHeight: number;
   series: ComponentProps<typeof BarChart>['series'];
   labelSize?: (seriesId: string, dataIndex: number) => number;
+  heightLimit?: number;
   textColor?: (seriesId: string) => string;
   children?: ReactNode;
 }) {
-  const height = Math.min(labels.length * rowHeight, maxHeight);
+  const height = Math.min(labels.length * rowHeight, heightLimit);
   return (
     <BarChart
       layout="horizontal"
@@ -206,6 +210,7 @@ export function MatrixChart({
       labelWidth={labelWidth}
       width={width}
       rowHeight={30}
+      heightLimit={maxMatrixHeight}
       labelSize={(seriesId, dataIndex) =>
         segmentWidth(items[dataIndex]!.options[Number(seriesId)]!.percent) >= 24
           ? fontSize
