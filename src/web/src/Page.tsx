@@ -32,6 +32,12 @@ export function Page({
             disableGutters
             sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 1, py: 1 }}
           >
+            <img
+              src="/logo.svg"
+              alt="Zeichen gegen Mobbing"
+              width={36}
+              height={36}
+            />
             <Typography
               component="h1"
               variant="h6"
