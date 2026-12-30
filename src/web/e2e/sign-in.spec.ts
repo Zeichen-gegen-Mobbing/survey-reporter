@@ -6,7 +6,8 @@ async function signInAs(page: Page, persona: string, path = '/') {
   await page.route('**/mock-issuer/authorize?**', (route) =>
     route.continue({ url: `${route.request().url()}&persona=${persona}` }),
   );
-  await page.goto(path);
+  // The app forwards to the sign-in page by itself, which can interrupt waiting for the load event.
+  await page.goto(path, { waitUntil: 'commit' });
 }
 
 test('a Social Visionary signs in, sees the classes, logs out and signs in again (web -> API -> LamaPoll)', async ({
