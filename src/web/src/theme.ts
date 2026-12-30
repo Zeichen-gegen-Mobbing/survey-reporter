@@ -7,6 +7,9 @@ export const theme = createTheme({
     background: { default: '#f5f5f5' },
   },
   shape: { borderRadius: 8 },
-  typography: { button: { textTransform: 'none', fontWeight: 700 } },
+  typography: {
+    fontFamily: '"Red Hat Display", system-ui, sans-serif',
+    button: { textTransform: 'none', fontWeight: 700 },
+  },
   motion: { reducedMotion: 'system' },
 });
