@@ -5,4 +5,5 @@ export const reportTitle = (schoolClass: SchoolClass) =>
   `Umfrageergebnisse (${orMissing(schoolClass.school)}, ${orMissingClass(schoolClass)})`;
 
 export const fileName = (schoolClass: SchoolClass) =>
-  `${reportTitle(schoolClass)}.pdf`;
+  // Browsers replace a slash when they save the file.
+  `${reportTitle(schoolClass).replaceAll('/', '_')}.pdf`;
