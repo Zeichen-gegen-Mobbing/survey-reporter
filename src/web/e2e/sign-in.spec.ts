@@ -32,7 +32,6 @@ test('a Social Visionary opens a class, filters the answers and goes back', asyn
 }) => {
   await signInAs(page, 'social-visionary');
 
-  await page.getByRole('button', { name: 'Suchen' }).click();
   await page.getByRole('searchbox').fill('10a');
   await expect(page.getByRole('gridcell', { name: '7A' })).toBeHidden();
   await expect(page).toHaveURL('/?search=10a');
