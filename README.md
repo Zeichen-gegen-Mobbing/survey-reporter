@@ -144,7 +144,7 @@ Playwright traces and reports contain the pages and API responses of the tests, 
 
 The frontend client is generated from the OpenAPI description (see [ADR 0002](docs/decisions/0002-api-contract.md)):
 
-1. Change the function in `src/SurveyReporter.Api`. Declare every response with `[ProducesResponseType]` and every query parameter with `[QueryParameter]`.
+1. Change the function in `src/SurveyReporter.Api`. Declare every response with `[ProducesResponseType]`. For query parameters, add an object parameter named `query`: the Functions worker binds the query string to it.
 2. Run `pnpm generate:openapi` in the repository root. It writes `src/SurveyReporter.Api/openapi.json`; a .NET test fails if the file is outdated.
 3. Run `pnpm generate:api` in `src/web/`. It writes `src/web/src/api/schema.d.ts`; CI fails if the file is outdated.
 4. Commit all three changes.

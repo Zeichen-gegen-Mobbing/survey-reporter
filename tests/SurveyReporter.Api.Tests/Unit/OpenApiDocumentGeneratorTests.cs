@@ -63,12 +63,12 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
-    public async Task DescribesQueryParametersAsOptionalStrings()
+    public async Task DescribesThePropertiesOfTheQueryObjectAsQueryParameters()
     {
         var operation = Generate(typeof(QueryFunction))["paths"]!["/query"]!["get"]!;
 
         await Assert.That(operation["parameters"]!.ToJsonString()).IsEqualTo(
-            """[{"name":"first","in":"query","schema":{"type":"string"}},{"name":"second","in":"query","schema":{"type":"string"}}]""");
+            """[{"name":"first","in":"query","required":true,"schema":{"type":"string"}},{"name":"second","in":"query","required":false,"schema":{"type":"string","default":""}}]""");
     }
 
     [Test]
@@ -295,12 +295,12 @@ public class OpenApiDocumentGeneratorTests
     {
         /// <summary>Has two query parameters.</summary>
         [Function("Query")]
-        [QueryParameter("first")]
-        [QueryParameter("second")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public static IActionResult Run(
-            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "query")] HttpRequest request) =>
+            [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "query")] HttpRequest request, SampleQuery query) =>
             new OkResult();
+
+        public sealed record SampleQuery(string First, string Second = "");
     }
 
     internal static class NoRouteFunction

@@ -7,15 +7,14 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Azure.Functions.Worker;
-using SurveyReporter.Api;
 
 namespace SurveyReporter.OpenApi;
 
 /// <summary>
 /// Builds an OpenAPI 3.1 document from Azure Functions HTTP triggers.
 /// Routes and methods come from <see cref="HttpTriggerAttribute"/>, responses from
-/// <see cref="ProducesResponseTypeAttribute"/>, query parameters from
-/// <see cref="QueryParameterAttribute"/>, summaries from the &lt;summary&gt; doc comment of the function
+/// <see cref="ProducesResponseTypeAttribute"/>, query parameters from the type of the parameter named "query",
+/// summaries from the &lt;summary&gt; doc comment of the function
 /// and schemas from <see cref="JsonSchemaExporter"/> with the serializer settings of the API (web defaults).
 /// </summary>
 public static partial class OpenApiDocumentGenerator
@@ -131,14 +130,21 @@ public static partial class OpenApiDocumentGenerator
             });
         }
 
-        foreach (var query in method.GetCustomAttributes<QueryParameterAttribute>())
+        // The Functions worker binds the query string to the parameter with this name.
+        if (method.GetParameters().FirstOrDefault(parameter => parameter.Name == "query") is { } query)
         {
-            parameters.Add(new JsonObject
+            var schema = _responseOptions.GetJsonSchemaAsNode(query.ParameterType, _schemaOptions);
+            var required = schema["required"]?.AsArray().Select(property => property!.GetValue<string>()).ToHashSet() ?? [];
+            foreach (var (property, propertySchema) in schema["properties"]!.AsObject())
             {
-                ["name"] = query.Name,
-                ["in"] = "query",
-                ["schema"] = new JsonObject { ["type"] = "string" },
-            });
+                parameters.Add(new JsonObject
+                {
+                    ["name"] = property,
+                    ["in"] = "query",
+                    ["required"] = required.Contains(property),
+                    ["schema"] = propertySchema!.DeepClone(),
+                });
+            }
         }
 
         if (parameters.Count > 0)
