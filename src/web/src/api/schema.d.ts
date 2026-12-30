@@ -153,8 +153,8 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Bad Gateway */
-      502: {
+      /** @description Internal Server Error */
+      500: {
         headers: {
           [name: string]: unknown;
         };
@@ -196,8 +196,8 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Bad Gateway */
-      502: {
+      /** @description Internal Server Error */
+      500: {
         headers: {
           [name: string]: unknown;
         };

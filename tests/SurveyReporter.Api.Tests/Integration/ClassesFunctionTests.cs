@@ -46,10 +46,10 @@ public class ClassesFunctionTests
     {
         var response = await Invoke("[]");
 
-        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status502BadGateway);
+        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status500InternalServerError);
         await Assert.That(response.Headers.ContentType.ToString()).StartsWith("application/problem+json");
         var problem = JsonNode.Parse(response.Body)!;
-        await Assert.That((int?)problem["status"]).IsEqualTo(StatusCodes.Status502BadGateway);
+        await Assert.That((int?)problem["status"]).IsEqualTo(StatusCodes.Status500InternalServerError);
         await Assert.That((string?)problem["error"]).IsEqualTo("SurveyNotFound");
     }
 

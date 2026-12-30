@@ -12,7 +12,7 @@ public sealed class ClassesFunction(SurveyService surveys)
     [ProducesResponseType<IReadOnlyList<ClassResponses>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<LamaPollProblem>(StatusCodes.Status502BadGateway)]
+    [ProducesResponseType<LamaPollProblem>(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "classes")] HttpRequest request)
     {

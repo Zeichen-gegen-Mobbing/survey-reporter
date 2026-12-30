@@ -10,7 +10,7 @@ public sealed class LamaPollProblem : ProblemDetails
     public LamaPollProblem(LamaPollError error)
     {
         Title = "The survey data can't be read from LamaPoll.";
-        Status = StatusCodes.Status502BadGateway;
+        Status = StatusCodes.Status500InternalServerError;
         Error = error;
     }
 

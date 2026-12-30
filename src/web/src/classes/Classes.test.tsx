@@ -89,14 +89,14 @@ describe('Classes', () => {
       'Die Antworten aus LamaPoll haben ein unerwartetes Format. Wende dich an die IT.',
     ],
   ])('explains the LamaPoll error %s', async (error, message) => {
-    renderClasses(apiAnswering(502, { error }));
+    renderClasses(apiAnswering(500, { error }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
   it.each([
-    ['an answer without details', apiAnswering(502)],
-    ['an unknown error', apiAnswering(502, { error: 'Other' })],
+    ['an answer without details', apiAnswering(500)],
+    ['an unknown error', apiAnswering(500, { error: 'Other' })],
     [
       "a gateway's HTML page",
       createApiClient('http://localhost/api', () =>
@@ -108,7 +108,6 @@ describe('Classes', () => {
         ),
       ),
     ],
-    ['a server error', apiAnswering(500)],
     [
       'a network error',
       createApiClient('http://localhost/api', () =>
