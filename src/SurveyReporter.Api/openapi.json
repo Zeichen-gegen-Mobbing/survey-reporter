@@ -133,6 +133,74 @@
           }
         }
       }
+    },
+    "/report": {
+      "get": {
+        "operationId": "getReport",
+        "summary": "The survey results of one class for its report, with the anonymity rules applied. Includes free text.",
+        "parameters": [
+          {
+            "name": "school",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LamaPollProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -246,6 +314,134 @@
           "finishedResponses",
           "situations",
           "participants"
+        ]
+      },
+      "ClassReport": {
+        "type": "object",
+        "properties": {
+          "finishedResponses": {
+            "type": "integer"
+          },
+          "content": {
+            "enum": [
+              "None",
+              "PercentagesOnly",
+              "Full"
+            ]
+          },
+          "hiddenQuestions": {
+            "type": "integer"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "SingleChoice",
+                    "MultipleChoice",
+                    "Matrix",
+                    "FreeText"
+                  ]
+                },
+                "answers": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "percent": {
+                        "type": "integer"
+                      },
+                      "count": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "percent",
+                      "count"
+                    ]
+                  }
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "type": "integer"
+                            },
+                            "count": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "percent",
+                            "count"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "options"
+                    ]
+                  }
+                },
+                "freeTexts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "text",
+                "type",
+                "answers",
+                "options",
+                "items",
+                "freeTexts"
+              ]
+            }
+          }
+        },
+        "required": [
+          "finishedResponses",
+          "content",
+          "hiddenQuestions",
+          "questions"
         ]
       },
       "ClassResponses": {

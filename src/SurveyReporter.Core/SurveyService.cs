@@ -45,6 +45,18 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
             participants);
     }
 
+    /// <summary>The results of the finished responses of one class for its report. Case is ignored, like above.</summary>
+    /// <exception cref="LamaPollException">The questions or responses can't be read.</exception>
+    public async Task<ClassReport> GetReportAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
+    {
+        var results = await lamaPoll.GetResultsAsync(cancellationToken);
+        return ClassReport.Of(
+            results.Questions,
+            [.. results.Responses
+                .Where(item => item.Response.IsFinished && item.Response.IsFrom(schoolClass))
+                .Select(item => item.Answers)]);
+    }
+
     /// <inheritdoc cref="LamaPollClient.CheckAsync"/>
     public Task CheckAsync(CancellationToken cancellationToken = default) => lamaPoll.CheckAsync(cancellationToken);
 
@@ -57,11 +69,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     private async Task<List<SurveyResponse>> GetFinishedResponsesOfClassAsync(SchoolClass schoolClass, CancellationToken cancellationToken)
     {
         var finished = await GetFinishedResponsesAsync(cancellationToken);
-        return finished
-            .Where(response => response.School.Equals(schoolClass.School, StringComparison.OrdinalIgnoreCase)
-                && response.Grade.Equals(schoolClass.Grade, StringComparison.OrdinalIgnoreCase)
-                && response.Class.Equals(schoolClass.Class, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        return finished.Where(response => response.IsFrom(schoolClass)).ToList();
     }
 
     /// <summary>Sorts grade 9 before 10. Grades that are no number come first.</summary>

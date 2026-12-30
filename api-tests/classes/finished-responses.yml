@@ -30,6 +30,7 @@ runtime:
             { school: "schule-a", grade: "10", class: "a", finishedResponses: 19 },
             { school: "schule-b", grade: "5/6", class: "a", finishedResponses: 3 },
             { school: "schule-b", grade: "8", class: "", finishedResponses: 12 },
+            { school: "schule-b", grade: "8", class: "b", finishedResponses: 7 },
           ]);
         });
 

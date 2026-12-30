@@ -126,6 +126,29 @@ public class SurveyServiceTests
         await Assert.That(answers.Participants.Count).IsEqualTo(2);
     }
 
+    [Test]
+    public async Task ReportsOnlyTheFinishedResponsesOfTheClass()
+    {
+        const string questions = """
+            [{"pagePosition":1,"position":1,"question":{"de":"Wie oft?"},"type":"CHOICE",
+              "groups":[{"varnames":["V14"],"codes":["1","2"],"labels":[{"de":"oft"},{"de":"selten"}]}]}]
+            """;
+        using var lamaPoll = LamaPollWith(
+            [
+                .. Enumerable.Repeat($"1;schule-a;7;a;{AllCriteria}", 9),
+                $"1;Schule-A;7;A;{NoCriteria}",
+                $"0;schule-a;7;a;{AllCriteria}",
+                $"1;schule-a;7;b;{AllCriteria}",
+            ],
+            questions);
+
+        var report = await new SurveyService(lamaPoll.Client).GetReportAsync(new SchoolClass("schule-a", "7", "a"));
+
+        await Assert.That(report.FinishedResponses).IsEqualTo(10);
+        await Assert.That(report.Questions.Single().Options)
+            .IsEquivalentTo([new ReportOption("oft", 90, 9), new ReportOption("selten", 10, 1)]);
+    }
+
     private static async Task<IReadOnlyList<ClassResponses>> CountFinishedByClass(string[] rows)
     {
         using var lamaPoll = LamaPollWith([.. rows.Select(row => $"{row};{NoAnswers}")]);
@@ -138,9 +161,10 @@ public class SurveyServiceTests
         return await new SurveyService(lamaPoll.Client).GetBullyingEvaluationAsync(new SchoolClass("schule-a", "7", "a"));
     }
 
-    private static FakeLamaPoll LamaPollWith(string[] rows)
+    private static FakeLamaPoll LamaPollWith(string[] rows, params string[] questions)
     {
         var data = string.Concat(rows.Prepend("vFINISHED;vATTR1;vATTR2;vATTR3" + BullyingColumns).Select(row => row + "\n"));
-        return new FakeLamaPoll("""[{"id":7,"name":"test-survey"}]""", JsonSerializer.Serialize(new { success = true, data }));
+        return new FakeLamaPoll(
+            ["""[{"id":7,"name":"test-survey"}]""", .. questions, JsonSerializer.Serialize(new { success = true, data })]);
     }
 }

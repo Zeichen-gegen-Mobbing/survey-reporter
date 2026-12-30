@@ -28,6 +28,7 @@ public class OpenApiContractTests
 
         await Assert.That(paths["/classes"]!["get"]!["security"]).IsNotNull();
         await Assert.That(paths["/bullying-evaluation"]!["get"]!["security"]).IsNotNull();
+        await Assert.That(paths["/report"]!["get"]!["security"]).IsNotNull();
         await Assert.That(paths["/health"]!["get"]!["security"]).IsNull();
     }
 

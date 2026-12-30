@@ -33,12 +33,24 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     public async Task<IReadOnlyList<SurveyResponse>> GetResponsesAsync(CancellationToken cancellationToken = default)
     {
         var surveyId = await FindSurveyAsync(cancellationToken);
-        var results = await GetAsync<Results>(
-            $"polls/{surveyId}/legacyResults?delimiter={Uri.EscapeDataString(Delimiter.ToString())}", cancellationToken);
+        var csv = await GetCsvAsync(surveyId, cancellationToken);
+        return ReadCsv(csv, reader => reader.GetRecord<SurveyResponse>());
+    }
 
-        return string.IsNullOrEmpty(results.Data)
-            ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no data.")
-            : ConvertCsvToResponses(results.Data);
+    /// <summary>Reads the question catalog and all responses, finished or not, with the answers to its questions.</summary>
+    /// <exception cref="LamaPollException">The catalog or the responses can't be read.</exception>
+    public async Task<SurveyResults> GetResultsAsync(CancellationToken cancellationToken = default)
+    {
+        var surveyId = await FindSurveyAsync(cancellationToken);
+        var catalog = GetAsync<List<QuestionCatalog.Entry>>($"polls/{surveyId}/questions?limit=1000", cancellationToken);
+        var csv = GetCsvAsync(surveyId, cancellationToken);
+        await Task.WhenAll(catalog, csv);
+
+        var questions = QuestionCatalog.Read(await catalog);
+        var variables = questions.SelectMany(question => question.Variables).Distinct().ToList();
+        return new SurveyResults(questions, ReadCsv(await csv, reader => new ResponseWithAnswers(
+            reader.GetRecord<SurveyResponse>(),
+            variables.ToDictionary(variable => variable, reader.GetString))));
     }
 
     /// <summary>Checks that LamaPoll answers, accepts the API key and has the configured survey. Reads no responses.</summary>
@@ -61,6 +73,16 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
             [] => throw new LamaPollException(LamaPollError.SurveyNotFound, $"LamaPoll has no survey named '{options.SurveyName}'."),
             _ => throw new LamaPollException(LamaPollError.SurveyNotUnique, $"LamaPoll has several surveys named '{options.SurveyName}'."),
         };
+    }
+
+    private async Task<string> GetCsvAsync(long surveyId, CancellationToken cancellationToken)
+    {
+        var results = await GetAsync<Results>(
+            $"polls/{surveyId}/legacyResults?delimiter={Uri.EscapeDataString(Delimiter.ToString())}", cancellationToken);
+
+        return string.IsNullOrEmpty(results.Data)
+            ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no data.")
+            : results.Data;
     }
 
     private async Task<T> GetAsync<T>(string path, CancellationToken cancellationToken)
@@ -108,12 +130,19 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         }
     }
 
-    private static List<SurveyResponse> ConvertCsvToResponses(string csv)
+    private static List<T> ReadCsv<T>(string csv, Func<CsvReader, T> readRow)
     {
         using var reader = CsvReader.FromText(csv, _csvOptions);
         try
         {
-            return reader.GetRecords<SurveyResponse>().ToList();
+            reader.ValidateHeader<SurveyResponse>();
+            var rows = new List<T>();
+            while (reader.Read())
+            {
+                rows.Add(readRow(reader));
+            }
+
+            return rows;
         }
         catch (Exception exception) when (exception is CsvFormatException or KeyNotFoundException)
         {

@@ -104,6 +104,26 @@ public class ClassesFunctionTests
                 """))).IsTrue().Because(response.Body);
     }
 
+    [Test]
+    [Arguments(9, "PercentagesOnly", false)]
+    [Arguments(10, "Full", true)]
+    public async Task ReturnsTheReportWithFreeTextOnlyIfItIsAnonymous(int responses, string content, bool hasFreeText)
+    {
+        const string questions = """
+            [{"pagePosition":1,"position":1,"question":{"de":"Text?"},"type":"INPUT",
+              "groups":[{"inputType":"MULTILINE","varnames":["V57"],"codes":[""],"labels":[],"items":[]}]}]
+            """;
+        var rows = string.Concat(Enumerable.Repeat($"1;schule-a;7;a{NoAnswers};SYNTHETIC-TEXT\n", responses));
+
+        var response = await InvokeReport(Survey, questions, Results($"{Columns};V57\n{rows}"));
+
+        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
+        await Assert.That(response.Headers.CacheControl.ToString()).IsEqualTo("no-store");
+        await Assert.That((string?)JsonNode.Parse(response.Body)!["content"]).IsEqualTo(content);
+        await Assert.That(response.Body.Contains("SYNTHETIC-TEXT", StringComparison.Ordinal)).IsEqualTo(hasFreeText);
+        await Assert.That(string.Join("\n", response.Logs)).DoesNotContain("SYNTHETIC").And.DoesNotContain("schule-a");
+    }
+
     private static string Results(string data) => JsonSerializer.Serialize(new { success = true, data });
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(params string[] answers) =>
@@ -112,6 +132,10 @@ public class ClassesFunctionTests
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeAnswers(
         SchoolClass query, params string[] answers) =>
         await Invoke<BullyingEvaluationFunction>((function, request) => function.Run(request, query), answers);
+
+    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeReport(
+        params string[] answers) =>
+        await Invoke<ReportFunction>((function, request) => function.Run(request, new SchoolClass("schule-a", "7", "a")), answers);
 
     private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke<TFunction>(
         Func<TFunction, HttpRequest, Task<IActionResult>> run, string[] answers)

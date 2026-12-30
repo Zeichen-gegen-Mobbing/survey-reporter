@@ -48,6 +48,15 @@ public class OpenApiDocumentGeneratorTests
     }
 
     [Test]
+    public async Task DescribesATypeThatOccursAgainWithoutReferences()
+    {
+        var schema = Generate(typeof(RepeatedTypeFunction))["components"]!["schemas"]!["SampleParent"]!;
+
+        await Assert.That(schema["properties"]!["second"]!["items"]!["properties"]!["name"]).IsNotNull();
+        await Assert.That(schema.ToJsonString()).DoesNotContain("$ref");
+    }
+
+    [Test]
     public async Task TypesPathParametersByRouteConstraint()
     {
         var operation = Generate(typeof(TypedRouteFunction))["paths"]!["/typed/{a}/{b}/{c}/{d}/{e}"]!["get"]!;
@@ -250,6 +259,18 @@ public class OpenApiDocumentGeneratorTests
         public static IActionResult Run(
             [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "list")] HttpRequest request) =>
             new OkResult();
+    }
+
+    internal static class RepeatedTypeFunction
+    {
+        /// <summary>A type with two lists of the same type.</summary>
+        [Function("RepeatedType")]
+        [ProducesResponseType<SampleParent>(200)]
+        public static IActionResult Run([HttpTrigger("get", Route = "repeated")] HttpRequest request) => new OkResult();
+
+        public sealed record SampleParent(IReadOnlyList<SampleChild> First, IReadOnlyList<SampleChild> Second);
+
+        public sealed record SampleChild(string Name);
     }
 
     internal static class ProblemFunction
