@@ -3,8 +3,9 @@ import Button from '@mui/material/Button';
 import { useCallback, useEffect, useRef } from 'react';
 import { Link, useLocation, type Location } from 'react-router';
 import type { ApiClient } from '../api/client';
+import { ReportButton } from '../report/ReportButton';
 import { AnswersTable } from './AnswersTable';
-import { orMissing } from './classLabel';
+import { orMissing, orMissingClass } from './classLabel';
 import type { SchoolClass } from './classPath';
 import { SurveyData } from './SurveyData';
 
@@ -44,7 +45,7 @@ export function BullyingEvaluation({
         </Button>
       </Box>
       <h2 ref={heading} tabIndex={-1}>
-        {orMissing(school)} {grade + name || 'ohne Klassenangabe'}
+        {orMissing(school)} {orMissingClass(schoolClass)}
       </h2>
       <SurveyData request={request} username={username}>
         {({ finishedResponses, situations, participants }) =>
@@ -52,6 +53,12 @@ export function BullyingEvaluation({
             <p>Für diese Klasse gibt es keine beendeten Antworten.</p>
           ) : (
             <>
+              <ReportButton
+                finishedResponses={finishedResponses}
+                client={client}
+                username={username}
+                schoolClass={schoolClass}
+              />
               <p>
                 <strong>
                   {situations} von {finishedResponses}

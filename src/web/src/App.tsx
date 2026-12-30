@@ -1,11 +1,13 @@
 import Box from '@mui/material/Box';
 import CssBaseline from '@mui/material/CssBaseline';
 import { useMemo } from 'react';
-import { BrowserRouter } from 'react-router';
+import { BrowserRouter, Route, Routes } from 'react-router';
 import { createApiClient, type ApiClient } from './api/client';
 import type { Auth } from './auth/auth';
 import { SignIn } from './auth/SignIn';
 import { Classes } from './classes/Classes';
+import { Report } from './report/Report';
+import { reportPage } from './report/reportPath';
 
 export function App({ auth, client }: { auth: Auth; client?: ApiClient }) {
   const api = useMemo(
@@ -22,7 +24,16 @@ export function App({ auth, client }: { auth: Auth; client?: ApiClient }) {
       <SignIn auth={auth}>
         {(account) => (
           <BrowserRouter>
-            <Classes client={api} username={account.username} />
+            <Routes>
+              <Route
+                path={reportPage}
+                element={<Report client={api} username={account.username} />}
+              />
+              <Route
+                path="*"
+                element={<Classes client={api} username={account.username} />}
+              />
+            </Routes>
           </BrowserRouter>
         )}
       </SignIn>

@@ -12,17 +12,21 @@ const pathname = '/class';
 export const classPath = ({ school, grade, class: name }: SchoolClass) =>
   `${pathname}?${new URLSearchParams({ school, grade, class: name })}`;
 
+/** The class in the query parameters of the current URL. */
+export function useClassInQuery(): SchoolClass {
+  const [query] = useSearchParams();
+  return {
+    school: query.get('school') ?? '',
+    grade: query.get('grade') ?? '',
+    class: query.get('class') ?? '',
+  };
+}
+
 /** The class in the current URL. */
 export function useLinkedClass(): SchoolClass | undefined {
   const isClassPage = useMatch(pathname);
-  const [query] = useSearchParams();
-  return isClassPage
-    ? {
-        school: query.get('school') ?? '',
-        grade: query.get('grade') ?? '',
-        class: query.get('class') ?? '',
-      }
-    : undefined;
+  const schoolClass = useClassInQuery();
+  return isClassPage ? schoolClass : undefined;
 }
 
 /** Ignores case, like the API. */
