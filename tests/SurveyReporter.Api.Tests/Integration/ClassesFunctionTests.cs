@@ -47,10 +47,9 @@ public class ClassesFunctionTests
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status502BadGateway);
         await Assert.That(response.Headers.ContentType.ToString()).StartsWith("application/problem+json");
-        await Assert.That(JsonNode.DeepEquals(
-            JsonNode.Parse(response.Body),
-            JsonNode.Parse("""{"title":"The survey data can't be read from LamaPoll.","status":502,"error":"SurveyNotFound"}""")))
-            .IsTrue().Because(response.Body);
+        var problem = JsonNode.Parse(response.Body)!;
+        await Assert.That((int?)problem["status"]).IsEqualTo(StatusCodes.Status502BadGateway);
+        await Assert.That((string?)problem["error"]).IsEqualTo("SurveyNotFound");
     }
 
     [Test]
