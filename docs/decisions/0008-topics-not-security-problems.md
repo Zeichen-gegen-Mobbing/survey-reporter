@@ -1,7 +1,7 @@
 # ADR-0008: Topics that are not security problems
 
 **Date**: 2026-12-29
-**Status**: proposed
+**Status**: accepted
 **Deciders**: maintainer
 
 ## Context
