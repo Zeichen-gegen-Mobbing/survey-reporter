@@ -138,6 +138,7 @@ describe('SignIn', () => {
     { status: 'loggedOut' },
     { status: 'denied' },
     { status: 'error' },
+    { status: 'logoutFailed' },
   ])('has the same top bar when $status', async (state) => {
     render(<SignIn auth={fakeAuth(state)}>{content}</SignIn>);
 

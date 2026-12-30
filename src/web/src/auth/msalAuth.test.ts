@@ -189,6 +189,17 @@ describe('createMsalAuth', () => {
     expect(await reloaded.start()).toEqual({ status: 'loggedOut' });
   });
 
+  it('remembers after a reload that the logout failed', async () => {
+    const client = fakeClient({
+      logoutRedirect: vi.fn(() => Promise.reject(new Error('offline'))),
+    });
+    await expect(createMsalAuth(client, apiScope).signOut()).rejects.toThrow();
+
+    const reloaded = createMsalAuth(fakeClient(), apiScope);
+
+    expect(await reloaded.start()).toEqual({ status: 'logoutFailed' });
+  });
+
   it('forgets the logout after the next sign-in', async () => {
     await createMsalAuth(fakeClient(), apiScope).signOut();
     await createMsalAuth(

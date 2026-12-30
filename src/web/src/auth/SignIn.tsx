@@ -11,8 +11,7 @@ import {
   signOutFailedMessage,
 } from './messages';
 
-type ViewState =
-  { status: 'loading' } | { status: 'logoutFailed' } | SessionState;
+type ViewState = { status: 'loading' } | SessionState;
 
 function Notice({ children }: { children: ReactNode }) {
   return (
