@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import { mainFont } from './fontNames';
 
 /**
  * Renders charts outside the visible page and returns their SVG for pdfmake. pdfmake reads no style sheets, so the
@@ -33,7 +34,7 @@ function toStandaloneSvg(svg: SVGSVGElement) {
     const style = getComputedStyle(text);
     const target = texts[index]!;
     target.removeAttribute('style');
-    target.setAttribute('font-family', 'Roboto');
+    target.setAttribute('font-family', mainFont);
     target.setAttribute('font-size', String(parseFloat(style.fontSize)));
     target.setAttribute('fill', style.fill);
     target.setAttribute('text-anchor', style.textAnchor);

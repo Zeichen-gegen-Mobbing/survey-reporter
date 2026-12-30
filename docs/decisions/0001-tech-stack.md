@@ -62,7 +62,7 @@ Checked against Microsoft docs in December 2026:
 
 ### PDF generation
 
-The API returns the results of a class with the anonymity rules of #10 applied. The browser lets the user edit the free text (#7) and creates the PDF. Edited free text therefore never leaves the browser, and no temporary files are written (NFR-21). Both libraries are loaded only when a report is created.
+The API returns the results of a class with the anonymity rules of #10 applied. The browser lets the user edit the free text (#7) and creates the PDF. Edited free text therefore never leaves the browser, and no temporary files are written (NFR-21). Both libraries are loaded only when a report is created. The font is Red Hat Display from its Fontsource package (OFL-1.1), served by the app. pdfmake needs its WOFF files, because it fails to embed the WOFF2 ones.
 
 ## Considered options
 
@@ -110,7 +110,7 @@ The API returns the results of a class with the anonymity rules of #10 applied. 
 
 ## Consequences
 
-- **NFR-01 is open:** with 40 synthetic questions, creating the PDF took 0.6-2.5 s in Edge, 1.2-2.8 s in WebKit and 1.9-6.8 s in Firefox (6 runs each on a busy developer machine, the first run being the slowest). Loading from LamaPoll comes on top (5.5 s in one run by the maintainer).
+- **NFR-01 is open:** with 40 synthetic questions, creating the PDF took 1.1-2.2 s in Edge, 2.4-4.1 s in Firefox and 3.2-6.4 s in WebKit (6 runs each on a busy developer machine). Loading from LamaPoll comes on top (5.5 s in one run by the maintainer).
 - **Two toolchains:** contributors need the .NET SDK and Node.js with pnpm. The README must explain the setup on Windows and Linux.
 - **API contract:** the frontend's types for the API are not shared automatically. Generate a TypeScript client from an OpenAPI description, or keep the few types in sync by hand (decide in #20).
 - **#21 changes:**

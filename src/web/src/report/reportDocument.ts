@@ -1,5 +1,6 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { SchoolClass } from '../classes/classPath';
+import { inFonts, mainFont } from './fontNames';
 import { dark, matrixColor } from './matrixColors';
 import { reportTitle } from './reportTitle';
 import type { ClassReport, ReportQuestion } from './reportTypes';
@@ -35,37 +36,45 @@ function answersNote({ type, answers }: ReportQuestion) {
   ].join(' · ');
 }
 
-const legend = ({ items }: ReportQuestion): Content => ({
-  columns: (items[0]?.options ?? []).map(({ label }, index) => ({
-    width: 'auto',
-    columns: [
-      {
-        width: 14,
-        canvas: [
-          {
-            type: 'rect',
-            x: 0,
-            y: 2,
-            w: 9,
-            h: 9,
-            color: matrixColor(index).color,
-          },
-        ],
-      },
-      { width: 'auto', text: label },
-    ],
-    columnGap: 0,
-  })),
-  columnGap: 16,
-  fontSize: 10,
-  margin: [0, 0, 0, 8],
-});
+/** The labels of a legend that fit into one line, roughly. */
+const legendLength = 90;
+
+function legend({ items }: ReportQuestion): Content {
+  const labels = (items[0]?.options ?? []).map(({ label }) => label);
+  // Without this, pdfmake sometimes wraps a label although there is space.
+  const noWrap = labels.join('').length <= legendLength;
+  return {
+    columns: labels.map((label, index) => ({
+      width: 'auto',
+      columns: [
+        {
+          width: 14,
+          canvas: [
+            {
+              type: 'rect',
+              x: 0,
+              y: 2,
+              w: 9,
+              h: 9,
+              color: matrixColor(index).color,
+            },
+          ],
+        },
+        { width: 'auto', text: label, noWrap },
+      ],
+      columnGap: 0,
+    })),
+    columnGap: 16,
+    fontSize: 10,
+    margin: [0, 0, 0, 8],
+  };
+}
 
 function questionContent(question: ReportQuestion, svg: string | undefined) {
   const { type, freeTexts } = question;
   if (!svg) {
     return freeTexts.length > 0
-      ? { ul: freeTexts }
+      ? { ul: freeTexts.map(inFonts) }
       : { text: 'Keine Freitexte im Bericht.', color: '#5f5f5f' };
   }
   const chart: Content = { svg, width: chartWidth(question) };
@@ -76,7 +85,7 @@ function questionContent(question: ReportQuestion, svg: string | undefined) {
     ? {
         columns: [
           { ...chart, width: chartWidth(question) },
-          { width: textsWidth, stack: [{ ul: freeTexts }] },
+          { width: textsWidth, stack: [{ ul: freeTexts.map(inFonts) }] },
         ],
         columnGap,
       }
@@ -96,9 +105,9 @@ export function reportDocument(
     pageMargins: margin,
     info: { title },
     language: 'de',
-    defaultStyle: { fontSize: 12, color: dark },
+    defaultStyle: { font: mainFont, fontSize: 12, color: dark },
     content: [
-      { text: title, fontSize: 26, bold: true, margin: [0, 90, 0, 8] },
+      { ...inFonts(title), fontSize: 26, bold: true, margin: [0, 90, 0, 8] },
       {
         text: date.toLocaleDateString('de-DE', { dateStyle: 'long' }),
         fontSize: 14,

@@ -1,12 +1,12 @@
 import pdfMake from 'pdfmake/build/pdfmake';
-import fonts from 'pdfmake/build/vfs_fonts';
 import type { SchoolClass } from '../classes/classPath';
 import { ChoiceChart, MatrixChart } from './charts';
+import { pdfFonts } from './pdfFonts';
 import { renderSvg } from './renderSvg';
 import { chartWidth, reportDocument } from './reportDocument';
 import type { ClassReport } from './reportTypes';
 
-pdfMake.addVirtualFileSystem(fonts);
+pdfMake.setFonts(pdfFonts);
 
 /** Creates the PDF in the browser, so that edited free text never leaves it. */
 export function createReportPdf(

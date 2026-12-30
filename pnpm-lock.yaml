@@ -203,6 +203,9 @@ importers:
       '@emotion/styled':
         specifier: 11.14.1
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)
+      '@fontsource/red-hat-display':
+        specifier: 5.3.1
+        version: 5.3.1
       '@mui/material':
         specifier: 9.6.0
         version: 9.6.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -824,6 +827,9 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource/red-hat-display@5.3.1':
+    resolution: {integrity: sha512-J7XCeXTDwWjK6yrrNHR56p7zZX/wD8FJiFmUT3qCA6XOOzI7U72GkhW0l9ms4dL7dHgI7h7OeWHLoTnCrBQlqA==}
 
   '@google-cloud/secret-manager@6.3.0':
     resolution: {integrity: sha512-TUuzu8CchbCd2cXd0pYJSXvDBsEVX3wpZu4iOpdLrXLbYbvCDKhdjDyOyC7vo14qQRE9J6Z0AL2hfX08H+fh3A==}
@@ -4881,6 +4887,8 @@ snapshots:
   '@faker-js/faker@9.9.0': {}
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource/red-hat-display@5.3.1': {}
 
   '@google-cloud/secret-manager@6.3.0(supports-color@11.0.0)':
     dependencies:

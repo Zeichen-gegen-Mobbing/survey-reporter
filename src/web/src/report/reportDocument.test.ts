@@ -43,6 +43,20 @@ describe('reportDocument', () => {
     expect(text).toContain('meine Oma');
   });
 
+  it('uses the font that has the letters', () => {
+    const text = textOf({
+      questions: [{ ...question, freeTexts: ['Ayşe'] }],
+    });
+
+    expect(text).toContain(
+      JSON.stringify([
+        { text: 'Ay', font: 'RedHatDisplay' },
+        { text: 'ş', font: 'RedHatDisplayExtended' },
+        { text: 'e', font: 'RedHatDisplay' },
+      ]),
+    );
+  });
+
   it('says that only percentages are shown, without the number of answers', () => {
     const text = textOf({
       finishedResponses: 7,

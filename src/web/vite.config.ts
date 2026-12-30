@@ -31,7 +31,6 @@ export default defineConfig({
       '@mui/x-charts/BarChart',
       '@mui/x-charts/hooks',
       'pdfmake/build/pdfmake',
-      'pdfmake/build/vfs_fonts',
     ],
   },
   server: { port: 5173, strictPort: true, proxy },
