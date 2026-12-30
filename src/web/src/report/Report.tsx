@@ -45,7 +45,11 @@ export function Report({
       <h2 ref={heading} tabIndex={-1}>
         Freitexte prüfen: {orMissing(school)} {orMissingClass(schoolClass)}
       </h2>
-      <SurveyData request={request} username={username}>
+      <SurveyData
+        key={classPath(schoolClass)}
+        request={request}
+        username={username}
+      >
         {(report) =>
           report.content === 'None' ? (
             <p>Erst ab 5 beendeten Antworten gibt es einen Bericht.</p>

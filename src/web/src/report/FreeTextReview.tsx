@@ -110,13 +110,13 @@ function AnswerEditor({
   const input = useRef<HTMLTextAreaElement>(null);
 
   function replaceSelection() {
-    const { selectionStart, selectionEnd } = input.current!;
+    const { value, selectionStart, selectionEnd } = input.current!;
     if (selectionStart !== selectionEnd) {
       onChange({
         text:
-          text.slice(0, selectionStart) +
+          value.slice(0, selectionStart) +
           replacement +
-          text.slice(selectionEnd),
+          value.slice(selectionEnd),
       });
     }
   }

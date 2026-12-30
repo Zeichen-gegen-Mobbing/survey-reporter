@@ -39,7 +39,10 @@ const report: ClassReport = {
   ],
 };
 
-async function renderReport(data: ClassReport = report) {
+async function renderReport(
+  data: ClassReport = report,
+  otherClass: ClassReport = data,
+) {
   window.history.replaceState(
     null,
     '',
@@ -47,8 +50,14 @@ async function renderReport(data: ClassReport = report) {
   );
   render(
     <Report
-      client={createApiClient('http://localhost/api', () =>
-        Promise.resolve(Response.json(data)),
+      client={createApiClient('http://localhost/api', (request) =>
+        Promise.resolve(
+          Response.json(
+            new URL(request.url).searchParams.get('class') === 'b'
+              ? otherClass
+              : data,
+          ),
+        ),
       )}
       username="user@example.invalid"
     />,
@@ -106,6 +115,39 @@ describe('Report', () => {
       ['Oma'],
       ['Hallo [Name entfernt]!', 'Alles gut.'],
     ]);
+  });
+
+  it('replaces the selection in a text with Windows line breaks', async () => {
+    await renderReport({
+      ...report,
+      questions: [
+        question('Noch etwas?', 'FreeText', ['Hallo\r\nMax Muster!']),
+      ],
+    });
+
+    const text = answer('Noch etwas?', 1);
+    const start = text.value.indexOf('Max');
+    text.setSelectionRange(start, start + 'Max Muster'.length);
+    fireEvent.click(screen.getByRole('button', { name: /Markierten Text/ }));
+
+    expect(await downloadedTexts()).toEqual([['Hallo\n[Name entfernt]!']]);
+  });
+
+  it('shows and downloads only the texts of the class in the URL', async () => {
+    await renderReport(report, {
+      ...report,
+      questions: [question('Noch etwas?', 'FreeText', ['Text von 7b'])],
+    });
+
+    window.history.pushState(
+      null,
+      '',
+      '/report?school=schule-a&grade=7&class=b',
+    );
+    fireEvent(window, new PopStateEvent('popstate'));
+    await screen.findByDisplayValue('Text von 7b');
+
+    expect(await downloadedTexts()).toEqual([['Text von 7b']]);
   });
 
   it('leaves out removed and empty answers and restores them', async () => {
