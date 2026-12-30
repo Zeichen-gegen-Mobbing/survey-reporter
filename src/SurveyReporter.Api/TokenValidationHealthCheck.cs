@@ -18,7 +18,7 @@ internal sealed class TokenValidationHealthCheck(IOptionsMonitor<JwtBearerOption
         try
         {
             // Cached by the configuration manager, so this reads the metadata only now and then.
-            var configuration = await manager.GetConfigurationAsync(cancellationToken).ConfigureAwait(false);
+            var configuration = await manager.GetConfigurationAsync(cancellationToken);
             return configuration.SigningKeys.Count > 0
                 ? HealthCheckResult.Healthy()
                 : HealthCheckResult.Unhealthy("The issuer's metadata has no signing keys.");

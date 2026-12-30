@@ -20,6 +20,6 @@ public sealed class BullyingEvaluationFunction(SurveyService surveys)
         SchoolClass query)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return new OkObjectResult(await surveys.GetBullyingEvaluationAsync(query, request.HttpContext.RequestAborted).ConfigureAwait(false));
+        return new OkObjectResult(await surveys.GetBullyingEvaluationAsync(query, request.HttpContext.RequestAborted));
     }
 }

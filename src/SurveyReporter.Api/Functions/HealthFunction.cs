@@ -19,7 +19,7 @@ public sealed class HealthFunction(HealthCheckService health)
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "health")] HttpRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var report = await health.CheckHealthAsync(request.HttpContext.RequestAborted).ConfigureAwait(false);
+        var report = await health.CheckHealthAsync(request.HttpContext.RequestAborted);
         return report.Status == HealthStatus.Healthy
             ? new OkResult()
             : new StatusCodeResult(StatusCodes.Status500InternalServerError);

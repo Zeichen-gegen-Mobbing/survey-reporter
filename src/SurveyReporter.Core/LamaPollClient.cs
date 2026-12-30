@@ -32,9 +32,9 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<IReadOnlyList<SurveyResponse>> GetResponsesAsync(CancellationToken cancellationToken = default)
     {
-        var surveyId = await FindSurveyAsync(cancellationToken).ConfigureAwait(false);
+        var surveyId = await FindSurveyAsync(cancellationToken);
         var results = await GetAsync<Results>(
-            $"polls/{surveyId}/legacyResults?delimiter={Uri.EscapeDataString(Delimiter.ToString())}", cancellationToken).ConfigureAwait(false);
+            $"polls/{surveyId}/legacyResults?delimiter={Uri.EscapeDataString(Delimiter.ToString())}", cancellationToken);
 
         return string.IsNullOrEmpty(results.Data)
             ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no data.")
@@ -53,7 +53,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     private async Task<long> FindSurveyAsync(CancellationToken cancellationToken)
     {
         var found = await GetAsync<List<Survey>>(
-            $"polls?search={Uri.EscapeDataString(options.SurveyName)}&limit=1000", cancellationToken).ConfigureAwait(false);
+            $"polls?search={Uri.EscapeDataString(options.SurveyName)}&limit=1000", cancellationToken);
 
         return found.FindAll(survey => survey.Name == options.SurveyName) switch
         {
@@ -69,7 +69,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        using var response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             throw new LamaPollException(
@@ -81,8 +81,8 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 
         try
         {
-            var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            return await JsonSerializer.DeserializeAsync<T>(body, JsonSerializerOptions.Web, cancellationToken).ConfigureAwait(false)
+            var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+            return await JsonSerializer.DeserializeAsync<T>(body, JsonSerializerOptions.Web, cancellationToken)
                 ?? throw new JsonException();
         }
         catch (JsonException)
@@ -96,7 +96,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     {
         try
         {
-            return await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            return await http.SendAsync(request, cancellationToken);
         }
         catch (HttpRequestException exception)
         {

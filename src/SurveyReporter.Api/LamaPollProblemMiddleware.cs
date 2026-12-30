@@ -16,7 +16,7 @@ public sealed partial class LamaPollProblemMiddleware(ILogger<LamaPollProblemMid
 
         try
         {
-            await next(context).ConfigureAwait(false);
+            await next(context);
         }
         catch (LamaPollException exception) when (context.GetHttpContext() is { } httpContext)
         {
@@ -24,8 +24,7 @@ public sealed partial class LamaPollProblemMiddleware(ILogger<LamaPollProblemMid
             var problem = new LamaPollProblem(exception.Error);
             httpContext.Response.StatusCode = problem.Status!.Value;
             await httpContext.Response
-                .WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", httpContext.RequestAborted)
-                .ConfigureAwait(false);
+                .WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", httpContext.RequestAborted);
         }
     }
 

@@ -28,7 +28,7 @@ internal sealed partial class LamaPollHealthCheck(IServiceProvider services, ILo
     {
         try
         {
-            await services.GetRequiredService<SurveyService>().CheckAsync(cancellationToken).ConfigureAwait(false);
+            await services.GetRequiredService<SurveyService>().CheckAsync(cancellationToken);
             return HealthCheckResult.Healthy();
         }
         catch (OptionsValidationException exception)

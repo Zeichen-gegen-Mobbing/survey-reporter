@@ -17,6 +17,6 @@ public sealed class ClassesFunction(SurveyService surveys)
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "classes")] HttpRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return new OkObjectResult(await surveys.CountFinishedByClassAsync(request.HttpContext.RequestAborted).ConfigureAwait(false));
+        return new OkObjectResult(await surveys.CountFinishedByClassAsync(request.HttpContext.RequestAborted));
     }
 }

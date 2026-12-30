@@ -14,7 +14,7 @@ internal sealed class AuthorizationMiddleware : IFunctionsWorkerMiddleware
         var httpContext = context.GetHttpContext();
         if (httpContext is not null && !ApiAuthentication.IsAnonymous(context.FunctionDefinition.Name))
         {
-            var status = await ApiAuthentication.AuthorizeAsync(httpContext).ConfigureAwait(false);
+            var status = await ApiAuthentication.AuthorizeAsync(httpContext);
             if (status is not null)
             {
                 httpContext.Response.StatusCode = status.Value;
@@ -22,6 +22,6 @@ internal sealed class AuthorizationMiddleware : IFunctionsWorkerMiddleware
             }
         }
 
-        await next(context).ConfigureAwait(false);
+        await next(context);
     }
 }

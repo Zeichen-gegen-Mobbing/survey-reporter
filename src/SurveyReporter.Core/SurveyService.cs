@@ -12,7 +12,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<IReadOnlyList<ClassResponses>> CountFinishedByClassAsync(CancellationToken cancellationToken = default)
     {
-        var finished = await GetFinishedResponsesAsync(cancellationToken).ConfigureAwait(false);
+        var finished = await GetFinishedResponsesAsync(cancellationToken);
         return finished
             .GroupBy(response => (response.School.ToUpperInvariant(), response.Grade.ToUpperInvariant(), response.Class.ToUpperInvariant()))
             .Select(group => new ClassResponses(group.First().School, group.First().Grade, group.First().Class, group.Count()))
@@ -30,7 +30,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     /// <exception cref="LamaPollException">The responses can't be read.</exception>
     public async Task<BullyingEvaluation> GetBullyingEvaluationAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
     {
-        var finished = await GetFinishedResponsesOfClassAsync(schoolClass, cancellationToken).ConfigureAwait(false);
+        var finished = await GetFinishedResponsesOfClassAsync(schoolClass, cancellationToken);
 
         var criteria = Enum.GetValues<BullyingCriterion>();
         var participants = finished
@@ -50,13 +50,13 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
 
     private async Task<IEnumerable<SurveyResponse>> GetFinishedResponsesAsync(CancellationToken cancellationToken)
     {
-        var responses = await lamaPoll.GetResponsesAsync(cancellationToken).ConfigureAwait(false);
+        var responses = await lamaPoll.GetResponsesAsync(cancellationToken);
         return responses.Where(response => response.IsFinished);
     }
 
     private async Task<List<SurveyResponse>> GetFinishedResponsesOfClassAsync(SchoolClass schoolClass, CancellationToken cancellationToken)
     {
-        var finished = await GetFinishedResponsesAsync(cancellationToken).ConfigureAwait(false);
+        var finished = await GetFinishedResponsesAsync(cancellationToken);
         return finished
             .Where(response => response.School.Equals(schoolClass.School, StringComparison.OrdinalIgnoreCase)
                 && response.Grade.Equals(schoolClass.Grade, StringComparison.OrdinalIgnoreCase)
