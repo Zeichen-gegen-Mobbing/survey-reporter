@@ -17,7 +17,7 @@ public sealed class BullyingEvaluationFunction(SurveyService surveys)
     [ProducesResponseType<LamaPollProblem>(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "bullying-evaluation")] HttpRequest request,
-        SchoolClass query) // The worker binds the query string only to a parameter named "query".
+        SchoolClass query)
     {
         ArgumentNullException.ThrowIfNull(request);
         return new OkObjectResult(await surveys.GetBullyingEvaluationAsync(query, request.HttpContext.RequestAborted).ConfigureAwait(false));
