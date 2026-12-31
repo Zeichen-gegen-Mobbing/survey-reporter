@@ -14,16 +14,3 @@ public enum ReportContent
 
     Full,
 }
-
-public static class ReportContentExtensions
-{
-    extension(ReportContent)
-    {
-        public static ReportContent For(int finishedResponses) => finishedResponses switch
-        {
-            < 5 => ReportContent.None,
-            < 10 => ReportContent.PercentagesOnly,
-            _ => ReportContent.Full,
-        };
-    }
-}

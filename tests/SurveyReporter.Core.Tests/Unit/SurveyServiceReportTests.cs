@@ -1,41 +1,47 @@
+using System.Text.Json;
+
 namespace SurveyReporter.Core.Tests.Unit;
 
 /// <summary>The anonymity rules and percentages of the report, with synthetic answers.</summary>
-public class ClassReportTests
+public class SurveyServiceReportTests
 {
+    private const string BullyingColumns = "V14;V15;V197;V17;V18;V19;V20;V21;V42;V93;V198;V102";
     private static readonly string[] _variables = ["V1", "V2", "V3", "V4", "V4.1", "V5.C1", "V5.C2", "V6"];
 
-    private static readonly Question _introduction = new(
-        "Read?", QuestionType.Choice, [new QuestionGroup(IsFreeText: false, ["V1"], ["1"], ["Yes"], [])]);
+    private const string Introduction = """
+        {"type":"CHOICE","question":{"de":"Read?"},"groups":[{"varnames":["V1"],"codes":["1"],"labels":[{"de":"Yes"}]}]}
+        """;
 
-    private static readonly Question _single = new(
-        "Single?", QuestionType.Choice, [new QuestionGroup(IsFreeText: false, ["V2"], ["1", "2"], ["Yes", "No"], [])]);
+    private const string Single = """
+        {"type":"CHOICE","question":{"de":"Single?"},
+         "groups":[{"varnames":["V2"],"codes":["1","2"],"labels":[{"de":"Yes"},{"de":"No"}]}]}
+        """;
 
-    private static readonly Question _multiple = new(
-        "Multiple?",
-        QuestionType.Choice,
-        [
-            new QuestionGroup(IsFreeText: false, ["V3", "V4"], ["1", "1"], ["Friends", "other:"], []),
-            new QuestionGroup(IsFreeText: true, ["V4.1"], ["1"], [], []),
-        ]);
+    private const string Multiple = """
+        {"type":"CHOICE","question":{"de":"Multiple?"},
+         "groups":[{"varnames":["V3","V4"],"codes":["1","1"],"labels":[{"de":"Friends"},{"de":"other:"}]},
+           {"inputType":"SINGLELINE","varnames":["V4.1"],"codes":["1"]}]}
+        """;
 
-    private static readonly Question _matrix = new(
-        "Matrix?",
-        QuestionType.Matrix,
-        [new QuestionGroup(IsFreeText: false, ["V5.C1", "V5.C2"], ["1", "2"], ["often", "never"], ["Row 1", "Row 2"])]);
+    private const string Matrix = """
+        {"type":"MATRIX","question":{"de":"Matrix?"},
+         "groups":[{"varnames":["V5.C1","V5.C2"],"codes":["1","2"],"labels":[{"de":"often"},{"de":"never"}],
+           "items":[{"name":{"de":"Row 1"}},{"name":{"de":"Row 2"}}]}]}
+        """;
 
-    private static readonly Question _freeText = new(
-        "Text?", QuestionType.Input, [new QuestionGroup(IsFreeText: true, ["V6"], [], [], [])]);
+    private const string FreeText = """
+        {"type":"INPUT","question":{"de":"Text?"},"groups":[{"inputType":"MULTILINE","varnames":["V6"],"codes":[""]}]}
+        """;
 
     [Test]
-    [Arguments(0, ReportContent.None)]
+    [Arguments(1, ReportContent.None)]
     [Arguments(4, ReportContent.None)]
     [Arguments(5, ReportContent.PercentagesOnly)]
     [Arguments(9, ReportContent.PercentagesOnly)]
     [Arguments(10, ReportContent.Full)]
     public async Task TheNumberOfFinishedResponsesDecidesOnTheContent(int responses, ReportContent content)
     {
-        var report = ClassReport.Of([_single], Repeat(responses, ("V2", "1")));
+        var report = await GetReport([Single], Repeat(responses, ("V2", "1")));
 
         await Assert.That(report.Content).IsEqualTo(content);
         await Assert.That(report.Questions.Count).IsEqualTo(content == ReportContent.None ? 0 : 1);
@@ -44,8 +50,8 @@ public class ClassReportTests
     [Test]
     public async Task FewerThanTenResponsesGiveNeitherCountsNorFreeText()
     {
-        var report = ClassReport.Of(
-            [_single, _multiple, _matrix, _freeText],
+        var report = await GetReport(
+            [Single, Multiple, Matrix, FreeText],
             Repeat(9, ("V2", "1"), ("V4", "1"), ("V4.1", "SECRET"), ("V5.C1", "1"), ("V6", "SECRET")));
 
         await Assert.That(report.Questions.Select(question => question.Text)).IsEquivalentTo(["Single?", "Multiple?", "Matrix?"]);
@@ -59,8 +65,8 @@ public class ClassReportTests
     [Test]
     public async Task HidesAndCountsQuestionsWithFewerThanFiveAnswers()
     {
-        var report = ClassReport.Of(
-            [_single, _multiple, _matrix],
+        var report = await GetReport(
+            [Single, Multiple, Matrix],
             [
                 .. Repeat(4, ("V2", "1"), ("V4", "1"), ("V4.1", "SECRET"), ("V5.C1", "1")),
                 .. Repeat(1, ("V5.C2", "1")),
@@ -75,7 +81,7 @@ public class ClassReportTests
     [Test]
     public async Task KeepsFreeTextQuestionsWithFewerThanFiveAnswers()
     {
-        var report = ClassReport.Of([_freeText], [.. Repeat(1, ("V6", " Synthetic text ")), .. Repeat(9, ("V6", " "))]);
+        var report = await GetReport([FreeText], [.. Repeat(1, ("V6", " Synthetic text ")), .. Repeat(9, ("V6", " "))]);
 
         var question = report.Questions.Single();
         await Assert.That(question.Type).IsEqualTo(ReportQuestionType.FreeText);
@@ -86,8 +92,8 @@ public class ClassReportTests
     [Test]
     public async Task PercentagesReferToThoseWhoAnswered()
     {
-        var report = ClassReport.Of(
-            [_single], [.. Repeat(5, ("V2", "1")), .. Repeat(3, ("V2", "2")), .. Repeat(4)]);
+        var report = await GetReport(
+            [Single], [.. Repeat(5, ("V2", "1")), .. Repeat(3, ("V2", "2")), .. Repeat(4)]);
 
         var question = report.Questions.Single();
         await Assert.That(question.Type).IsEqualTo(ReportQuestionType.SingleChoice);
@@ -98,8 +104,8 @@ public class ClassReportTests
     [Test]
     public async Task MultipleChoiceCountsEveryOptionAndGivesTheOwnTexts()
     {
-        var report = ClassReport.Of(
-            [_multiple],
+        var report = await GetReport(
+            [Multiple],
             [.. Repeat(6, ("V3", "1")), .. Repeat(2, ("V3", "1"), ("V4", "1"), ("V4.1", "Synthetic text")), .. Repeat(2, ("V4", "1"))]);
 
         var question = report.Questions.Single();
@@ -111,8 +117,8 @@ public class ClassReportTests
     [Test]
     public async Task PercentagesOfAMatrixRowReferToThoseWhoAnsweredTheRow()
     {
-        var report = ClassReport.Of(
-            [_matrix], [.. Repeat(9, ("V5.C1", "1")), .. Repeat(1, ("V5.C1", "2"), ("V5.C2", "2"))]);
+        var report = await GetReport(
+            [Matrix], [.. Repeat(9, ("V5.C1", "1")), .. Repeat(1, ("V5.C1", "2"), ("V5.C2", "2"))]);
 
         var items = report.Questions.Single().Items;
         await Assert.That(items.Select(item => item.Text)).IsEquivalentTo(["Row 1", "Row 2"]);
@@ -123,20 +129,30 @@ public class ClassReportTests
     [Test]
     public async Task LeavesOutWhetherTheIntroductionWasRead()
     {
-        var report = ClassReport.Of([_introduction], Repeat(10, ("V1", "1")));
+        var report = await GetReport([Introduction], Repeat(10, ("V1", "1")));
 
         await Assert.That(report.Questions).IsEmpty();
         await Assert.That(report.HiddenQuestions).IsEqualTo(0);
     }
 
-    private static List<IReadOnlyDictionary<string, string>> Repeat(int count, params (string Variable, string Value)[] answers)
+    /// <summary>The report of the only class.</summary>
+    private static async Task<ClassReport> GetReport(string[] questions, string[] rows)
     {
-        var values = _variables.ToDictionary(variable => variable, _ => "");
-        foreach (var (variable, value) in answers)
-        {
-            values[variable] = value;
-        }
+        var data = string.Concat(rows
+            .Prepend($"vFINISHED;vATTR1;vATTR2;vATTR3;{BullyingColumns};{string.Join(';', _variables)}")
+            .Select(row => row + "\n"));
+        using var lamaPoll = new FakeLamaPoll(
+            """[{"id":7,"name":"test-survey"}]""",
+            $"[{string.Join(',', questions)}]",
+            JsonSerializer.Serialize(new { success = true, data }));
+        return (await new SurveyService(lamaPoll.Client).GetClassesAsync()).Single().Report;
+    }
 
-        return [.. Enumerable.Repeat(values, count)];
+    /// <summary>The same finished response several times.</summary>
+    private static string[] Repeat(int count, params (string Variable, string Value)[] answers)
+    {
+        var values = answers.ToDictionary(answer => answer.Variable, answer => answer.Value);
+        var row = $"1;schule-a;7;a;;;;;;;;;;;;;{string.Join(';', _variables.Select(variable => values.GetValueOrDefault(variable, "")))}";
+        return [.. Enumerable.Repeat(row, count)];
     }
 }
