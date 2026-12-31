@@ -129,6 +129,22 @@ public class ReportServiceTests
     }
 
     [Test]
+    public async Task ListsFreeTextsFieldByFieldSoThatThoseOfAParticipantAreApart()
+    {
+        var report = await CreateReport(
+            [_freeText],
+            [
+                .. Repeat(1, new FreeTextAnswer(_freeText, ["A1", "A2"])),
+                .. Repeat(1, new FreeTextAnswer(_freeText, ["", "B2"])),
+                .. Repeat(1, new FreeTextAnswer(_freeText, ["C1", ""])),
+                .. Repeat(7),
+            ]);
+
+        await Assert.That(report.Questions.Single().FreeTexts)
+            .IsEquivalentTo(["A1", "C1", "A2", "B2"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task LeavesOutOtherClasses()
     {
         var report = await CreateReport(

@@ -48,7 +48,7 @@ public sealed class ReportService(SurveyService survey)
                     count,
                     EvaluateOptions(choice, choices, isFull),
                     [],
-                    isFull ? [.. choices.SelectMany(answer => answer.Texts)] : []);
+                    isFull ? ByField(choices.Select(answer => answer.Texts)) : []);
             case MatrixQuestion matrix:
                 var rows = answers.OfType<MatrixAnswer>().SelectMany(answer => answer.Rows).ToLookup(row => row.Question.Key);
                 return new ReportQuestion(
@@ -65,11 +65,21 @@ public sealed class ReportService(SurveyService survey)
                     count,
                     [],
                     [],
-                    isFull ? [.. answers.OfType<FreeTextAnswer>().SelectMany(answer => answer.Texts)] : []);
+                    isFull ? ByField(answers.OfType<FreeTextAnswer>().Select(answer => answer.Texts)) : []);
             default:
                 throw new ArgumentOutOfRangeException(nameof(question));
         }
     }
+
+    /// <summary>Field by field, so that the texts of one participant don't stand next to each other.</summary>
+    private static List<string> ByField(IEnumerable<IReadOnlyList<string>> texts) =>
+    [
+        .. texts
+            .SelectMany(fields => fields.Select((text, field) => (Text: text, Field: field)))
+            .Where(item => item.Text.Length > 0)
+            .OrderBy(item => item.Field)
+            .Select(item => item.Text),
+    ];
 
     private static List<ReportOption> EvaluateOptions(ChoiceQuestion question, List<ChoiceAnswer> answers, bool withCounts) =>
     [

@@ -10,7 +10,7 @@ public class LamaPollSurveyClientTests
     private static readonly string[] _columns =
     [
         "vFINISHED", "vATTR1", "vATTR2", "vATTR3", "V14", "V15", "V197", "V17", "V18", "V19", "V20", "V21", "V42", "V93", "V198", "V102",
-        "V1", "V2", "V3", "V4", "V4.1", "V5.C1", "V5.C2", "V6",
+        "V1", "V2", "V3", "V4", "V4.1", "V5.C1", "V5.C2", "V6", "V7",
     ];
 
     private const string Introduction = """
@@ -161,6 +161,18 @@ public class LamaPollSurveyClientTests
 
         await Assert.That(answer.Question.Text).IsEqualTo("Text?");
         await Assert.That(answer.Texts).IsEquivalentTo(["Synthetic text"]);
+    }
+
+    [Test]
+    public async Task FreeTextHasAnEntryPerField()
+    {
+        const string twoFields = """
+            {"type":"INPUT","question":{"de":"Text?"},"groups":[{"inputType":"SINGLELINE","varnames":["V6","V7"]}]}
+            """;
+
+        var answer = (FreeTextAnswer)await GetAnswer(twoFields, ("V6", " "), ("V7", "Synthetic text"));
+
+        await Assert.That(answer.Texts).IsEquivalentTo(["", "Synthetic text"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]

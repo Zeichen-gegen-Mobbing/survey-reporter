@@ -93,7 +93,9 @@ public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClien
     private static ReadableQuestion ToFreeText(Question question, List<string> variables)
     {
         var information = new FreeTextQuestion(variables[0], Text(question.Text));
-        return new(information, response => Texts(response, variables) is [_, ..] texts ? new FreeTextAnswer(information, texts) : null);
+        return new(information, response => variables.Any(variable => IsAnswered(response, variable))
+            ? new FreeTextAnswer(information, Texts(response, variables))
+            : null);
     }
 
     private static ReadableQuestion ToChoice(Question question, QuestionGroup choice, List<string> textVariables)
@@ -154,7 +156,7 @@ public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClien
     private static bool IsAnswered(SurveyResponse response, string variable) => !string.IsNullOrWhiteSpace(Value(response, variable));
 
     private static List<string> Texts(SurveyResponse response, List<string> variables) =>
-        [.. variables.Select(variable => Value(response, variable).Trim()).Where(text => text.Length > 0)];
+        [.. variables.Select(variable => Value(response, variable).Trim())];
 
     private static string Value(SurveyResponse response, string variable) =>
         response.Answers.TryGetValue(variable, out var value)
