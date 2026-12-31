@@ -66,6 +66,17 @@ public class LamaPollClientTests
     }
 
     [Test]
+    public async Task ReadsNullLikeAnEmptyList()
+    {
+        using var lamaPoll = new FakeLamaPoll("""[{"question":null,"type":null,"groups":[{"varnames":null,"codes":null,"labels":null,"items":null}]}]""");
+
+        var group = (await lamaPoll.Client.GetQuestionsAsync(SurveyId)).Single().Groups.Single();
+
+        await Assert.That(group.Variables).IsEmpty();
+        await Assert.That(group.Codes).IsEmpty();
+    }
+
+    [Test]
     public async Task SendsTheKeyAsBearerTokenOnly()
     {
         using var lamaPoll = new FakeLamaPoll(Polls);

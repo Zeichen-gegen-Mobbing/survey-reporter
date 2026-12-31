@@ -1,9 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace SurveyReporter.Core.LamaPoll;
 
-/// <summary>A part of a question: options to choose from, or a text to write.</summary>
+/// <summary>A part of a question: options to choose from, or a text to write. Null is read like an empty list.</summary>
 public sealed record QuestionGroup
 {
     /// <summary><c>SINGLELINE</c> or <c>MULTILINE</c> if the pupils write a text, otherwise <c>null</c>.</summary>
@@ -11,10 +12,12 @@ public sealed record QuestionGroup
 
     /// <summary>The columns of the answers: one, one per option (multiple choice) or one per item (matrix).</summary>
     [JsonPropertyName("varnames")]
-    public IReadOnlyList<string> Variables { get; init; } = [];
+    [AllowNull]
+    public IReadOnlyList<string> Variables { get; init => field = value ?? []; } = [];
 
     /// <summary>The value of each option.</summary>
-    public IReadOnlyList<string> Codes { get; init; } = [];
+    [AllowNull]
+    public IReadOnlyList<string> Codes { get; init => field = value ?? []; } = [];
 
     /// <summary>
     /// The text of each option, like <see cref="Question.Text"/>. LamaPoll documents an array, but its own example has
