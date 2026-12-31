@@ -29,23 +29,9 @@ const classes = [
  * Synthetic free text with everything that CSV has to quote. The line break is a deliberate harder case: LamaPoll
  * documents that it joins the lines by default (useMultiline=false).
  */
-const freeText =
-  'Synthetischer Freitext; mit "Anführungszeichen"\nund Zeilenumbruch';
+const freeText = 'Synthetischer Freitext; mit "Anführungszeichen"\nund Zeilenumbruch';
 
-const bullyingColumns = [
-  'V14',
-  'V15',
-  'V197',
-  'V17',
-  'V18',
-  'V19',
-  'V20',
-  'V21',
-  'V42',
-  'V93',
-  'V198',
-  'V102',
-];
+const bullyingColumns = ['V14', 'V15', 'V197', 'V17', 'V18', 'V19', 'V20', 'V21', 'V42', 'V93', 'V198', 'V102'];
 /** Synthetic answers to the bullying questions (codes in issue #11), repeated within each class. A question without an answer is empty. */
 const bullyingAnswers = [
   // All five criteria: several persons, or one person who is older.
@@ -84,19 +70,14 @@ const responses = classes
     vATTR4: '',
     vDATE: '2026-01-01',
     V1: String((index % 3) + 1),
-    ...Object.fromEntries(
-      bullyingColumns.map((column, position) => [column, bullying[position]]),
-    ),
+    ...Object.fromEntries(bullyingColumns.map((column, position) => [column, bullying[position]])),
     V57: index % 4 === 0 ? freeText : '',
   }));
 
 /** All columns of all responses, all values quoted. */
 function csv(delimiter) {
-  const line = (values) =>
-    `${values.map((value) => `"${value.replaceAll('"', '""')}"`).join(delimiter)}\n`;
-  return [Object.keys(responses[0]), ...responses.map(Object.values)]
-    .map(line)
-    .join('');
+  const line = (values) => `${values.map((value) => `"${value.replaceAll('"', '""')}"`).join(delimiter)}\n`;
+  return [Object.keys(responses[0]), ...responses.map(Object.values)].map(line).join('');
 }
 
 /** Registers a GET endpoint that answers with JSON, or with 401 without a bearer token. */
