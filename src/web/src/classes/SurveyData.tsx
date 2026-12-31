@@ -32,17 +32,14 @@ type SurveyRequest<T> = () => Promise<{
   response: Response;
 }>;
 
-async function load<T>(
-  request: SurveyRequest<T>,
-  username: string,
-): Promise<ViewState<T>> {
+async function load<T>(request: SurveyRequest<T>): Promise<ViewState<T>> {
   try {
     const { data, error, response } = await request();
     if (data) {
       return { status: 'loaded', data };
     }
     if (response.status === 403) {
-      return { status: 'failed', message: deniedMessage(username) };
+      return { status: 'failed', message: deniedMessage };
     }
     if (response.status === 401) {
       return { status: 'failed', message: signInFailedMessage };
@@ -65,20 +62,17 @@ async function load<T>(
 /** Loads survey data and shows its children with it, or why it can't be loaded. */
 export function SurveyData<T>({
   request,
-  username,
   children,
 }: {
   /** Must be stable: every new function loads again. */
   request: SurveyRequest<T>;
-  /** Named in the message if the account has no access. */
-  username: string;
   children: (data: T) => ReactNode;
 }) {
   const [view, setView] = useState<ViewState<T>>({ status: 'loading' });
 
   useEffect(() => {
     let active = true;
-    void load(request, username).then((next) => {
+    void load(request).then((next) => {
       if (active) {
         setView(next);
       }
@@ -86,7 +80,7 @@ export function SurveyData<T>({
     return () => {
       active = false;
     };
-  }, [request, username]);
+  }, [request]);
 
   if (view.status === 'loading') {
     return <p>Antworten werden geladen …</p>;

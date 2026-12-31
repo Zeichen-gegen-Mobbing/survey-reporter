@@ -25,7 +25,7 @@ function apiAnswering(status: number, body?: unknown) {
 const renderClasses = (client: ApiClient) =>
   render(
     <BrowserRouter>
-      <Classes client={client} username="user@example.invalid" />
+      <Classes client={client} />
     </BrowserRouter>,
   );
 
@@ -119,22 +119,6 @@ describe('Classes', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal.',
-    );
-  });
-
-  it('explains that the account has no access (403)', async () => {
-    renderClasses(apiAnswering(403));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Dein Konto user@example.invalid ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
-    );
-  });
-
-  it('says that sign-in failed if the API rejects the token (401)', async () => {
-    renderClasses(apiAnswering(401));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.',
     );
   });
 

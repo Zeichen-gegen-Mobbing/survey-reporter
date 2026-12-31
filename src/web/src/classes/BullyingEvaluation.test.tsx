@@ -72,7 +72,6 @@ async function renderAnswers(data: Partial<Data> = {}) {
       client={createApiClient('http://localhost/api', () =>
         Promise.resolve(Response.json(answer)),
       )}
-      username="user@example.invalid"
       schoolClass={{ school: 'schule-a', grade: '7', class: 'a' }}
     />,
   );
@@ -100,7 +99,6 @@ describe('BullyingEvaluation', () => {
           requests.push(request);
           return new Promise(() => {});
         })}
-        username="user@example.invalid"
         schoolClass={{ school: 'Schule Ä/B', grade: '', class: '' }}
       />,
     );
@@ -117,7 +115,6 @@ describe('BullyingEvaluation', () => {
           'http://localhost/api',
           () => new Promise(() => {}),
         )}
-        username="user@example.invalid"
         schoolClass={{ school: '', grade: '', class: '' }}
       />,
     );

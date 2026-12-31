@@ -6,25 +6,31 @@ async function signInAs(page: Page, persona: string, path = '/') {
   await page.route('**/mock-issuer/authorize?**', (route) =>
     route.continue({ url: `${route.request().url()}&persona=${persona}` }),
   );
-  await page.goto(path);
-  await expect(
-    page.getByText('Bitte melde dich mit deinem Arbeitskonto an.'),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Anmelden' }).click();
+  // The app forwards to the sign-in page by itself, which can interrupt waiting for the load event.
+  await page.goto(path, { waitUntil: 'commit' });
 }
 
-test('a Social Visionary signs in, sees the classes and signs out (web -> API -> LamaPoll)', async ({
+test('a Social Visionary signs in, sees the classes, logs out and signs in again (web -> API -> LamaPoll)', async ({
   page,
 }) => {
   await signInAs(page, 'social-visionary');
 
   await expect(
-    page.getByText('Angemeldet als Test Social Visionary'),
+    page.getByText('Test Social Visionary', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('social-visionary@example.invalid'),
   ).toBeVisible();
   await expect(page.getByRole('gridcell', { name: '10A' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Abmelden' }).click();
-  await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+  const loggedOut = page.getByRole('heading', { name: 'Du bist abgemeldet' });
+  await expect(loggedOut).toBeVisible();
+  await page.reload();
+  await expect(loggedOut).toBeVisible();
+
+  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await expect(page.getByRole('gridcell', { name: '10A' })).toBeVisible();
 });
 
 test('a Social Visionary opens a class, filters the answers and goes back', async ({
@@ -93,8 +99,9 @@ test('a user without the role sees that the account has no access', async ({
   await signInAs(page, 'no-role');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Dein Konto no-role@example.invalid ist nicht für die Umfrageauswertung freigeschaltet.',
+    'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet.',
   );
+  await expect(page.getByText('no-role@example.invalid')).toBeVisible();
 });
 
 test('a user who is not assigned sees that the account has no access', async ({

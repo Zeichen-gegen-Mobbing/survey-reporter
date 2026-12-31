@@ -11,11 +11,9 @@ import { SurveyData } from './SurveyData';
 /** The answers of one class to the bullying questions. */
 export function BullyingEvaluation({
   client,
-  username,
   schoolClass,
 }: {
   client: ApiClient;
-  username: string;
   schoolClass: SchoolClass;
 }) {
   const { school, grade, class: name } = schoolClass;
@@ -46,7 +44,7 @@ export function BullyingEvaluation({
       <h2 ref={heading} tabIndex={-1}>
         {orMissing(school)} {grade + name || 'ohne Klassenangabe'}
       </h2>
-      <SurveyData request={request} username={username}>
+      <SurveyData request={request}>
         {({ finishedResponses, situations, participants }) =>
           finishedResponses === 0 ? (
             <p>Für diese Klasse gibt es keine beendeten Antworten.</p>

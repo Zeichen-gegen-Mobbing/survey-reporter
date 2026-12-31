@@ -25,6 +25,8 @@ export default defineConfig({
       'VITE_AUTH_API_SCOPE',
     ]),
   ],
+  // The licenses of the bundled packages must be shipped with them, e.g. the font's (SIL OFL).
+  build: { license: { fileName: 'licenses.txt' } },
   server: { port: 5173, strictPort: true, proxy },
   test: {
     environment: 'jsdom',

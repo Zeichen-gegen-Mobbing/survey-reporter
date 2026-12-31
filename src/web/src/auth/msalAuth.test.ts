@@ -5,7 +5,7 @@ import {
   type AuthenticationResult,
   type IPublicClientApplication,
 } from '@azure/msal-browser';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RedirectingError } from './auth';
 import { createMsalAuth } from './msalAuth';
 
@@ -45,6 +45,8 @@ function fakeClient(overrides: Partial<IPublicClientApplication> = {}) {
 }
 
 describe('createMsalAuth', () => {
+  beforeEach(() => sessionStorage.clear());
+
   it('is signed out without an account', async () => {
     const auth = createMsalAuth(fakeClient(), apiScope);
 
@@ -176,5 +178,37 @@ describe('createMsalAuth', () => {
     await auth.signOut();
 
     expect(client.logoutRedirect).toHaveBeenCalledWith({ account });
+  });
+
+  it('remembers after a reload that the user logged out', async () => {
+    const client = fakeClient({ getAllAccounts: vi.fn(() => [account]) });
+    await createMsalAuth(client, apiScope).signOut();
+
+    const reloaded = createMsalAuth(fakeClient(), apiScope);
+
+    expect(await reloaded.start()).toEqual({ status: 'loggedOut' });
+  });
+
+  it('remembers after a reload that the logout failed', async () => {
+    const client = fakeClient({
+      logoutRedirect: vi.fn(() => Promise.reject(new Error('offline'))),
+    });
+    await expect(createMsalAuth(client, apiScope).signOut()).rejects.toThrow();
+
+    const reloaded = createMsalAuth(fakeClient(), apiScope);
+
+    expect(await reloaded.start()).toEqual({ status: 'logoutFailed' });
+  });
+
+  it('forgets the logout after the next sign-in', async () => {
+    await createMsalAuth(fakeClient(), apiScope).signOut();
+    await createMsalAuth(
+      fakeClient({ getAllAccounts: vi.fn(() => [account]) }),
+      apiScope,
+    ).start();
+
+    const expired = createMsalAuth(fakeClient(), apiScope);
+
+    expect(await expired.start()).toEqual({ status: 'signedOut' });
   });
 });

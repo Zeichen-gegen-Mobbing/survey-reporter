@@ -1,11 +1,12 @@
-import Box from '@mui/material/Box';
 import CssBaseline from '@mui/material/CssBaseline';
+import { ThemeProvider } from '@mui/material/styles';
 import { useMemo } from 'react';
 import { BrowserRouter } from 'react-router';
 import { createApiClient, type ApiClient } from './api/client';
 import type { Auth } from './auth/auth';
 import { SignIn } from './auth/SignIn';
 import { Classes } from './classes/Classes';
+import { theme } from './theme';
 
 export function App({ auth, client }: { auth: Auth; client?: ApiClient }) {
   const api = useMemo(
@@ -16,16 +17,13 @@ export function App({ auth, client }: { auth: Auth; client?: ApiClient }) {
   );
 
   return (
-    <Box component="main" sx={{ px: 3, pb: 3 }}>
+    <ThemeProvider theme={theme}>
       <CssBaseline />
-      <h1>Umfrageauswertung</h1>
       <SignIn auth={auth}>
-        {(account) => (
-          <BrowserRouter>
-            <Classes client={api} username={account.username} />
-          </BrowserRouter>
-        )}
+        <BrowserRouter>
+          <Classes client={api} />
+        </BrowserRouter>
       </SignIn>
-    </Box>
+    </ThemeProvider>
   );
 }

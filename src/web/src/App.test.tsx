@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from './api/client';
 import { App } from './App';
 import type { Auth, SessionState } from './auth/auth';
+import { deniedMessage, signInFailedMessage } from './auth/messages';
 
 const authWith = (state: SessionState): Auth => ({
   start: vi.fn(() => Promise.resolve(state)),
@@ -20,17 +21,6 @@ const clientAnswering = (response: Response) =>
   createApiClient('http://localhost/api', () => Promise.resolve(response));
 
 describe('App', () => {
-  it('shows the heading and the sign-in', async () => {
-    render(<App auth={authWith({ status: 'signedOut' })} />);
-
-    expect(
-      screen.getByRole('heading', { name: 'Umfrageauswertung' }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByRole('button', { name: 'Anmelden' }),
-    ).toBeInTheDocument();
-  });
-
   it('shows the classes after sign-in', async () => {
     const classes = [
       { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 12 },
@@ -44,6 +34,19 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
+  it('says that sign-in failed if the API rejects the token (401)', async () => {
+    render(
+      <App
+        auth={signedIn}
+        client={clientAnswering(new Response(null, { status: 401 }))}
+      />,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      signInFailedMessage,
+    );
+  });
+
   it('names the account without access and lets it sign out', async () => {
     render(
       <App
@@ -52,9 +55,8 @@ describe('App', () => {
       />,
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Dein Konto user@example.invalid ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(deniedMessage);
+    expect(screen.getByText('user@example.invalid')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Abmelden' })).toBeVisible();
   });
 });
