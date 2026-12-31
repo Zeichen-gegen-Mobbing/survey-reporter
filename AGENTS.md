@@ -44,8 +44,8 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 - Git uses SHA-256 object IDs here; tools that expect 40-character hashes (e.g. SourceLink) fail.
 - In Git Bash, `git show` with a ref that contains a slash (e.g. `origin/main:.gitignore`) needs `MSYS_NO_PATHCONV=1`.
 - In Git Bash, start every command that needs `pnpm` with `eval "$(fnm env --shell bash)" && fnm use`, in the repository root: `fnm use` fails in `src/web`, which has no `.node-version`.
-- `dotnet test` and the web checks can run long: run them one at a time.
-- The Static Web Apps emulator (`swa start`) looks for `staticwebapp.config.json` under the current folder, not the served one: pass `--swa-config-location <folder>`.
+- `dotnet test` and the web checks can run long: run them one at a time. Unit tests with the MUI X Data Grid can time out on a busy machine: rerun them alone before you look for a bug.
+- The Static Web Apps emulator (`swa start`) looks for `staticwebapp.config.json` under the current folder, not the served one: pass `--swa-config-location <folder>`. It serves `.md` files as `application/octet-stream`.
 - **Instructions for the maintainer** to try something are complete, including the setup, e.g. `fnm use` first if `pnpm` isn't found.
 - **Leave the maintainer's servers alone.** Before you start servers, check whether the ports of `pnpm dev` (5173, 7071-7073) are in use. Don't call, stop or reuse what runs there (local end-to-end tests reuse it automatically). Use other ports, or report what you couldn't test.
 - **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md). Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
@@ -66,16 +66,32 @@ The maintainer asked for these in reviews:
 - Prefer a maintained library over own code, and an injected service over a static class.
 - No speculative risks and no safeguards nobody asked for (YAGNI), in code, decision records and reviews. The NFRs and concrete vulnerabilities still count.
 - A pull request delivers something usable, connected to the real data flow, not isolated logic. It shows only its own changes: don't merge another open branch into it. A stacked pull request is reviewed only after its base is merged.
-- Each page is independent and loads only its own data.
+- One endpoint returns the data of all classes. The web app loads it once after sign-in and keeps it in memory; the pages stay independent of each other in the UI.
 - Search, filter and sorting state goes into URL query parameters, never anything that contains survey answers. Prefer query parameters over long paths, in page and API URLs.
 - Headings are short and plain, without field labels.
 - One library per purpose across the app; if it can't do something, switch entirely. Keep the first version of a feature small.
-- Only services in Core (e.g. `SurveyService`) use `LamaPollClient`.
+- Only `LamaPollSurveyClient` uses `LamaPollClient`, only `SurveyService` uses `ISurveyClient`, and functions call only Core services.
+- Provider-specific code lives in its own namespace (e.g. `LamaPoll`) behind a Core interface. A client has one function per external endpoint; a service combines them.
+- Models hold only data, logic lives in services. One type per file. Use a type per kind (e.g. `ChoiceQuestion`, `FreeTextQuestion`) instead of a type enum.
+- The API has its own models but reuses Core models that would be identical.
+- Fix older code that breaks these structure rules only when you change the file anyway.
 - No `ConfigureAwait(false)`: this repository isn't library code.
 - Error bodies of the API are `ProblemDetails`. It doesn't answer 502: it is no proxy or gateway.
 - API behavior that applies to several functions (error answers, response headers) goes into worker middleware, not a helper that each function calls. One function per file.
 - Prefer the framework's binding over custom attributes (query parameters: a parameter named `query`, see [0002](docs/decisions/0002-api-contract.md)).
 - OpenTofu: name a resource `this` unless there are several of the same type. Put locals that several files use into `locals.tf`. Write resource names inline instead of in locals. The production environment is abbreviated `prd`.
+
+## Technical pitfalls
+
+- **pnpm overrides:** `pkg@x.y.z` also rewrites ranges that contain `x.y.z` (e.g. `^x.0.0`), not only that exact version.
+- **OpenTofu:** on Windows, `tofu test -filter` needs backslashes (`tests\naming.tftest.hcl`); with forward slashes it reports success with 0 tests. `tofu validate` and `tofu test` don't check whether a Function App's `runtime_version` exists.
+- **Local end-to-end runs:** use the production build, and `--workers=1` for Firefox. Other ports also need the app's origin in `allowedRedirectUris` of `scripts/mock-issuer.mjs` and matching `VITE_AUTH_AUTHORITY` and `VITE_AUTH_KNOWN_AUTHORITIES`.
+- **Playwright:** WebKit on Linux replaces spaces in download names with `_`.
+- **Vite:** list packages loaded with a dynamic `import()` in `optimizeDeps.include`, otherwise the dev server finds them late and reloads the page.
+- **React:** a page that takes the class from the query needs a `key` per class, otherwise it keeps the state of the previous one.
+- **Text selection:** the offsets of a `textarea` refer to the element's `value`, which has `\n` where the original text has `\r\n`.
+- **MSAL:** a page restored from the back/forward cache keeps the old account.
+- **Charts and PDFs:** MUI X clips bar labels placed outside the bars. SVGs rendered in jsdom lose `text-anchor`, so check PDFs visually.
 
 ## Learnings
 
