@@ -139,7 +139,8 @@ describe('SignIn', () => {
     { status: 'denied' },
     { status: 'error' },
     { status: 'logoutFailed' },
-  ])('has the same top bar when $status', async (state) => {
+    { status: 'signedIn', account: { name: '[NAME]', username: '[NAME]' } },
+  ])('has the same top bar and license link when $status', async (state) => {
     render(<SignIn auth={fakeAuth(state)}>{content}</SignIn>);
 
     await waitFor(() =>
@@ -150,6 +151,11 @@ describe('SignIn', () => {
         name: 'Umfrageauswertung',
       }),
     ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('contentinfo')).getByRole('link', {
+        name: 'Lizenzen',
+      }),
+    ).toHaveAttribute('href', '/licenses.txt');
   });
 
   it('explains that the account has no access if sign-in was denied', async () => {

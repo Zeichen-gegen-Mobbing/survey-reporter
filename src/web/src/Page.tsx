@@ -2,13 +2,14 @@ import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
+import Link from '@mui/material/Link';
 import Toolbar from '@mui/material/Toolbar';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import type { Account } from './auth/auth';
 
-/** The top bar and the content below it. */
+/** The top bar, the content and the footer. */
 export function Page({
   account,
   onSignOut,
@@ -90,6 +91,11 @@ export function Page({
       </AppBar>
       <Container component="main" maxWidth="xl" sx={{ py: 3 }}>
         {children}
+      </Container>
+      <Container component="footer" maxWidth="xl" sx={{ pb: 2 }}>
+        <Link href="/licenses.txt" variant="caption" color="textSecondary">
+          Lizenzen
+        </Link>
       </Container>
     </>
   );
