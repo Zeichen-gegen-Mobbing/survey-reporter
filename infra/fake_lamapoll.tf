@@ -1,12 +1,34 @@
 # Only in stg: the fake LamaPoll API (tools/fake-lamapoll) with synthetic data as its own Function App,
 # because stg never gets the LamaPoll key (decision 0005).
 
+# Its own account: the fake's identity must not reach the API's deployment package.
+# "f" instead of "-fake", so the name stays within 24 characters.
+# tflint-ignore: azurerm_resources_missing_prevent_destroy
+resource "azurerm_storage_account" "fake_lamapoll" {
+  count = local.isStaging ? 1 : 0
+
+  name                     = "st${var.workload}f${var.environment}${local.region}${var.name_suffix}${random_string.suffix.result}"
+  resource_group_name      = data.azurerm_resource_group.this.name
+  location                 = var.location
+  account_kind             = "StorageV2"
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+
+  shared_access_key_enabled       = false
+  default_to_oauth_authentication = true
+  allow_nested_items_to_be_public = false
+  https_traffic_only_enabled      = true
+  min_tls_version                 = "TLS1_2"
+
+  tags = local.tags
+}
+
 # tflint-ignore: azurerm_resources_missing_prevent_destroy
 resource "azurerm_storage_container" "fake_lamapoll" {
   count = local.isStaging ? 1 : 0
 
   name                  = "fake-lamapoll-package"
-  storage_account_id    = azurerm_storage_account.this.id
+  storage_account_id    = azurerm_storage_account.fake_lamapoll[0].id
   container_access_type = "private"
 }
 
@@ -36,13 +58,13 @@ resource "azurerm_function_app_flex_consumption" "fake_lamapoll" {
   maximum_instance_count = var.function_maximum_instance_count
 
   storage_container_type      = "blobContainer"
-  storage_container_endpoint  = "${azurerm_storage_account.this.primary_blob_endpoint}${azurerm_storage_container.fake_lamapoll[0].name}"
+  storage_container_endpoint  = "${azurerm_storage_account.fake_lamapoll[0].primary_blob_endpoint}${azurerm_storage_container.fake_lamapoll[0].name}"
   storage_authentication_type = "SystemAssignedIdentity"
 
   app_settings = {
     # Host storage with the managed identity, see function_app.tf.
     "AzureWebJobsStorage"              = ""
-    "AzureWebJobsStorage__accountName" = azurerm_storage_account.this.name
+    "AzureWebJobsStorage__accountName" = azurerm_storage_account.fake_lamapoll[0].name
 
     "SURVEY_NAME" = var.lamapoll_survey_name
   }
@@ -64,7 +86,7 @@ resource "azurerm_function_app_flex_consumption" "fake_lamapoll" {
 resource "azurerm_role_assignment" "fake_lamapoll_storage" {
   count = local.isStaging ? 1 : 0
 
-  scope                = azurerm_storage_account.this.id
+  scope                = azurerm_storage_account.fake_lamapoll[0].id
   role_definition_name = "Storage Blob Data Owner"
   principal_id         = azurerm_function_app_flex_consumption.fake_lamapoll[0].identity[0].principal_id
   principal_type       = "ServicePrincipal"

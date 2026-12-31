@@ -103,6 +103,14 @@ override_resource {
 }
 
 override_resource {
+  target = azurerm_storage_account.fake_lamapoll
+  values = {
+    id                    = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Storage/storageAccounts/stfaketest"
+    primary_blob_endpoint = "https://stfaketest.blob.core.windows.net/"
+  }
+}
+
+override_resource {
   target = random_string.suffix
   values = {
     result = "a1b2"
@@ -181,5 +189,32 @@ run "api_reads_the_surveys_from_the_fake_lamapoll" {
   assert {
     condition     = one(azurerm_function_app_flex_consumption.fake_lamapoll[*].https_only) && !one(azurerm_function_app_flex_consumption.fake_lamapoll[*].webdeploy_publish_basic_authentication_enabled)
     error_message = "The fake LamaPoll API must be HTTPS only and must not allow basic publishing credentials."
+  }
+}
+
+# The fake runs pull request code and is open to anyone, so its identity must not reach the API's package.
+run "fake_lamapoll_has_its_own_storage" {
+  plan_options {
+    target = [azurerm_function_app_flex_consumption.fake_lamapoll, azurerm_role_assignment.fake_lamapoll_storage]
+  }
+
+  assert {
+    condition     = one(azurerm_role_assignment.fake_lamapoll_storage[*].scope) == one(azurerm_storage_account.fake_lamapoll[*].id)
+    error_message = "The fake LamaPoll API's identity must have access to its own storage account only (least privilege)."
+  }
+
+  assert {
+    condition     = one(azurerm_function_app_flex_consumption.fake_lamapoll[*].app_settings["AzureWebJobsStorage__accountName"]) == one(azurerm_storage_account.fake_lamapoll[*].name) && startswith(one(azurerm_function_app_flex_consumption.fake_lamapoll[*].storage_container_endpoint), "https://stfaketest.")
+    error_message = "The fake LamaPoll API must keep its host state and package in its own storage account."
+  }
+
+  assert {
+    condition     = one(azurerm_storage_account.fake_lamapoll[*].name) == "stsurvrepfstggwc1234a1b2"
+    error_message = "The fake's storage account name must stay within Azure's 24 characters."
+  }
+
+  assert {
+    condition     = !one(azurerm_storage_account.fake_lamapoll[*].shared_access_key_enabled) && !one(azurerm_storage_account.fake_lamapoll[*].allow_nested_items_to_be_public) && one(azurerm_storage_account.fake_lamapoll[*].min_tls_version) == "TLS1_2"
+    error_message = "The fake's storage must not allow shared keys or public blobs and must require TLS 1.2."
   }
 }
