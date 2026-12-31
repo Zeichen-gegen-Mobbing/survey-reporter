@@ -17,7 +17,7 @@ describe('production build', () => {
     const result = await build({ logLevel: 'silent', build: { write: false } });
 
     const [{ output }] = [result].flat() as Rolldown.RolldownOutput[];
-    const licenses = output.find((file) => file.fileName === 'licenses.md');
+    const licenses = output.find((file) => file.fileName === 'licenses.txt');
 
     expect(licenses?.type === 'asset' && licenses.source).toContain(
       'SIL OPEN FONT LICENSE',
