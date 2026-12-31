@@ -62,7 +62,7 @@ Checked against Microsoft docs in December 2026:
 
 ### PDF generation
 
-The API returns the results of a class with the anonymity rules of #10 applied. The browser lets the user edit the free text (#7) and creates the PDF. Edited free text therefore never leaves the browser, and no temporary files are written (NFR-21). Both libraries are loaded only when a report is created. The font is Red Hat Display from its Fontsource package (OFL-1.1), served by the app. pdfmake needs its WOFF files, because it fails to embed the WOFF2 ones.
+The API returns the results of all classes at once, with the anonymity rules of #10 applied to the reports. The browser lets the user edit the free text (#7) and creates the PDF. Edited free text therefore never leaves the browser, and no temporary files are written (NFR-21). Both libraries are loaded only when a report is created. The font is Red Hat Display from its Fontsource package (OFL-1.1), served by the app. pdfmake needs its WOFF files, because it fails to embed the WOFF2 ones.
 
 ## Considered options
 
