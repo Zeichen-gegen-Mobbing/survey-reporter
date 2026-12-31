@@ -2,16 +2,30 @@ import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createApiClient, type ApiClient } from '../api/client';
 import { RedirectingError } from '../auth/auth';
+import type { ClassResults } from './classPath';
 import { SurveyData } from './SurveyData';
 
+function classOf(school: string): ClassResults {
+  return {
+    school,
+    grade: '5',
+    class: 'a',
+    finishedResponses: 1,
+    bullying: { situations: 0, participants: [] },
+    report: { content: 'None', hiddenQuestions: 0, questions: [] },
+  };
+}
+
 function pendingRequest() {
-  let resolve: (data: string) => void = () => {};
-  const response = new Promise<{ data: string; response: Response }>((done) => {
-    resolve = (data) => done({ data, response: new Response() });
-  });
+  let resolve: (data: ClassResults[]) => void = () => {};
+  const response = new Promise<{ data: ClassResults[]; response: Response }>(
+    (done) => {
+      resolve = (data) => done({ data, response: new Response() });
+    },
+  );
   return {
     request: () => response,
-    answer: (data: string) => act(async () => resolve(data)),
+    answer: (school: string) => act(async () => resolve([classOf(school)])),
   };
 }
 
@@ -41,16 +55,16 @@ describe('SurveyData', () => {
     const second = pendingRequest();
     const view = (request: typeof first.request) => (
       <SurveyData request={request} username="user@example.invalid">
-        {(data) => <p>{data}</p>}
+        {(classes) => <p>{classes[0]?.school}</p>}
       </SurveyData>
     );
     const { rerender } = render(view(first.request));
 
     rerender(view(second.request));
-    await second.answer('second class');
-    await first.answer('first class');
+    await second.answer('second school');
+    await first.answer('first school');
 
-    expect(screen.getByText('second class')).toBeInTheDocument();
+    expect(screen.getByText('second school')).toBeInTheDocument();
   });
 
   it('shows that the responses are loading', () => {

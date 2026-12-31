@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { components } from '../api/schema';
 import { RedirectingError } from '../auth/auth';
 import { deniedMessage, signInFailedMessage } from '../auth/messages';
+import type { ClassResults } from './classPath';
 
 type LamaPollProblem = components['schemas']['LamaPollProblem'];
 
-type ViewState<T> =
+type ViewState =
   | { status: 'loading' }
-  | { status: 'loaded'; data: T }
+  | { status: 'loaded'; data: ClassResults[] }
   | { status: 'failed'; message: string };
 
 const lamaPollMessages: Record<LamaPollProblem['error'], string> = {
@@ -26,16 +27,16 @@ const generalMessage =
   'Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal.';
 
 /** An API call with openapi-fetch. */
-type SurveyRequest<T> = () => Promise<{
-  data?: T;
+type SurveyRequest = () => Promise<{
+  data?: ClassResults[];
   error?: LamaPollProblem;
   response: Response;
 }>;
 
-async function load<T>(
-  request: SurveyRequest<T>,
+async function load(
+  request: SurveyRequest,
   username: string,
-): Promise<ViewState<T>> {
+): Promise<ViewState> {
   try {
     const { data, error, response } = await request();
     if (data) {
@@ -63,18 +64,18 @@ async function load<T>(
 }
 
 /** Loads survey data and shows its children with it, or why it can't be loaded. */
-export function SurveyData<T>({
+export function SurveyData({
   request,
   username,
   children,
 }: {
   /** Must be stable: every new function loads again. */
-  request: SurveyRequest<T>;
+  request: SurveyRequest;
   /** Named in the message if the account has no access. */
   username: string;
-  children: (data: T) => ReactNode;
+  children: (classes: ClassResults[]) => ReactNode;
 }) {
-  const [view, setView] = useState<ViewState<T>>({ status: 'loading' });
+  const [view, setView] = useState<ViewState>({ status: 'loading' });
 
   useEffect(() => {
     let active = true;
