@@ -9,6 +9,6 @@ export const classResults = (
   class: 'a',
   finishedResponses: 12,
   bullying: { situations: 0, participants: [] },
-  report: { content: 'Full', hiddenQuestions: 0, questions: [] },
+  report: { anonymityLevel: 'Everything', hiddenQuestions: 0, questions: [] },
   ...changes,
 });

@@ -55,7 +55,7 @@ describe('report layout', () => {
         reportDocument(
           classResults({
             report: {
-              content: 'Full',
+              anonymityLevel: 'Everything',
               hiddenQuestions: 0,
               questions: [question],
             },

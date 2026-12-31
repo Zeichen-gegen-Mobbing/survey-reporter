@@ -45,16 +45,16 @@ runtime:
         });
 
         test("returns the report as far as the anonymity rules allow", function () {
-          const { content, hiddenQuestions, questions } = find("schule-a", "10", "a").report;
-          expect({ content, hiddenQuestions }).to.deep.equal({ content: "Full", hiddenQuestions: 1 });
+          const { anonymityLevel, hiddenQuestions, questions } = find("schule-a", "10", "a").report;
+          expect({ anonymityLevel, hiddenQuestions }).to.deep.equal({ anonymityLevel: "Everything", hiddenQuestions: 1 });
           expect(questions[0].type).to.equal("Matrix");
           expect(questions.some((question) => question.freeTexts.length > 0)).to.equal(true);
 
           const small = find("schule-b", "8", "b").report;
-          expect(small.content).to.equal("PercentagesOnly");
+          expect(small.anonymityLevel).to.equal("PercentagesOnly");
           expect(small.questions.some((question) => question.answers !== null || question.freeTexts.length > 0)).to.equal(false);
 
-          expect(find("schule-b", "5/6", "a").report).to.deep.equal({ content: "None", hiddenQuestions: 0, questions: [] });
+          expect(find("schule-b", "5/6", "a").report).to.deep.equal({ anonymityLevel: "NoReport", hiddenQuestions: 0, questions: [] });
         });
 
         test("must not be stored", function () {

@@ -91,7 +91,7 @@ export interface components {
       };
       report: {
         /** @enum {unknown} */
-        content: 'None' | 'PercentagesOnly' | 'Full';
+        anonymityLevel: 'NoReport' | 'PercentagesOnly' | 'Everything';
         hiddenQuestions: number;
         questions: {
           text: string;

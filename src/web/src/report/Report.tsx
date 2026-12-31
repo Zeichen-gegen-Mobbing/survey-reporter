@@ -32,7 +32,7 @@ export function Report({ classes }: { classes: ClassResults[] }) {
         Freitexte prüfen: {orMissing(schoolClass.school)}{' '}
         {orMissingClass(schoolClass)}
       </h2>
-      {results && results.report.content !== 'None' ? (
+      {results && results.report.anonymityLevel !== 'NoReport' ? (
         <FreeTextReview key={classPath(schoolClass)} results={results} />
       ) : (
         <p>{tooFewResponsesText}</p>

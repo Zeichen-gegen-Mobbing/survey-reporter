@@ -6,21 +6,21 @@ import { percentagesOnlyText, tooFewResponsesText } from './reportTexts';
 import type { ReportedClass } from './reportTypes';
 import { useReportDownload } from './useReportDownload';
 
-const hints: Record<ReportedClass['report']['content'], string> = {
-  None: tooFewResponsesText,
+const hints: Record<ReportedClass['report']['anonymityLevel'], string> = {
+  NoReport: tooFewResponsesText,
   PercentagesOnly: percentagesOnlyText,
-  Full: 'Vor dem Herunterladen prüfst du die Freitexte.',
+  Everything: 'Vor dem Herunterladen prüfst du die Freitexte.',
 };
 
 /** Downloads the report, or opens the page to review its free text first. */
 export function ReportButton({ results }: { results: ReportedClass }) {
-  const { content } = results.report;
+  const { anonymityLevel } = results.report;
   const { state } = useLocation();
   const { download, isCreating, message } = useReportDownload();
 
   return (
     <Box sx={{ my: 2 }}>
-      {content === 'Full' ? (
+      {anonymityLevel === 'Everything' ? (
         <Button
           variant="contained"
           component={Link}
@@ -32,7 +32,7 @@ export function ReportButton({ results }: { results: ReportedClass }) {
       ) : (
         <Button
           variant="contained"
-          disabled={content === 'None' || isCreating}
+          disabled={anonymityLevel === 'NoReport' || isCreating}
           onClick={() => void download(results)}
         >
           Bericht herunterladen
@@ -42,7 +42,7 @@ export function ReportButton({ results }: { results: ReportedClass }) {
         role="status"
         sx={{ mt: 0.75, fontSize: 14, color: 'text.secondary' }}
       >
-        {message ?? hints[content]}
+        {message ?? hints[anonymityLevel]}
       </Box>
     </Box>
   );

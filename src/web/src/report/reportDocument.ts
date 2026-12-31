@@ -16,8 +16,11 @@ const columnGap = 20;
 export const chartWidth = ({ freeTexts }: ReportQuestion) =>
   freeTexts.length > 0 ? contentWidth - textsWidth - columnGap : contentWidth;
 
-const hints = ({ content, hiddenQuestions }: ReportedClass['report']) => [
-  ...(content === 'PercentagesOnly' ? [percentagesOnlyText] : []),
+const hints = ({
+  anonymityLevel,
+  hiddenQuestions,
+}: ReportedClass['report']) => [
+  ...(anonymityLevel === 'PercentagesOnly' ? [percentagesOnlyText] : []),
   ...(hiddenQuestions > 0
     ? [
         `${hiddenQuestions === 1 ? 'Eine Frage fehlt' : `${hiddenQuestions} Fragen fehlen`}, weil weniger als 5 Personen geantwortet haben.`,

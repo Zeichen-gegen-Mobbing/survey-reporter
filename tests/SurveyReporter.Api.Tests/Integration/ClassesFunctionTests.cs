@@ -50,12 +50,12 @@ public class ClassesFunctionTests
                         }
                       }]
                     },
-                    "report": { "content": "None", "hiddenQuestions": 0, "questions": [] }
+                    "report": { "anonymityLevel": "NoReport", "hiddenQuestions": 0, "questions": [] }
                   },
                   {
                     "school": "schule-b", "grade": "8", "class": "b", "finishedResponses": 5,
                     "bullying": { "situations": 0, "participants": [] },
-                    "report": { "content": "PercentagesOnly", "hiddenQuestions": 1, "questions": [] }
+                    "report": { "anonymityLevel": "PercentagesOnly", "hiddenQuestions": 1, "questions": [] }
                   }
                 ]
                 """))).IsTrue().Because(response.Body);
@@ -106,8 +106,8 @@ public class ClassesFunctionTests
 
     [Test]
     [Arguments(9, "PercentagesOnly", false)]
-    [Arguments(10, "Full", true)]
-    public async Task ReturnsTheReportWithFreeTextOnlyIfItIsAnonymous(int responses, string content, bool hasFreeText)
+    [Arguments(10, "Everything", true)]
+    public async Task ReturnsTheReportWithFreeTextOnlyIfItIsAnonymous(int responses, string level, bool hasFreeText)
     {
         const string questions = """
             [{"pagePosition":1,"position":1,"question":{"de":"Text?"},"type":"INPUT",
@@ -119,7 +119,7 @@ public class ClassesFunctionTests
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
         await Assert.That(response.Headers.CacheControl.ToString()).IsEqualTo("no-store");
-        await Assert.That((string?)JsonNode.Parse(response.Body)![0]!["report"]!["content"]).IsEqualTo(content);
+        await Assert.That((string?)JsonNode.Parse(response.Body)![0]!["report"]!["anonymityLevel"]).IsEqualTo(level);
         await Assert.That(response.Body.Contains("SYNTHETIC-TEXT", StringComparison.Ordinal)).IsEqualTo(hasFreeText);
         await Assert.That(string.Join("\n", response.Logs)).DoesNotContain("SYNTHETIC").And.DoesNotContain("schule-a");
     }

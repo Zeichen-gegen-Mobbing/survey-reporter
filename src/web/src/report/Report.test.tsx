@@ -31,7 +31,7 @@ const question = (
 });
 const results = classResults({
   report: {
-    content: 'Full',
+    anonymityLevel: 'Everything',
     hiddenQuestions: 0,
     questions: [
       question('Seit wann?', 'SingleChoice', []),
@@ -156,7 +156,11 @@ describe('Report', () => {
   it('offers no report for fewer than 5 responses', () => {
     renderReport(
       classResults({
-        report: { content: 'None', hiddenQuestions: 0, questions: [] },
+        report: {
+          anonymityLevel: 'NoReport',
+          hiddenQuestions: 0,
+          questions: [],
+        },
       }),
     );
 

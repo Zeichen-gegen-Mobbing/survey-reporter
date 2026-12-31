@@ -21,7 +21,7 @@ const textOf = (
       classResults({
         finishedResponses,
         report: {
-          content: 'Full',
+          anonymityLevel: 'Everything',
           hiddenQuestions: 0,
           questions: [question],
           ...changes,
@@ -65,7 +65,7 @@ describe('reportDocument', () => {
   it('says that only percentages are shown, without the number of answers', () => {
     const text = textOf(
       {
-        content: 'PercentagesOnly',
+        anonymityLevel: 'PercentagesOnly',
         questions: [{ ...question, answers: null, freeTexts: [] }],
       },
       7,

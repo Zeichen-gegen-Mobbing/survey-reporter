@@ -194,11 +194,11 @@
           "report": {
             "type": "object",
             "properties": {
-              "content": {
+              "anonymityLevel": {
                 "enum": [
-                  "None",
+                  "NoReport",
                   "PercentagesOnly",
-                  "Full"
+                  "Everything"
                 ]
               },
               "hiddenQuestions": {
@@ -310,7 +310,7 @@
               }
             },
             "required": [
-              "content",
+              "anonymityLevel",
               "hiddenQuestions",
               "questions"
             ]

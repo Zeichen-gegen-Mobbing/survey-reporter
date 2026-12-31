@@ -34,17 +34,17 @@ public class SurveyServiceReportTests
         """;
 
     [Test]
-    [Arguments(1, ReportContent.None)]
-    [Arguments(4, ReportContent.None)]
-    [Arguments(5, ReportContent.PercentagesOnly)]
-    [Arguments(9, ReportContent.PercentagesOnly)]
-    [Arguments(10, ReportContent.Full)]
-    public async Task TheNumberOfFinishedResponsesDecidesOnTheContent(int responses, ReportContent content)
+    [Arguments(1, AnonymityLevel.NoReport)]
+    [Arguments(4, AnonymityLevel.NoReport)]
+    [Arguments(5, AnonymityLevel.PercentagesOnly)]
+    [Arguments(9, AnonymityLevel.PercentagesOnly)]
+    [Arguments(10, AnonymityLevel.Everything)]
+    public async Task TheNumberOfFinishedResponsesDecidesOnTheAnonymityLevel(int responses, AnonymityLevel level)
     {
         var report = await GetReport([Single], Repeat(responses, ("V2", "1")));
 
-        await Assert.That(report.Content).IsEqualTo(content);
-        await Assert.That(report.Questions.Count).IsEqualTo(content == ReportContent.None ? 0 : 1);
+        await Assert.That(report.AnonymityLevel).IsEqualTo(level);
+        await Assert.That(report.Questions.Count).IsEqualTo(level == AnonymityLevel.NoReport ? 0 : 1);
     }
 
     [Test]

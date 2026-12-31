@@ -71,7 +71,7 @@ describe('App', () => {
     );
     const results = classResults({
       report: {
-        content: 'Full',
+        anonymityLevel: 'Everything',
         hiddenQuestions: 0,
         questions: [
           {

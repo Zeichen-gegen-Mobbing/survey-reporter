@@ -12,7 +12,7 @@ function classOf(school: string): ClassResults {
     class: 'a',
     finishedResponses: 1,
     bullying: { situations: 0, participants: [] },
-    report: { content: 'None', hiddenQuestions: 0, questions: [] },
+    report: { anonymityLevel: 'NoReport', hiddenQuestions: 0, questions: [] },
   };
 }
 

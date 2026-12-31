@@ -63,20 +63,20 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     /// <summary>Applies the anonymity rules of issue #10.</summary>
     private static ClassReport EvaluateReport(IReadOnlyList<Question> questions, List<IReadOnlyDictionary<string, string>> finished)
     {
-        var content = finished.Count switch
+        var level = finished.Count switch
         {
-            < 5 => ReportContent.None,
-            < 10 => ReportContent.PercentagesOnly,
-            _ => ReportContent.Full,
+            < 5 => AnonymityLevel.NoReport,
+            < 10 => AnonymityLevel.PercentagesOnly,
+            _ => AnonymityLevel.Everything,
         };
-        if (content == ReportContent.None)
+        if (level == AnonymityLevel.NoReport)
         {
-            return new ClassReport(content, HiddenQuestions: 0, []);
+            return new ClassReport(level, HiddenQuestions: 0, []);
         }
 
         var evaluated = questions
             .Where(question => !question.Variables.Contains(IntroductionVariable))
-            .Where(question => question.Type != QuestionType.Input || content == ReportContent.Full)
+            .Where(question => question.Type != QuestionType.Input || level == AnonymityLevel.Everything)
             .Select(question => (
                 Question: question,
                 Answered: finished.Where(answers => question.Variables.Any(variable => IsAnswered(answers[variable]))).ToList()))
@@ -86,9 +86,9 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
             .ToList();
 
         return new ClassReport(
-            content,
+            level,
             evaluated.Count - shown.Count,
-            [.. shown.Select(item => EvaluateQuestion(item.Question, item.Answered, isFull: content == ReportContent.Full))]);
+            [.. shown.Select(item => EvaluateQuestion(item.Question, item.Answered, isFull: level == AnonymityLevel.Everything))]);
     }
 
     /// <param name="question">The question.</param>

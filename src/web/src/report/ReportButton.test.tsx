@@ -10,9 +10,11 @@ vi.mock('./downloadReport', () => ({
   downloadReport: vi.fn(() => Promise.resolve()),
 }));
 
-function renderButton(content: ReportedClass['report']['content']) {
+function renderButton(
+  anonymityLevel: ReportedClass['report']['anonymityLevel'],
+) {
   const results = classResults({
-    report: { content, hiddenQuestions: 0, questions: [] },
+    report: { anonymityLevel, hiddenQuestions: 0, questions: [] },
   });
   render(<ReportButton results={results} />, { wrapper: BrowserRouter });
   return results;
@@ -28,7 +30,7 @@ describe('ReportButton', () => {
   });
 
   it('offers no report for fewer than 5 responses', () => {
-    renderButton('None');
+    renderButton('NoReport');
 
     expect(downloadButton()).toBeDisabled();
     expect(screen.getByRole('status')).toHaveTextContent('Erst ab 5');
@@ -48,7 +50,7 @@ describe('ReportButton', () => {
   });
 
   it('links to the review of the free text', () => {
-    renderButton('Full');
+    renderButton('Everything');
 
     expect(
       screen.getByRole('link', { name: 'Bericht erstellen' }),
