@@ -1,4 +1,5 @@
-# Staging environments (decision 0005): the Key Vault can be destroyed and holds a random secret instead of the LamaPoll key.
+# Staging environments (decision 0005): the Key Vault can be destroyed and holds a random secret instead of the LamaPoll key,
+# and the API reads from the fake LamaPoll API.
 # Azure providers are mocked, so the tests need no Azure access.
 # All IDs are synthetic placeholders, never real tenant or subscription IDs.
 
@@ -93,6 +94,15 @@ mock_provider "azuread" {
 }
 
 override_resource {
+  target = azurerm_function_app_flex_consumption.fake_lamapoll
+  values = {
+    id               = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Web/sites/func-fake-test"
+    default_hostname = "func-fake-test.azurewebsites.net"
+    identity         = { principal_id = "66666666-6666-6666-6666-666666666666" }
+  }
+}
+
+override_resource {
   target = random_string.suffix
   values = {
     result = "a1b2"
@@ -141,5 +151,35 @@ run "random_secret_replaces_the_lamapoll_key" {
   assert {
     condition     = one(azurerm_key_vault_secret.lamapoll_api_key[*].value_wo_version) == 1
     error_message = "The secret must be write-only, so its value never gets into the state (NFR-31)."
+  }
+}
+
+run "api_reads_the_surveys_from_the_fake_lamapoll" {
+  variables {
+    lamapoll_survey_name = "test-survey"
+  }
+
+  plan_options {
+    target = [azurerm_function_app_flex_consumption.this, azurerm_role_assignment.fake_lamapoll_storage]
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__BaseUrl"] == "https://func-fake-test.azurewebsites.net/api/v2"
+    error_message = "In staging the API must call the fake LamaPoll API, never the real one."
+  }
+
+  assert {
+    condition     = one(azurerm_function_app_flex_consumption.fake_lamapoll[*].app_settings["SURVEY_NAME"]) == azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__SurveyName"]
+    error_message = "The fake LamaPoll API must have the survey the API looks for."
+  }
+
+  assert {
+    condition     = one(azurerm_service_plan.fake_lamapoll[*].sku_name) == "FC1" && length(one(azurerm_function_app_flex_consumption.fake_lamapoll[*].always_ready)) == 0
+    error_message = "The fake LamaPoll API must scale to zero (NFR-51)."
+  }
+
+  assert {
+    condition     = one(azurerm_function_app_flex_consumption.fake_lamapoll[*].https_only) && !one(azurerm_function_app_flex_consumption.fake_lamapoll[*].webdeploy_publish_basic_authentication_enabled)
+    error_message = "The fake LamaPoll API must be HTTPS only and must not allow basic publishing credentials."
   }
 }
