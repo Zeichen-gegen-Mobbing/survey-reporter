@@ -28,7 +28,6 @@ export function BullyingEvaluation({
           component={Link}
           to={{ pathname: '/', search: state?.tableQuery }}
           state={{ lastOpened: schoolClass }}
-          sx={{ textTransform: 'none' }}
         >
           ← Zurück zur Klassenauswahl
         </Button>
