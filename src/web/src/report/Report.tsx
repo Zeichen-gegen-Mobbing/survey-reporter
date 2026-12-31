@@ -24,12 +24,7 @@ export function Report({ classes }: { classes: ClassResults[] }) {
   return (
     <>
       <Box sx={{ mt: 1 }}>
-        <Button
-          component={Link}
-          to={classPath(schoolClass)}
-          state={state}
-          sx={{ textTransform: 'none' }}
-        >
+        <Button component={Link} to={classPath(schoolClass)} state={state}>
           ← Zurück zur Klasse
         </Button>
       </Box>

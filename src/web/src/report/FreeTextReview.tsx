@@ -126,7 +126,6 @@ function AnswerEditor({
     py: 1,
     my: 1,
   };
-  const linkButton = { textTransform: 'none' };
 
   if (isRemoved) {
     return (
@@ -136,23 +135,19 @@ function AnswerEditor({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          bgcolor: 'grey.100',
+          bgcolor: 'grey.300',
           color: 'text.secondary',
         }}
       >
         Antwort kommt nicht in den Bericht.
-        <Button
-          size="small"
-          sx={linkButton}
-          onClick={() => onChange({ isRemoved: false })}
-        >
+        <Button size="small" onClick={() => onChange({ isRemoved: false })}>
           Wiederherstellen
         </Button>
       </Box>
     );
   }
   return (
-    <Box sx={box}>
+    <Box sx={{ ...box, bgcolor: 'background.paper' }}>
       <TextField
         multiline
         fullWidth
@@ -162,14 +157,10 @@ function AnswerEditor({
         inputRef={input}
         slotProps={{ htmlInput: { 'aria-label': label } }}
       />
-      <Button size="small" sx={linkButton} onClick={replaceSelection}>
+      <Button size="small" onClick={replaceSelection}>
         Markierten Text durch „{replacement}“ ersetzen
       </Button>
-      <Button
-        size="small"
-        sx={linkButton}
-        onClick={() => onChange({ isRemoved: true })}
-      >
+      <Button size="small" onClick={() => onChange({ isRemoved: true })}>
         Antwort weglassen
       </Button>
     </Box>
