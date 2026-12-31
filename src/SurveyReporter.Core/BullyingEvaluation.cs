@@ -6,5 +6,3 @@ namespace SurveyReporter.Core;
 public sealed record BullyingEvaluation(
     int Situations,
     IReadOnlyList<ParticipantAnswers> Participants);
-
-public sealed record ParticipantAnswers(IReadOnlyList<BullyingCriterion> MetCriteria, BullyingAnswers Answers);
