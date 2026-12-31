@@ -62,7 +62,7 @@ The maintainer asked for these in reviews:
 - Prefer a maintained library over own code, and an injected service over a static class.
 - No speculative risks and no safeguards nobody asked for (YAGNI), in code, decision records and reviews. The NFRs and concrete vulnerabilities still count.
 - A pull request delivers something usable, connected to the real data flow, not isolated logic. It shows only its own changes: don't merge another open branch into it. A stacked pull request is reviewed only after its base is merged.
-- Pages don't get their own endpoints: `GET /api/classes` is loaded once and shared, and the pages stay independent of each other in the UI. Whether reports of several classes (#6) get a second endpoint is still open.
+- Pages don't get their own endpoints: `GET /api/classes` is loaded once and shared, and the pages stay independent of each other in the UI (exception possible for #6).
 - Search, filter and sorting state goes into URL query parameters, never anything that contains survey answers. Prefer query parameters over long paths, in page and API URLs.
 - Headings are short and plain, without field labels.
 - One library per purpose across the app; if it can't do something, switch entirely. Keep the first version of a feature small.

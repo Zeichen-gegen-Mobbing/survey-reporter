@@ -36,4 +36,4 @@ Thumbs.db
 .claude/worktrees/
 
 # Open questions for the maintainer, written by the orchestrator
-QUESTIONS.md
+/QUESTIONS.md
