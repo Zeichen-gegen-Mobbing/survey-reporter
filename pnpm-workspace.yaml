@@ -8,7 +8,8 @@ minimumReleaseAge: 10080
 allowBuilds:
   protobufjs: false
 
-# Security fixes for versions that the Bruno CLI pins exactly. Each entry stops applying once Bruno pins another version; delete it then.
+# Security fixes for versions the Bruno CLI pins exactly. They also apply to ranges that include the old
+# version, so delete an entry once Bruno pins a fixed version.
 overrides:
   axios@1.21.0: 1.22.0
   js-yaml@4.3.2: 4.3.3
