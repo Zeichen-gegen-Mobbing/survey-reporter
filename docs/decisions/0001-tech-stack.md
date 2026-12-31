@@ -8,6 +8,7 @@
 - **Updated:** 2026-12-26 in #5: MUI X Data Grid for tables
 - **Updated:** 2026-12-28 in #11: react-router for URLs (maintainer decision)
 - **Updated:** 2026-12-30 in #9: pdfmake and MUI X Charts for the PDF report
+- **Updated:** 2026-12-31 in #10: the API returns all classes at once (maintainer decision)
 
 ## Context
 
