@@ -1,0 +1,9 @@
+{
+  "name": "fake-lamapoll",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "dependencies": {
+    "@azure/functions": "4.17.1"
+  }
+}

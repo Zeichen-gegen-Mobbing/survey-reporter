@@ -1,18 +1,18 @@
-// Fake LamaPoll API for development and tests only, never deployed.
-// It stands in for https://app.lamapoll.de/api/v2, so local runs, API tests (Bruno) and end-to-end tests
-// (Playwright) need no API key and no real survey data. The API reads its address from LamaPoll__BaseUrl
-// (see src/SurveyReporter.Api/local.settings.sample.json).
+// Fake LamaPoll API as an Azure Function, for development, tests and staging only, never for production.
+// It stands in for https://app.lamapoll.de/api/v2, so local runs, API tests (Bruno), end-to-end tests
+// (Playwright) and staging (decision 0005) need no API key and no real survey data. The API reads its address
+// from LamaPoll__BaseUrl.
 //
-// - Listens on 127.0.0.1 only and accepts any bearer token.
+// - Accepts any bearer token.
 // - Covers only the endpoints and parameters the app uses. Their format follows LamaPoll's documentation
 //   (https://app.lamapoll.de/api/v2/index.html). The columns vFINISHED and vATTR1 to vATTR3 with their meaning
 //   come from the maintainer's evaluation script, those of the bullying questions from issue #11.
 // - Like the real API, it ignores the documented parameter "variables" (checked by the maintainer on 2026-12-24).
 //   It returns a small synthetic selection of columns; the real export has many more.
 // - All schools, classes and responses are synthetic. Never add real survey data.
-import { createServer } from 'node:http';
+import { app } from '@azure/functions';
 
-const survey = { id: 1, name: 'local-survey' };
+const survey = { id: 1, name: process.env.SURVEY_NAME ?? 'local-survey' };
 
 /** `finished` finished and `unfinished` unfinished responses of one class. */
 const classes = [
@@ -29,9 +29,23 @@ const classes = [
  * Synthetic free text with everything that CSV has to quote. The line break is a deliberate harder case: LamaPoll
  * documents that it joins the lines by default (useMultiline=false).
  */
-const freeText = 'Synthetischer Freitext; mit "Anführungszeichen"\nund Zeilenumbruch';
+const freeText =
+  'Synthetischer Freitext; mit "Anführungszeichen"\nund Zeilenumbruch';
 
-const bullyingColumns = ['V14', 'V15', 'V197', 'V17', 'V18', 'V19', 'V20', 'V21', 'V42', 'V93', 'V198', 'V102'];
+const bullyingColumns = [
+  'V14',
+  'V15',
+  'V197',
+  'V17',
+  'V18',
+  'V19',
+  'V20',
+  'V21',
+  'V42',
+  'V93',
+  'V198',
+  'V102',
+];
 /** Synthetic answers to the bullying questions (codes in issue #11), repeated within each class. A question without an answer is empty. */
 const bullyingAnswers = [
   // All five criteria: several persons, or one person who is older.
@@ -70,39 +84,39 @@ const responses = classes
     vATTR4: '',
     vDATE: '2026-01-01',
     V1: String((index % 3) + 1),
-    ...Object.fromEntries(bullyingColumns.map((column, position) => [column, bullying[position]])),
+    ...Object.fromEntries(
+      bullyingColumns.map((column, position) => [column, bullying[position]]),
+    ),
     V57: index % 4 === 0 ? freeText : '',
   }));
 
 /** All columns of all responses, all values quoted. */
 function csv(delimiter) {
-  const line = (values) => `${values.map((value) => `"${value.replaceAll('"', '""')}"`).join(delimiter)}\n`;
-  return [Object.keys(responses[0]), ...responses.map(Object.values)].map(line).join('');
+  const line = (values) =>
+    `${values.map((value) => `"${value.replaceAll('"', '""')}"`).join(delimiter)}\n`;
+  return [Object.keys(responses[0]), ...responses.map(Object.values)]
+    .map(line)
+    .join('');
 }
 
-function answer(request) {
-  const url = new URL(request.url ?? '/', 'http://127.0.0.1');
-  if (!/^Bearer \S/.test(request.headers.authorization ?? '')) {
-    return [401, { message: 'Unauthorized' }];
-  }
-  if (request.method === 'GET' && url.pathname === '/api/v2/polls') {
-    return [200, survey.name.includes(url.searchParams.get('search') ?? '') ? [survey] : []];
-  }
-  if (request.method === 'GET' && url.pathname === `/api/v2/polls/${survey.id}/legacyResults`) {
-    return [200, { success: true, code: 200, data: csv(url.searchParams.get('delimiter') ?? ',') }];
-  }
-  return [404, { message: 'Not Found' }];
-}
-
-const port = 7073;
-createServer((request, response) => {
-  const [status, body] = answer(request);
-  response.writeHead(status, {
-    'Cache-Control': 'no-store',
-    'Content-Type': 'application/json; charset=utf-8',
-    'X-Content-Type-Options': 'nosniff',
+/** Registers a GET endpoint that answers with JSON, or with 401 without a bearer token. */
+function get(name, route, answer) {
+  app.http(name, {
+    route,
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    handler: (request) =>
+      /^Bearer \S/.test(request.headers.get('authorization') ?? '')
+        ? { jsonBody: answer(request.query) }
+        : { status: 401, jsonBody: { message: 'Unauthorized' } },
   });
-  response.end(JSON.stringify(body));
-}).listen(port, '127.0.0.1', () => {
-  console.log(`Fake LamaPoll (local tests only) on http://127.0.0.1:${port}/api/v2`);
-});
+}
+
+get('polls', 'v2/polls', (query) =>
+  survey.name.includes(query.get('search') ?? '') ? [survey] : [],
+);
+get('legacyResults', `v2/polls/${survey.id}/legacyResults`, (query) => ({
+  success: true,
+  code: 200,
+  data: csv(query.get('delimiter') ?? ','),
+}));

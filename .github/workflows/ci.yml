@@ -91,7 +91,7 @@ jobs:
       - name: Check Azure Functions Core Tools
         run: func --version
       # Local mock token issuer instead of Entra ID (scripts/mock-issuer.mjs, decision 0006).
-      # Fake LamaPoll API with synthetic data instead of the real one (scripts/fake-lamapoll.mjs).
+      # Fake LamaPoll API with synthetic data instead of the real one (tools/fake-lamapoll).
       - name: Start the mock issuer, the fake LamaPoll API and the API
         run: |
           pnpm run dev:issuer > issuer.log 2>&1 &
