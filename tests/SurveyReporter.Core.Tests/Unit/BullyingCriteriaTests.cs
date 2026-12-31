@@ -1,3 +1,5 @@
+using SurveyReporter.Core.LamaPoll;
+
 namespace SurveyReporter.Core.Tests.Unit;
 
 public class BullyingCriteriaTests

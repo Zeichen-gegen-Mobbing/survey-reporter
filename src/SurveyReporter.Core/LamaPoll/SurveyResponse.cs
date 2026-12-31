@@ -1,15 +1,15 @@
 using CsvHelper;
 
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.LamaPoll;
 
 /// <summary>
-/// The columns of a survey response that the app needs. Every other column of LamaPoll's export is dropped.
+/// A response in LamaPoll's export: the columns that the app always needs, and all columns by name.
 /// Every value can be empty. Never log it (NFR-22).
 /// </summary>
 /// <remarks>
 /// The survey must have all these columns, also the ones for the bullying questions (codes in issue #11).
 /// </remarks>
-/// <param name="Finished"><c>1</c> if the response is finished, see <see cref="IsFinished"/>.</param>
+/// <param name="Finished"><c>1</c> if the response is finished.</param>
 /// <param name="School">The school's key, e.g. <c>schule-a</c>.</param>
 /// <param name="Grade">The grade, e.g. <c>7</c>.</param>
 /// <param name="Class">The class within the grade, e.g. <c>a</c>.</param>
@@ -44,5 +44,7 @@ public sealed partial record SurveyResponse(
     [property: CsvColumn("V198")] string FeelsHelpless,
     [property: CsvColumn("V102")] string CanStopItAlone)
 {
-    public bool IsFinished => Finished == "1";
+    /// <summary>The value of every column, e.g. of the variables in the question catalog.</summary>
+    [CsvColumn(Index = 0)]
+    public IReadOnlyDictionary<string, string> Answers { get; init; } = new Dictionary<string, string>();
 }

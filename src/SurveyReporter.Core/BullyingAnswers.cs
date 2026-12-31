@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SurveyReporter.Core.LamaPoll;
 
 namespace SurveyReporter.Core;
 

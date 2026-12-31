@@ -135,6 +135,44 @@ public class SurveyServiceReportTests
         await Assert.That(report.HiddenQuestions).IsEqualTo(0);
     }
 
+    [Test]
+    public async Task ShowsTheQuestionsInTheOrderOfTheSurvey()
+    {
+        var report = await GetReport(
+            [AtPosition(2, 1, FreeText), AtPosition(1, 2, Matrix), AtPosition(1, 1, Single)],
+            Repeat(10, ("V2", "1"), ("V5.C1", "1"), ("V6", "Synthetic text")));
+
+        await Assert.That(report.Questions.Select(question => question.Text))
+            .IsEquivalentTo(["Single?", "Matrix?", "Text?"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+
+        static string AtPosition(int page, int position, string question) =>
+            question.Trim().Insert(1, $"\"pagePosition\":{page},\"position\":{position},");
+    }
+
+    [Test]
+    public async Task ReadsTextsThatAreNotPerLanguageAndLabelsWithoutTexts()
+    {
+        var report = await GetReport(
+            ["""{"type":"INPUT","question":"Plain?","groups":[{"inputType":"SINGLELINE","varnames":["V6"],"codes":[""],"labels":{}}]}"""],
+            Repeat(10));
+
+        await Assert.That(report.Questions.Single().Text).IsEqualTo("Plain?");
+    }
+
+    [Test]
+    [Arguments("""{"type":"RANKING","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1"],"labels":[{"de":"a"}]}]}""", "an unknown type")]
+    [Arguments("""{"type":"INPUT","question":{"de":"?"},"groups":[{"inputType":"UPLOAD","varnames":["V6"],"codes":[]}]}""", "an unknown input")]
+    [Arguments("""{"type":"CHOICE","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1","2"],"labels":[{"de":"a"}]}]}""", "a missing label")]
+    [Arguments("""{"type":"INPUT","question":{"en":"?"},"groups":[{"inputType":"SINGLELINE","varnames":["V6"],"codes":[]}]}""", "no German text")]
+    [Arguments("""{"type":"INPUT","question":{"de":"?"},"groups":[{"inputType":"SINGLELINE","varnames":["V999"],"codes":[]}]}""", "no column with the answers")]
+    public async Task QuestionsThatCannotBeEvaluatedAreAnError(string question, string reason)
+    {
+        var exception = await Assert.That(async () => await GetReport([question], Repeat(1, ("V6", "SECRET")))).Throws<LamaPollException>();
+
+        await Assert.That(exception!.Error).IsEqualTo(LamaPollError.UnexpectedData).Because(reason);
+        await Assert.That(exception.ToString()).DoesNotContain("SECRET").Because(reason);
+    }
+
     /// <summary>The report of the only class.</summary>
     private static async Task<ClassReport> GetReport(string[] questions, string[] rows)
     {
