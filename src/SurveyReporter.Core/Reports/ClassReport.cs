@@ -1,4 +1,4 @@
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.Reports;
 
 /// <summary>The survey results of one class for its report.</summary>
 /// <param name="AnonymityLevel">How much the report may tell.</param>

@@ -1,4 +1,4 @@
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.Reports;
 
 /// <param name="Label">The option's text.</param>
 /// <param name="Percent">Whole percentage of those who answered.</param>

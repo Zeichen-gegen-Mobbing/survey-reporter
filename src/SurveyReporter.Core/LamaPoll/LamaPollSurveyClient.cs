@@ -1,0 +1,185 @@
+using System.Text.Json;
+using SurveyReporter.Core.Bullying;
+
+namespace SurveyReporter.Core.LamaPoll;
+
+/// <summary>
+/// Turns LamaPoll's question catalog and responses into the models of the core. Anything unknown in the catalog is an
+/// error, because the report would be wrong or incomplete.
+/// </summary>
+public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClient
+{
+    /// <summary>Only asks whether the pupil has read the introduction.</summary>
+    private const string IntroductionVariable = "V1";
+
+    private Task<long>? _surveyId;
+    private Task<List<ReadableQuestion>>? _questions;
+
+    public async Task<IReadOnlyList<QuestionInformation>> GetQuestionsAsync(CancellationToken cancellationToken = default) =>
+        [.. (await ReadQuestionsAsync(cancellationToken)).Select(question => question.Information)];
+
+    public async Task<IReadOnlyList<ParticipantAnswers>> GetParticipantsAsync(CancellationToken cancellationToken = default)
+    {
+        var surveyId = await GetSurveyIdAsync(cancellationToken);
+        var questionsTask = ReadQuestionsAsync(cancellationToken);
+        var responsesTask = lamaPoll.GetResponsesAsync(surveyId, cancellationToken);
+        await Task.WhenAll(questionsTask, responsesTask);
+
+        var questions = await questionsTask;
+        return [.. (await responsesTask).Where(response => response.Finished == "1").Select(response => ToParticipant(response, questions))];
+    }
+
+    public Task CheckAsync(CancellationToken cancellationToken = default) => GetSurveyIdAsync(cancellationToken);
+
+    private Task<long> GetSurveyIdAsync(CancellationToken cancellationToken) => _surveyId ??= lamaPoll.GetSurveyIdAsync(cancellationToken);
+
+    private Task<List<ReadableQuestion>> ReadQuestionsAsync(CancellationToken cancellationToken)
+    {
+        return _questions ??= ReadAsync();
+
+        async Task<List<ReadableQuestion>> ReadAsync() =>
+        [
+            .. (await lamaPoll.GetQuestionsAsync(await GetSurveyIdAsync(cancellationToken), cancellationToken))
+                .Where(question => !Variables(question).Contains(IntroductionVariable))
+                .OrderBy(question => question.PagePosition)
+                .ThenBy(question => question.Position)
+                .Select(ToReadable),
+        ];
+    }
+
+    private static ParticipantAnswers ToParticipant(SurveyResponse response, List<ReadableQuestion> questions) => new(
+        response.School,
+        response.Grade,
+        response.Class,
+        response.Frequency,
+        response.Duration,
+        response.NumberOfPersons,
+        [
+            .. new (bool? IsChosen, PersonCharacteristic Characteristic)[]
+            {
+                (response.IsStronger, PersonCharacteristic.Stronger),
+                (response.IsOlder, PersonCharacteristic.Older),
+                (response.IsMorePopular, PersonCharacteristic.MorePopular),
+                (response.IsSmarter, PersonCharacteristic.Smarter),
+                (response.IsSuperiorOtherwise, PersonCharacteristic.Other),
+                (response.HasNoCharacteristic, PersonCharacteristic.None),
+            }
+            .Where(option => option.IsChosen is true)
+            .Select(option => option.Characteristic),
+        ],
+        response.Feeling,
+        response.FeelsHelpless,
+        response.CanStopItAlone,
+        [.. questions.Select(question => question.ReadAnswer(response)).OfType<Answer>()]);
+
+    private static ReadableQuestion ToReadable(Question question)
+    {
+        var choices = question.Groups.Where(group => group.InputType is null).ToList();
+        List<string> textVariables = [.. question.Groups.Where(group => group.InputType is not null).SelectMany(group => group.Variables)];
+        if (!Variables(question).Any() || question.Groups.Any(group => group.InputType is not (null or "SINGLELINE" or "MULTILINE")))
+        {
+            throw Unexpected(question);
+        }
+
+        return (question.Type, choices) switch
+        {
+            ("INPUT", []) => ToFreeText(question, textVariables),
+            ("CHOICE", [var choice]) => ToChoice(question, choice, textVariables),
+            ("MATRIX", [var matrix]) when textVariables is [] => ToMatrix(question, matrix),
+            _ => throw Unexpected(question),
+        };
+    }
+
+    private static ReadableQuestion ToFreeText(Question question, List<string> variables)
+    {
+        var information = new FreeTextQuestion(variables[0], Text(question.Text));
+        return new(information, response => Texts(response, variables) is [_, ..] texts ? new FreeTextAnswer(information, texts) : null);
+    }
+
+    private static ReadableQuestion ToChoice(Question question, QuestionGroup choice, List<string> textVariables)
+    {
+        var labels = Texts(choice.Labels);
+        var isMultipleChoice = choice.Variables.Count > 1;
+        if (labels.Count != choice.Codes.Count || choice.Variables is [] || (isMultipleChoice && choice.Variables.Count != choice.Codes.Count))
+        {
+            throw Unexpected(question);
+        }
+
+        // Multiple choice has a column per option, single choice one column with the code of the chosen option.
+        var options = labels
+            .Select((label, index) => (
+                Option: new AnswerOption(isMultipleChoice ? choice.Variables[index] : choice.Codes[index], label),
+                Variable: choice.Variables[isMultipleChoice ? index : 0],
+                Code: choice.Codes[index]))
+            .ToList();
+        var information = new ChoiceQuestion(
+            choice.Variables[0], Text(question.Text), [.. options.Select(option => option.Option)], isMultipleChoice);
+
+        return new(information, response => Variables(question).Any(variable => IsAnswered(response, variable))
+            ? new ChoiceAnswer(
+                information,
+                [.. options.Where(option => Value(response, option.Variable) == option.Code).Select(option => option.Option)],
+                Texts(response, textVariables))
+            : null);
+    }
+
+    private static ReadableQuestion ToMatrix(Question question, QuestionGroup matrix)
+    {
+        var labels = Texts(matrix.Labels);
+        var rowTexts = Texts(matrix.Items);
+        if (labels.Count != matrix.Codes.Count || rowTexts.Count != matrix.Variables.Count)
+        {
+            throw Unexpected(question);
+        }
+
+        List<AnswerOption> options = [.. matrix.Codes.Zip(labels, (code, label) => new AnswerOption(code, label))];
+        List<ChoiceQuestion> rows =
+            [.. matrix.Variables.Zip(rowTexts, (variable, text) => new ChoiceQuestion(variable, text, options, IsMultipleChoice: false))];
+        var information = new MatrixQuestion(matrix.Variables[0], Text(question.Text), rows);
+
+        return new(information, response =>
+        {
+            List<ChoiceAnswer> answers =
+            [
+                .. rows
+                    .Where(row => IsAnswered(response, row.Key))
+                    .Select(row => new ChoiceAnswer(row, options.FindAll(option => option.Key == Value(response, row.Key)), [])),
+            ];
+            return answers is [] ? null : new MatrixAnswer(information, answers);
+        });
+    }
+
+    private static IEnumerable<string> Variables(Question question) => question.Groups.SelectMany(group => group.Variables);
+
+    private static bool IsAnswered(SurveyResponse response, string variable) => !string.IsNullOrWhiteSpace(Value(response, variable));
+
+    private static List<string> Texts(SurveyResponse response, List<string> variables) =>
+        [.. variables.Select(variable => Value(response, variable).Trim()).Where(text => text.Length > 0)];
+
+    private static string Value(SurveyResponse response, string variable) =>
+        response.Answers.TryGetValue(variable, out var value)
+            ? value
+            : throw new SurveyProviderException(SurveyProviderError.UnexpectedData, $"LamaPoll's results have no column '{variable}'.");
+
+    /// <summary>The texts of options, or the names of matrix rows.</summary>
+    private static List<string> Texts(JsonElement list) =>
+        list.ValueKind == JsonValueKind.Array
+            ? [.. list.EnumerateArray().Select(item => Text(item.ValueKind == JsonValueKind.Object && item.TryGetProperty("name", out var name) ? name : item))]
+            : [];
+
+    /// <summary>The German text. A plain text instead of one per language is read as well.</summary>
+    private static string Text(JsonElement text) => text.ValueKind switch
+    {
+        JsonValueKind.String => text.GetString()!,
+        JsonValueKind.Object when text.TryGetProperty("de", out var german) && german.ValueKind == JsonValueKind.String => german.GetString()!,
+        _ => throw new SurveyProviderException(SurveyProviderError.UnexpectedData, "LamaPoll's question catalog has a text without German."),
+    };
+
+    private static SurveyProviderException Unexpected(Question question) => new(
+        SurveyProviderError.UnexpectedData,
+        $"LamaPoll's question catalog has an unexpected question of type '{question.Type}' (page {question.PagePosition}, position {question.Position}).");
+
+    /// <param name="Information">The question for the core.</param>
+    /// <param name="ReadAnswer">Reads the answer to it from a response, <c>null</c> without an answer.</param>
+    private sealed record ReadableQuestion(QuestionInformation Information, Func<SurveyResponse, Answer?> ReadAnswer);
+}

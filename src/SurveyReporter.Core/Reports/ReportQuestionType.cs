@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.Reports;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ReportQuestionType>))]
 public enum ReportQuestionType

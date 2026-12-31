@@ -1,4 +1,4 @@
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.Reports;
 
 /// <param name="Text">The question itself.</param>
 /// <param name="Type">Tells which of the following lists are filled.</param>

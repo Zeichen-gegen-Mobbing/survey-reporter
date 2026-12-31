@@ -1,4 +1,5 @@
 using CsvHelper;
+using SurveyReporter.Core.Bullying;
 
 namespace SurveyReporter.Core.LamaPoll;
 
@@ -13,7 +14,7 @@ namespace SurveyReporter.Core.LamaPoll;
 /// <param name="School">The school's key, e.g. <c>schule-a</c>.</param>
 /// <param name="Grade">The grade, e.g. <c>7</c>.</param>
 /// <param name="Class">The class within the grade, e.g. <c>a</c>.</param>
-/// <param name="Frequency">How often the pupil is affected.</param>
+/// <param name="Frequency">How often the pupil is affected. <c>null</c> without an answer, like the following.</param>
 /// <param name="Duration">Since when.</param>
 /// <param name="NumberOfPersons">One or several persons do it.</param>
 /// <param name="IsStronger">The one person is stronger, like the following characteristics.</param>
@@ -31,18 +32,18 @@ public sealed partial record SurveyResponse(
     [property: CsvColumn("vATTR1")] string School,
     [property: CsvColumn("vATTR2")] string Grade,
     [property: CsvColumn("vATTR3")] string Class,
-    [property: CsvColumn("V14")] string Frequency,
-    [property: CsvColumn("V15")] string Duration,
-    [property: CsvColumn("V197")] string NumberOfPersons,
-    [property: CsvColumn("V17")] string IsStronger,
-    [property: CsvColumn("V18")] string IsOlder,
-    [property: CsvColumn("V19")] string IsMorePopular,
-    [property: CsvColumn("V20")] string IsSmarter,
-    [property: CsvColumn("V21")] string IsSuperiorOtherwise,
-    [property: CsvColumn("V42")] string HasNoCharacteristic,
-    [property: CsvColumn("V93")] string Feeling,
-    [property: CsvColumn("V198")] string FeelsHelpless,
-    [property: CsvColumn("V102")] string CanStopItAlone)
+    [property: CsvColumn("V14"), CsvConverter(typeof(AnswerCodeConverter<BullyingFrequency>))] BullyingFrequency? Frequency,
+    [property: CsvColumn("V15"), CsvConverter(typeof(AnswerCodeConverter<BullyingDuration>))] BullyingDuration? Duration,
+    [property: CsvColumn("V197"), CsvConverter(typeof(AnswerCodeConverter<BullyingPersons>))] BullyingPersons? NumberOfPersons,
+    [property: CsvColumn("V17"), CsvConverter(typeof(YesNoConverter))] bool? IsStronger,
+    [property: CsvColumn("V18"), CsvConverter(typeof(YesNoConverter))] bool? IsOlder,
+    [property: CsvColumn("V19"), CsvConverter(typeof(YesNoConverter))] bool? IsMorePopular,
+    [property: CsvColumn("V20"), CsvConverter(typeof(YesNoConverter))] bool? IsSmarter,
+    [property: CsvColumn("V21"), CsvConverter(typeof(YesNoConverter))] bool? IsSuperiorOtherwise,
+    [property: CsvColumn("V42"), CsvConverter(typeof(YesNoConverter))] bool? HasNoCharacteristic,
+    [property: CsvColumn("V93"), CsvConverter(typeof(AnswerCodeConverter<BullyingFeeling>))] BullyingFeeling? Feeling,
+    [property: CsvColumn("V198"), CsvConverter(typeof(YesNoConverter))] bool? FeelsHelpless,
+    [property: CsvColumn("V102"), CsvConverter(typeof(YesNoConverter))] bool? CanStopItAlone)
 {
     /// <summary>The value of every column, e.g. of the variables in the question catalog.</summary>
     [CsvColumn(Index = 0)]

@@ -2,9 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using CsvHelper;
-using SurveyReporter.Core.LamaPoll;
 
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.LamaPoll;
 
 /// <summary>
 /// Reads the configured survey from the LamaPoll API v2 (https://app.lamapoll.de/api/v2/index.html). Nothing is stored (NFR-21).

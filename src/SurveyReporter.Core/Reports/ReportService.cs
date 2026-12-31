@@ -1,0 +1,83 @@
+namespace SurveyReporter.Core.Reports;
+
+/// <summary>Creates the report of a class with the anonymity rules of issue #10.</summary>
+public sealed class ReportService(SurveyService survey)
+{
+    private const int MinimumAnswers = 5;
+
+    public async Task<ClassReport> CreateReportAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
+    {
+        var participants = await survey.GetParticipantsAsync(schoolClass, cancellationToken);
+        var level = participants.Count switch
+        {
+            < 5 => AnonymityLevel.NoReport,
+            < 10 => AnonymityLevel.PercentagesOnly,
+            _ => AnonymityLevel.Everything,
+        };
+        if (level == AnonymityLevel.NoReport)
+        {
+            return new ClassReport(level, HiddenQuestions: 0, []);
+        }
+
+        var isFull = level == AnonymityLevel.Everything;
+        var answers = participants.SelectMany(participant => participant.Answers).ToLookup(answer => answer.Question.Key);
+        var questions = (await survey.GetQuestionsAsync(cancellationToken))
+            .Where(question => isFull || question is not FreeTextQuestion)
+            .ToList();
+        var shown = questions.FindAll(question => question is FreeTextQuestion || answers[question.Key].Count() >= MinimumAnswers);
+
+        return new ClassReport(
+            level,
+            questions.Count - shown.Count,
+            [.. shown.Select(question => Evaluate(question, [.. answers[question.Key]], isFull))]);
+    }
+
+    /// <param name="question">The question.</param>
+    /// <param name="answers">All answers to it.</param>
+    /// <param name="isFull">With counts and free text.</param>
+    private static ReportQuestion Evaluate(QuestionInformation question, List<Answer> answers, bool isFull)
+    {
+        int? count = isFull ? answers.Count : null;
+        switch (question)
+        {
+            case ChoiceQuestion choice:
+                var choices = answers.OfType<ChoiceAnswer>().ToList();
+                return new ReportQuestion(
+                    choice.Text,
+                    choice.IsMultipleChoice ? ReportQuestionType.MultipleChoice : ReportQuestionType.SingleChoice,
+                    count,
+                    EvaluateOptions(choice, choices, isFull),
+                    [],
+                    isFull ? [.. choices.SelectMany(answer => answer.Texts)] : []);
+            case MatrixQuestion matrix:
+                var rows = answers.OfType<MatrixAnswer>().SelectMany(answer => answer.Rows).ToLookup(row => row.Question.Key);
+                return new ReportQuestion(
+                    matrix.Text,
+                    ReportQuestionType.Matrix,
+                    count,
+                    [],
+                    [.. matrix.Rows.Select(row => new ReportItem(row.Text, EvaluateOptions(row, [.. rows[row.Key]], isFull)))],
+                    []);
+            case FreeTextQuestion:
+                return new ReportQuestion(
+                    question.Text,
+                    ReportQuestionType.FreeText,
+                    count,
+                    [],
+                    [],
+                    isFull ? [.. answers.OfType<FreeTextAnswer>().SelectMany(answer => answer.Texts)] : []);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(question));
+        }
+    }
+
+    private static List<ReportOption> EvaluateOptions(ChoiceQuestion question, List<ChoiceAnswer> answers, bool withCounts) =>
+    [
+        .. question.Options.Select(option =>
+        {
+            var count = answers.Count(answer => answer.Options.Contains(option));
+            var percent = answers.Count == 0 ? 0 : (int)Math.Round(100m * count / answers.Count, MidpointRounding.AwayFromZero);
+            return new ReportOption(option.Text, percent, withCounts ? count : null);
+        }),
+    ];
+}

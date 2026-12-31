@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.Reports;
 
 /// <summary>How much the report of a class may tell, so that nobody can be recognized (issue #10).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<AnonymityLevel>))]

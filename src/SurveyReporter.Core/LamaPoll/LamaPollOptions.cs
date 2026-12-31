@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.LamaPoll;
 
 /// <summary>
 /// LamaPoll settings (section <c>LamaPoll</c>).
