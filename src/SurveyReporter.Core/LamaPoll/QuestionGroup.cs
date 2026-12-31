@@ -10,7 +10,7 @@ public sealed record QuestionGroup
     /// <summary><c>SINGLELINE</c> or <c>MULTILINE</c> if the pupils write a text, otherwise <c>null</c>.</summary>
     public string? InputType { get; init; }
 
-    /// <summary>The columns of the answers: one, one per option (multiple choice) or one per item (matrix).</summary>
+    /// <summary>The columns of the answers: one, one per option (multiple choice) or one per row (matrix).</summary>
     [JsonPropertyName("varnames")]
     [AllowNull]
     public IReadOnlyList<string> Variables { get; init => field = value ?? []; } = [];

@@ -45,7 +45,8 @@ public sealed partial record SurveyResponse(
     [property: CsvColumn("V198"), CsvConverter(typeof(YesNoConverter))] bool? FeelsHelpless,
     [property: CsvColumn("V102"), CsvConverter(typeof(YesNoConverter))] bool? CanStopItAlone)
 {
-    /// <summary>The value of every column, e.g. of the variables in the question catalog.</summary>
+    /// <summary>The value of every column by name, e.g. of the variables in the question catalog. <c>Index = 0</c> makes
+    /// CsvHelper fill it with all columns from the first one on, also those of the properties above.</summary>
     [CsvColumn(Index = 0)]
     public IReadOnlyDictionary<string, string> Answers { get; init; } = new Dictionary<string, string>();
 }
