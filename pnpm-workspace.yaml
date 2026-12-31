@@ -7,3 +7,9 @@ minimumReleaseAge: 10080
 # Bruno CLI pulls in protobufjs (gRPC support). Its install script is not needed for HTTP requests.
 allowBuilds:
   protobufjs: false
+
+# Security fixes for versions that the Bruno CLI pins exactly. Each entry stops applying once Bruno pins another version; delete it then.
+overrides:
+  axios@1.21.0: 1.22.0
+  js-yaml@4.3.2: 4.3.3
+  ws@8.21.3: 8.23.4
