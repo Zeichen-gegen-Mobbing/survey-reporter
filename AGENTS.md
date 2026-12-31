@@ -71,6 +71,10 @@ The maintainer asked for these in reviews:
 - Headings are short and plain, without field labels.
 - One library per purpose across the app; if it can't do something, switch entirely. Keep the first version of a feature small.
 - Only services in Core (e.g. `SurveyService`) use `LamaPollClient`.
+- No `ConfigureAwait(false)`: this repository isn't library code.
+- Error bodies of the API are `ProblemDetails`. It doesn't answer 502: it is no proxy or gateway.
+- API behavior that applies to several functions (error answers, response headers) goes into worker middleware, not a helper that each function calls. One function per file.
+- Prefer the framework's binding over custom attributes (query parameters: a parameter named `query`, see [0002](docs/decisions/0002-api-contract.md)).
 - OpenTofu: name a resource `this` unless there are several of the same type. Put locals that several files use into `locals.tf`. Write resource names inline instead of in locals. The production environment is abbreviated `prd`.
 
 ## Learnings

@@ -1,18 +1,27 @@
 import { expect, test } from '@playwright/test';
 import { signInAs } from './signIn.ts';
 
-test('a Social Visionary signs in, sees the classes and signs out (web -> API -> LamaPoll)', async ({
+test('a Social Visionary signs in, sees the classes, logs out and signs in again (web -> API -> LamaPoll)', async ({
   page,
 }) => {
   await signInAs(page, 'social-visionary');
 
   await expect(
-    page.getByText('Angemeldet als Test Social Visionary'),
+    page.getByText('Test Social Visionary', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('social-visionary@example.invalid'),
   ).toBeVisible();
   await expect(page.getByRole('gridcell', { name: '10A' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Abmelden' }).click();
-  await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+  const loggedOut = page.getByRole('heading', { name: 'Du bist abgemeldet' });
+  await expect(loggedOut).toBeVisible();
+  await page.reload();
+  await expect(loggedOut).toBeVisible();
+
+  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await expect(page.getByRole('gridcell', { name: '10A' })).toBeVisible();
 });
 
 test('a Social Visionary opens a class, filters the answers and goes back', async ({
@@ -20,7 +29,6 @@ test('a Social Visionary opens a class, filters the answers and goes back', asyn
 }) => {
   await signInAs(page, 'social-visionary');
 
-  await page.getByRole('button', { name: 'Suchen' }).click();
   await page.getByRole('searchbox').fill('10a');
   await expect(page.getByRole('gridcell', { name: '7A' })).toBeHidden();
   await expect(page).toHaveURL('/?search=10a');
@@ -82,8 +90,9 @@ test('a user without the role sees that the account has no access', async ({
   await signInAs(page, 'no-role');
 
   await expect(page.getByRole('alert')).toContainText(
-    'Dein Konto no-role@example.invalid ist nicht für die Umfrageauswertung freigeschaltet.',
+    'Dein Konto ist nicht für die Umfrageauswertung freigeschaltet.',
   );
+  await expect(page.getByText('no-role@example.invalid')).toBeVisible();
 });
 
 test('a user who is not assigned sees that the account has no access', async ({

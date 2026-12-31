@@ -6,7 +6,12 @@ export interface Account {
 
 export type SessionState =
   | { status: 'signedIn'; account: Account }
+  /** No session: the app forwards to the sign-in page. */
   | { status: 'signedOut' }
+  /** The user logged out in this tab: the app waits until they want to sign in again. */
+  | { status: 'loggedOut' }
+  /** The Microsoft session may still exist: the user can try the logout again. */
+  | { status: 'logoutFailed' }
   /** The user may not use the app (e.g. not assigned to the API). */
   | { status: 'denied' }
   | { status: 'error' };

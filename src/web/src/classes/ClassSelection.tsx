@@ -2,7 +2,8 @@ import { DataGrid, useGridApiRef, type GridColDef } from '@mui/x-data-grid';
 import { useEffect, useMemo } from 'react';
 import { classLabel, orMissing } from './classLabel';
 import { findClass, type ClassResults, type SchoolClass } from './classPath';
-import { localeText, withoutExport } from './dataGrid';
+import { ClassToolbar } from './ClassToolbar';
+import { localeText } from './dataGrid';
 import { useTableQuery } from './useTableQuery';
 
 /** Only what the table shows. */
@@ -77,7 +78,7 @@ export function ClassSelection({
           getRowId={rowId}
           localeText={localeText}
           showToolbar
-          slotProps={{ toolbar: withoutExport }}
+          slots={{ toolbar: ClassToolbar }}
           disableColumnSelector
           rowSelection={false}
           onRowClick={({ row }) => onOpen(row)}

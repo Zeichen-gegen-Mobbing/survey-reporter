@@ -65,3 +65,22 @@ test('a Social Visionary downloads the report of a small class without a review'
   expect(name).toBe('Umfrageergebnisse (schule-b, 8b).pdf');
   expect(pdf).toMatch(/^%PDF-/);
 });
+
+test('the free text of a report is gone after the logout and with the back button', async ({
+  page,
+}) => {
+  const path = '/report?school=schule-a&grade=10&class=a';
+  await signInAs(page, 'social-visionary', path);
+  const answers = page.getByRole('textbox', { name: /^Antwort/ });
+  await answers.first().fill('Bearbeitet');
+
+  await page.getByRole('button', { name: 'Abmelden' }).click();
+  const loggedOut = page.getByRole('heading', { name: 'Du bist abgemeldet' });
+  await expect(loggedOut).toBeVisible();
+  await expect(answers).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page).toHaveURL(path);
+  await expect(loggedOut).toBeVisible();
+  await expect(answers).toHaveCount(0);
+});
