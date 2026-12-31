@@ -1,35 +1,26 @@
 import { useState } from 'react';
-import type { SchoolClass } from '../classes/classPath';
 import { downloadReport } from './downloadReport';
 import { fileName } from './reportTitle';
-import type { ClassReport } from './reportTypes';
+import type { ReportedClass } from './reportTypes';
 
 /** Downloads the report and tells what happens. */
-export function useReportDownload(schoolClass: SchoolClass) {
-  const [status, setStatus] = useState<
-    'idle' | 'creating' | 'downloaded' | 'failed'
-  >('idle');
+export function useReportDownload() {
+  const [message, setMessage] = useState<string>();
+  const [isCreating, setIsCreating] = useState(false);
 
-  async function download(report: ClassReport) {
-    setStatus('creating');
+  async function download(results: ReportedClass) {
+    setIsCreating(true);
+    setMessage('Bericht wird erstellt …');
     try {
-      await downloadReport(report, schoolClass);
-      setStatus('downloaded');
+      await downloadReport(results);
+      setMessage(`${fileName(results)} wurde heruntergeladen.`);
     } catch {
-      setStatus('failed');
+      setMessage(
+        'Der Bericht konnte nicht erstellt werden. Versuche es noch einmal. Hilft das nicht, lade die Seite neu. Dabei gehen Änderungen an Freitexten verloren.',
+      );
     }
+    setIsCreating(false);
   }
 
-  const messages = {
-    idle: undefined,
-    creating: 'Bericht wird erstellt …',
-    downloaded: `${fileName(schoolClass)} wurde heruntergeladen.`,
-    failed:
-      'Der Bericht konnte nicht erstellt werden. Versuche es noch einmal. Hilft das nicht, lade die Seite neu. Dabei gehen Änderungen an Freitexten verloren.',
-  };
-  return {
-    download,
-    isCreating: status === 'creating',
-    message: messages[status],
-  };
+  return { download, isCreating, message };
 }

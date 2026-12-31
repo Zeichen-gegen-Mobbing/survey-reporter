@@ -1,5 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { createApiClient, type ApiClient } from '../api/client';
+import { RedirectingError } from '../auth/auth';
 import { SurveyData } from './SurveyData';
 
 function pendingRequest() {
@@ -11,6 +13,26 @@ function pendingRequest() {
     request: () => response,
     answer: (data: string) => act(async () => resolve(data)),
   };
+}
+
+function apiAnswering(status: number, body?: unknown) {
+  return createApiClient('http://localhost/api', () =>
+    Promise.resolve(
+      new Response(body === undefined ? null : JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ),
+  );
+}
+
+function renderWith(client: ApiClient) {
+  const request = () => client.GET('/classes');
+  render(
+    <SurveyData request={request} username="user@example.invalid">
+      {(classes) => <p>{classes.length} Klassen</p>}
+    </SurveyData>,
+  );
 }
 
 describe('SurveyData', () => {
@@ -29,5 +51,101 @@ describe('SurveyData', () => {
     await first.answer('first class');
 
     expect(screen.getByText('second class')).toBeInTheDocument();
+  });
+
+  it('shows that the responses are loading', () => {
+    const client = createApiClient(
+      'http://localhost/api',
+      () => new Promise(() => {}),
+    );
+
+    renderWith(client);
+
+    expect(screen.getByText('Antworten werden geladen …')).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'Unavailable',
+      'LamaPoll ist gerade nicht erreichbar. Versuche es später noch einmal.',
+    ],
+    [
+      'AccessDenied',
+      'LamaPoll verweigert der Umfrageauswertung den Zugriff. Wende dich an die IT.',
+    ],
+    [
+      'SurveyNotFound',
+      'Die Umfrage wurde in LamaPoll nicht gefunden. Wende dich an die IT.',
+    ],
+    [
+      'SurveyNotUnique',
+      'In LamaPoll gibt es mehrere Umfragen mit dem gesuchten Namen. Wende dich an die IT.',
+    ],
+    [
+      'UnexpectedData',
+      'Die Antworten aus LamaPoll haben ein unerwartetes Format. Wende dich an die IT.',
+    ],
+  ])('explains the LamaPoll error %s', async (error, message) => {
+    renderWith(apiAnswering(500, { error }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
+  it.each([
+    ['an answer without details', apiAnswering(500)],
+    ['an unknown error', apiAnswering(500, { error: 'Other' })],
+    [
+      "a gateway's HTML page",
+      createApiClient('http://localhost/api', () =>
+        Promise.resolve(
+          new Response('<html><body>Bad Gateway</body></html>', {
+            status: 502,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        ),
+      ),
+    ],
+    [
+      'a network error',
+      createApiClient('http://localhost/api', () =>
+        Promise.reject(new TypeError('Failed to fetch')),
+      ),
+    ],
+  ])('shows a general error for %s', async (_, client) => {
+    renderWith(client);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Die Umfrageauswertung ist gerade nicht erreichbar. Versuche es später noch einmal.',
+    );
+  });
+
+  it('explains that the account has no access (403)', async () => {
+    renderWith(apiAnswering(403));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Dein Konto user@example.invalid ist nicht für die Umfrageauswertung freigeschaltet. Wende dich an die IT, um freigeschaltet zu werden.',
+    );
+  });
+
+  it('says that sign-in failed if the API rejects the token (401)', async () => {
+    renderWith(apiAnswering(401));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Die Anmeldung hat nicht geklappt. Versuche es später noch einmal.',
+    );
+  });
+
+  it('keeps loading while redirecting to the sign-in page', async () => {
+    const client = createApiClient(
+      'http://localhost/api',
+      () => Promise.resolve(Response.json([])),
+      () => Promise.reject(new RedirectingError()),
+    );
+
+    renderWith(client);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText('Antworten werden geladen …')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

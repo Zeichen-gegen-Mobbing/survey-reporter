@@ -1,33 +1,22 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, type Location } from 'react-router';
-import type { ApiClient } from '../api/client';
 import { ReportButton } from '../report/ReportButton';
 import { AnswersTable } from './AnswersTable';
 import { orMissing, orMissingClass } from './classLabel';
-import type { SchoolClass } from './classPath';
-import { SurveyData } from './SurveyData';
+import type { ClassResults, SchoolClass } from './classPath';
 
 /** The answers of one class to the bullying questions. */
 export function BullyingEvaluation({
-  client,
-  username,
   schoolClass,
+  results,
 }: {
-  client: ApiClient;
-  username: string;
   schoolClass: SchoolClass;
+  /** Missing if the class has no finished responses. */
+  results: ClassResults | undefined;
 }) {
-  const { school, grade, class: name } = schoolClass;
   const { state } = useLocation() as Location<{ tableQuery?: string } | null>;
-  const request = useCallback(
-    () =>
-      client.GET('/bullying-evaluation', {
-        params: { query: { school, grade, class: name } },
-      }),
-    [client, school, grade, name],
-  );
 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -45,35 +34,37 @@ export function BullyingEvaluation({
         </Button>
       </Box>
       <h2 ref={heading} tabIndex={-1}>
-        {orMissing(school)} {orMissingClass(schoolClass)}
+        {orMissing(schoolClass.school)} {orMissingClass(schoolClass)}
       </h2>
-      <SurveyData request={request} username={username}>
-        {({ finishedResponses, situations, participants }) =>
-          finishedResponses === 0 ? (
-            <p>Für diese Klasse gibt es keine beendeten Antworten.</p>
-          ) : (
-            <>
-              <ReportButton
-                finishedResponses={finishedResponses}
-                client={client}
-                username={username}
-                schoolClass={schoolClass}
-              />
-              <p>
-                <strong>
-                  {situations} von {finishedResponses}
-                </strong>{' '}
-                {situations === 1 ? 'erfüllt' : 'erfüllen'} alle fünf Kriterien
-              </p>
-              {participants.length > 0 ? (
-                <AnswersTable participants={participants} />
-              ) : (
-                <p>In dieser Klasse erfüllt niemand eines der Kriterien.</p>
-              )}
-            </>
-          )
-        }
-      </SurveyData>
+      {results ? (
+        <Results results={results} />
+      ) : (
+        <p>Für diese Klasse gibt es keine beendeten Antworten.</p>
+      )}
+    </>
+  );
+}
+
+function Results({ results }: { results: ClassResults }) {
+  const {
+    finishedResponses,
+    bullying: { situations, participants },
+  } = results;
+
+  return (
+    <>
+      <ReportButton results={results} />
+      <p>
+        <strong>
+          {situations} von {finishedResponses}
+        </strong>{' '}
+        {situations === 1 ? 'erfüllt' : 'erfüllen'} alle fünf Kriterien
+      </p>
+      {participants.length > 0 ? (
+        <AnswersTable participants={participants} />
+      ) : (
+        <p>In dieser Klasse erfüllt niemand eines der Kriterien.</p>
+      )}
     </>
   );
 }

@@ -1,19 +1,16 @@
 import pdfMake from 'pdfmake/build/pdfmake';
-import type { SchoolClass } from '../classes/classPath';
 import { ChoiceChart, MatrixChart } from './charts';
 import { pdfFonts } from './pdfFonts';
 import { renderSvg } from './renderSvg';
 import { chartWidth, reportDocument } from './reportDocument';
-import type { ClassReport } from './reportTypes';
+import type { ReportedClass } from './reportTypes';
 
 pdfMake.setFonts(pdfFonts);
 
 /** Creates the PDF in the browser, so that edited free text never leaves it. */
-export function createReportPdf(
-  report: ClassReport,
-  schoolClass: SchoolClass,
-): Promise<Blob> {
-  const withChart = report.questions.filter(({ type }) => type !== 'FreeText');
+export function createReportPdf(results: ReportedClass): Promise<Blob> {
+  const { questions } = results.report;
+  const withChart = questions.filter(({ type }) => type !== 'FreeText');
   const svgs = renderSvg(
     withChart.map((question) =>
       question.type === 'Matrix' ? (
@@ -23,10 +20,8 @@ export function createReportPdf(
       ),
     ),
   );
-  const charts = report.questions.map(
-    (question) => svgs[withChart.indexOf(question)],
-  );
+  const charts = questions.map((question) => svgs[withChart.indexOf(question)]);
   return pdfMake
-    .createPdf(reportDocument(report, schoolClass, charts, new Date()))
+    .createPdf(reportDocument(results, charts, new Date()))
     .getBlob();
 }

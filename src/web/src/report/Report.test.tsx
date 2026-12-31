@@ -7,10 +7,11 @@ import {
 } from '@testing-library/react';
 import { BrowserRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient } from '../api/client';
+import type { ClassResults } from '../classes/classPath';
+import { classResults } from '../test/classResults';
 import { downloadReport } from './downloadReport';
 import { Report } from './Report';
-import type { ClassReport, ReportQuestion } from './reportTypes';
+import type { ReportQuestion } from './reportTypes';
 
 vi.mock('./downloadReport', () => ({
   downloadReport: vi.fn(() => Promise.resolve()),
@@ -28,44 +29,35 @@ const question = (
   items: [],
   freeTexts,
 });
-const report: ClassReport = {
-  finishedResponses: 12,
-  content: 'Full',
-  hiddenQuestions: 0,
-  questions: [
-    question('Seit wann?', 'SingleChoice', []),
-    question('An wen?', 'MultipleChoice', ['meine Oma']),
-    question('Noch etwas?', 'FreeText', ['Hallo [NAME]!', 'Alles gut.']),
-  ],
-};
+const results = classResults({
+  report: {
+    content: 'Full',
+    hiddenQuestions: 0,
+    questions: [
+      question('Seit wann?', 'SingleChoice', []),
+      question('An wen?', 'MultipleChoice', ['meine Oma']),
+      question('Noch etwas?', 'FreeText', ['Hallo [NAME]!', 'Alles gut.']),
+    ],
+  },
+});
+const withText = (text: string, changes: Partial<ClassResults> = {}) =>
+  classResults({
+    ...changes,
+    report: {
+      ...results.report,
+      questions: [question('Noch etwas?', 'FreeText', [text])],
+    },
+  });
 
-async function renderReport(
-  data: ClassReport = report,
-  otherClass: ClassReport = data,
-) {
+function renderReport(...classes: ClassResults[]) {
   window.history.replaceState(
     null,
     '',
     '/report?school=schule-a&grade=7&class=a',
   );
-  render(
-    <Report
-      client={createApiClient('http://localhost/api', (request) =>
-        Promise.resolve(
-          Response.json(
-            new URL(request.url).searchParams.get('class') === 'b'
-              ? otherClass
-              : data,
-          ),
-        ),
-      )}
-      username="user@example.invalid"
-    />,
-    { wrapper: BrowserRouter },
-  );
-  await waitFor(() =>
-    expect(screen.queryByText('Antworten werden geladen …')).toBeNull(),
-  );
+  render(<Report classes={classes.length > 0 ? classes : [results]} />, {
+    wrapper: BrowserRouter,
+  });
 }
 
 const answersTo = (name: string) =>
@@ -82,14 +74,14 @@ async function downloadedTexts() {
   await waitFor(() => expect(downloadReport).toHaveBeenCalled());
   return vi
     .mocked(downloadReport)
-    .mock.lastCall![0].questions.map(({ freeTexts }) => freeTexts);
+    .mock.lastCall![0].report.questions.map(({ freeTexts }) => freeTexts);
 }
 
 describe('Report', () => {
   beforeEach(() => vi.mocked(downloadReport).mockClear());
 
-  it('lists the free text per question', async () => {
-    await renderReport();
+  it('lists the free text per question', () => {
+    renderReport();
 
     expect(answer('An wen? – andere', 1)).toHaveValue('meine Oma');
     expect(answer('Noch etwas?', 2)).toHaveValue('Alles gut.');
@@ -97,7 +89,7 @@ describe('Report', () => {
   });
 
   it('downloads the report with the edited texts', async () => {
-    await renderReport();
+    renderReport();
 
     fireEvent.change(answer('An wen? – andere', 1), {
       target: { value: 'Oma' },
@@ -118,12 +110,7 @@ describe('Report', () => {
   });
 
   it('replaces the selection in a text with Windows line breaks', async () => {
-    await renderReport({
-      ...report,
-      questions: [
-        question('Noch etwas?', 'FreeText', ['Hallo\r\nMax Muster!']),
-      ],
-    });
+    renderReport(withText('Hallo\r\nMax Muster!'));
 
     const text = answer('Noch etwas?', 1);
     const start = text.value.indexOf('Max');
@@ -134,10 +121,7 @@ describe('Report', () => {
   });
 
   it('shows and downloads only the texts of the class in the URL', async () => {
-    await renderReport(report, {
-      ...report,
-      questions: [question('Noch etwas?', 'FreeText', ['Text von 7b'])],
-    });
+    renderReport(results, withText('Text von 7b', { class: 'b' }));
 
     window.history.pushState(
       null,
@@ -151,7 +135,7 @@ describe('Report', () => {
   });
 
   it('leaves out removed and empty answers and restores them', async () => {
-    await renderReport();
+    renderReport();
 
     fireEvent.change(answer('An wen? – andere', 1), { target: { value: ' ' } });
     const leaveOut = () =>
@@ -169,8 +153,12 @@ describe('Report', () => {
     expect(await downloadedTexts()).toEqual([[], [], ['Alles gut.']]);
   });
 
-  it('offers no report for fewer than 5 responses', async () => {
-    await renderReport({ ...report, content: 'None', questions: [] });
+  it('offers no report for fewer than 5 responses', () => {
+    renderReport(
+      classResults({
+        report: { content: 'None', hiddenQuestions: 0, questions: [] },
+      }),
+    );
 
     expect(screen.getByText(/Erst ab 5 beendeten Antworten/)).toBeVisible();
     expect(

@@ -1,10 +1,8 @@
 import { useMatch, useSearchParams } from 'react-router';
 import type { components } from '../api/schema';
 
-export type SchoolClass = Pick<
-  components['schemas']['ClassResponses'],
-  'school' | 'grade' | 'class'
->;
+export type ClassResults = components['schemas']['ClassResults'];
+export type SchoolClass = Pick<ClassResults, 'school' | 'grade' | 'class'>;
 
 const pathname = '/class';
 
@@ -29,8 +27,14 @@ export function useLinkedClass(): SchoolClass | undefined {
   return isClassPage ? schoolClass : undefined;
 }
 
+/** `undefined` if the class has no finished responses. */
+export const findClass = <T extends SchoolClass>(
+  classes: T[],
+  schoolClass: SchoolClass,
+) => classes.find((other) => isSameClass(other, schoolClass));
+
 /** Ignores case, like the API. */
-export const isSameClass = (a: SchoolClass, b: SchoolClass) =>
+const isSameClass = (a: SchoolClass, b: SchoolClass) =>
   (['school', 'grade', 'class'] as const).every(
     (key) => a[key].toLowerCase() === b[key].toLowerCase(),
   );

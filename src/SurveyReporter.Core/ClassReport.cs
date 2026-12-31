@@ -3,12 +3,10 @@ using System.Text.Json.Serialization;
 namespace SurveyReporter.Core;
 
 /// <summary>The survey results of one class. The anonymity rules of issue #10 are already applied.</summary>
-/// <param name="FinishedResponses">The number of finished responses of the class.</param>
 /// <param name="Content">What the report may contain.</param>
 /// <param name="HiddenQuestions">The number of questions left out because too few pupils answered them.</param>
 /// <param name="Questions">In the order of the survey.</param>
 public sealed record ClassReport(
-    int FinishedResponses,
     ReportContent Content,
     int HiddenQuestions,
     IReadOnlyList<ReportQuestion> Questions)
@@ -28,7 +26,7 @@ public sealed record ClassReport(
         var content = ReportContent.For(responses.Count);
         if (content == ReportContent.None)
         {
-            return new ClassReport(responses.Count, content, HiddenQuestions: 0, []);
+            return new ClassReport(content, HiddenQuestions: 0, []);
         }
 
         var evaluated = questions
@@ -43,7 +41,6 @@ public sealed record ClassReport(
             .ToList();
 
         return new ClassReport(
-            responses.Count,
             content,
             evaluated.Count - shown.Count,
             [.. shown.Select(item => Evaluate(item.Question, item.Answered, content == ReportContent.Full))]);

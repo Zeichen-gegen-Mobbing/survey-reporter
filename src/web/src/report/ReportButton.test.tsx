@@ -1,42 +1,21 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient } from '../api/client';
+import { classResults } from '../test/classResults';
 import { downloadReport } from './downloadReport';
 import { ReportButton } from './ReportButton';
-import type { ClassReport } from './reportTypes';
+import type { ReportedClass } from './reportTypes';
 
 vi.mock('./downloadReport', () => ({
   downloadReport: vi.fn(() => Promise.resolve()),
-  loadPdfCreation: () => Promise.resolve(),
 }));
 
-const schoolClass = { school: 'schule-a', grade: '7', class: 'a' };
-const report: ClassReport = {
-  finishedResponses: 7,
-  content: 'PercentagesOnly',
-  hiddenQuestions: 0,
-  questions: [],
-};
-
-function renderButton(
-  finishedResponses: number,
-  answer: () => Response = () => Response.json(report),
-) {
-  const requests: Request[] = [];
-  render(
-    <ReportButton
-      finishedResponses={finishedResponses}
-      client={createApiClient('http://localhost/api', (request) => {
-        requests.push(request);
-        return Promise.resolve(answer());
-      })}
-      username="user@example.invalid"
-      schoolClass={schoolClass}
-    />,
-    { wrapper: BrowserRouter },
-  );
-  return requests;
+function renderButton(content: ReportedClass['report']['content']) {
+  const results = classResults({
+    report: { content, hiddenQuestions: 0, questions: [] },
+  });
+  render(<ReportButton results={results} />, { wrapper: BrowserRouter });
+  return results;
 }
 
 const downloadButton = () =>
@@ -49,66 +28,36 @@ describe('ReportButton', () => {
   });
 
   it('offers no report for fewer than 5 responses', () => {
-    renderButton(4);
+    renderButton('None');
 
     expect(downloadButton()).toBeDisabled();
     expect(screen.getByRole('status')).toHaveTextContent('Erst ab 5');
   });
 
-  it.each([5, 9])('downloads the report of %i responses', async (responses) => {
-    const requests = renderButton(responses);
-    expect(requests).toHaveLength(0);
+  it('downloads a report without free text directly', async () => {
+    const results = renderButton('PercentagesOnly');
 
     fireEvent.click(downloadButton());
 
-    await waitFor(() =>
-      expect(downloadReport).toHaveBeenCalledWith(report, schoolClass),
-    );
-    expect(requests[0]!.url).toBe(
-      'http://localhost/api/report?school=schule-a&grade=7&class=a',
-    );
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
         'Umfrageergebnisse (schule-a, 7a).pdf wurde heruntergeladen.',
       ),
     );
+    expect(downloadReport).toHaveBeenCalledExactlyOnceWith(results);
   });
 
-  it('opens the review instead of downloading free text that nobody has reviewed', async () => {
-    renderButton(9, () => Response.json({ ...report, content: 'Full' }));
-
-    fireEvent.click(downloadButton());
-
-    await waitFor(() => expect(window.location.pathname).toBe('/report'));
-    expect(downloadReport).not.toHaveBeenCalled();
-  });
-
-  it('links to the review from 10 responses on', () => {
-    renderButton(10);
+  it('links to the review of the free text', () => {
+    renderButton('Full');
 
     expect(
       screen.getByRole('link', { name: 'Bericht erstellen' }),
     ).toHaveAttribute('href', '/report?school=schule-a&grade=7&class=a');
   });
 
-  it('says why the answers cannot be loaded', async () => {
-    renderButton(7, () =>
-      Response.json({ error: 'Unavailable' }, { status: 500 }),
-    );
-
-    fireEvent.click(downloadButton());
-
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(
-        'LamaPoll ist gerade nicht erreichbar.',
-      ),
-    );
-    expect(downloadButton()).toBeEnabled();
-  });
-
   it('says if the PDF cannot be created', async () => {
     vi.mocked(downloadReport).mockRejectedValueOnce(new Error('test'));
-    renderButton(7);
+    renderButton('PercentagesOnly');
 
     fireEvent.click(downloadButton());
 

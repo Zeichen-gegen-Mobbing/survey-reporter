@@ -1,7 +1,6 @@
-import type { components } from '../api/schema';
+import type { ClassResults } from './classPath';
 
-export type Participant =
-  components['schemas']['BullyingEvaluation']['participants'][number];
+export type Participant = ClassResults['bullying']['participants'][number];
 export type Criterion = Participant['metCriteria'][number];
 type Answers = Participant['answers'];
 

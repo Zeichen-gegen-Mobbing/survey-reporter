@@ -38,7 +38,6 @@ public class ClassReportTests
         var report = ClassReport.Of([_single], Repeat(responses, ("V2", "1")));
 
         await Assert.That(report.Content).IsEqualTo(content);
-        await Assert.That(report.FinishedResponses).IsEqualTo(responses);
         await Assert.That(report.Questions.Count).IsEqualTo(content == ReportContent.None ? 0 : 1);
     }
 

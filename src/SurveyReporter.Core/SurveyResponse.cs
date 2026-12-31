@@ -45,13 +45,4 @@ public sealed partial record SurveyResponse(
     [property: CsvColumn("V102")] string CanStopItAlone)
 {
     public bool IsFinished => Finished == "1";
-
-    /// <summary>Ignores case, like the maintainer's manual evaluation.</summary>
-    public bool IsFrom(SchoolClass schoolClass)
-    {
-        ArgumentNullException.ThrowIfNull(schoolClass);
-        return School.Equals(schoolClass.School, StringComparison.OrdinalIgnoreCase)
-            && Grade.Equals(schoolClass.Grade, StringComparison.OrdinalIgnoreCase)
-            && Class.Equals(schoolClass.Class, StringComparison.OrdinalIgnoreCase);
-    }
 }

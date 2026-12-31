@@ -1,71 +1,22 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
-import type { ApiClient } from '../api/client';
-import type { SchoolClass } from '../classes/classPath';
-import { loadSurveyData } from '../classes/loadSurveyData';
-import { loadPdfCreation } from './downloadReport';
+import { Link, useLocation } from 'react-router';
 import { reportPath } from './reportPath';
 import { percentagesOnlyText, tooFewResponsesText } from './reportTexts';
-import type { ClassReport } from './reportTypes';
+import type { ReportedClass } from './reportTypes';
 import { useReportDownload } from './useReportDownload';
 
-const hints: Record<ClassReport['content'], string> = {
+const hints: Record<ReportedClass['report']['content'], string> = {
   None: tooFewResponsesText,
   PercentagesOnly: percentagesOnlyText,
   Full: 'Vor dem Herunterladen prüfst du die Freitexte.',
 };
 
-/** Only for the button; the API decides what the report really contains. */
-const expectedContent = (finishedResponses: number) =>
-  finishedResponses < 5
-    ? 'None'
-    : finishedResponses < 10
-      ? 'PercentagesOnly'
-      : 'Full';
-
 /** Downloads the report, or opens the page to review its free text first. */
-export function ReportButton({
-  finishedResponses,
-  client,
-  username,
-  schoolClass,
-}: {
-  finishedResponses: number;
-  client: ApiClient;
-  username: string;
-  schoolClass: SchoolClass;
-}) {
-  const content = expectedContent(finishedResponses);
+export function ReportButton({ results }: { results: ReportedClass }) {
+  const { content } = results.report;
   const { state } = useLocation();
-  const navigate = useNavigate();
-  const { download, isCreating, message } = useReportDownload(schoolClass);
-  const [loading, setLoading] = useState<'loading' | { error: string }>();
-  const isLoading = loading === 'loading';
-
-  async function loadAndDownload() {
-    setLoading('loading');
-    void loadPdfCreation().catch(() => undefined);
-    const view = await loadSurveyData(
-      () => client.GET('/report', { params: { query: schoolClass } }),
-      username,
-    );
-    if (view.status === 'loading') {
-      return;
-    }
-    if (view.status === 'failed') {
-      setLoading({ error: view.message });
-      return;
-    }
-    setLoading(undefined);
-    // Meanwhile the class can have enough responses for free text, which must be reviewed.
-    if (view.data.content === 'PercentagesOnly') {
-      await download(view.data);
-    } else {
-      void navigate(reportPath(schoolClass), { state });
-    }
-  }
+  const { download, isCreating, message } = useReportDownload();
 
   return (
     <Box sx={{ my: 2 }}>
@@ -73,7 +24,7 @@ export function ReportButton({
         <Button
           variant="contained"
           component={Link}
-          to={reportPath(schoolClass)}
+          to={reportPath(results)}
           state={state}
         >
           Bericht erstellen
@@ -81,8 +32,8 @@ export function ReportButton({
       ) : (
         <Button
           variant="contained"
-          disabled={content === 'None' || isLoading || isCreating}
-          onClick={() => void loadAndDownload()}
+          disabled={content === 'None' || isCreating}
+          onClick={() => void download(results)}
         >
           Bericht herunterladen
         </Button>
@@ -91,9 +42,7 @@ export function ReportButton({
         role="status"
         sx={{ mt: 0.75, fontSize: 14, color: 'text.secondary' }}
       >
-        {isLoading
-          ? 'Antworten werden geladen …'
-          : (loading?.error ?? message ?? hints[content])}
+        {message ?? hints[content]}
       </Box>
     </Box>
   );

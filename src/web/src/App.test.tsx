@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from './api/client';
 import { App } from './App';
 import type { Auth, SessionState } from './auth/auth';
+import { classResults } from './test/classResults';
 
 const authWith = (state: SessionState): Auth => ({
   start: vi.fn(() => Promise.resolve(state)),
@@ -31,17 +32,27 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the classes after sign-in', async () => {
-    const classes = [
-      { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 12 },
-    ];
+  it('loads the classes once for all pages', async () => {
+    const answer = vi.fn(() =>
+      Promise.resolve(Response.json([classResults()])),
+    );
     render(
-      <App auth={signedIn} client={clientAnswering(Response.json(classes))} />,
+      <App
+        auth={signedIn}
+        client={createApiClient('http://localhost/api', answer)}
+      />,
     );
 
+    fireEvent.click(await screen.findByRole('gridcell', { name: '7A' }));
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Bericht erstellen' }),
+    );
+    fireEvent.click(await screen.findByRole('link', { name: /Zurück/ }));
+
     expect(
-      await screen.findByRole('gridcell', { name: 'schule-a' }),
-    ).toBeInTheDocument();
+      await screen.findByRole('heading', { name: 'schule-a 7a' }),
+    ).toBeVisible();
+    expect(answer).toHaveBeenCalledOnce();
   });
 
   it('names the account without access and lets it sign out', async () => {

@@ -1,0 +1,69 @@
+info:
+  name: "Classes: results of all classes"
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/classes"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+  scripts:
+    - type: before-request
+      code: |-
+        // Synthetic token from the local mock issuer (scripts/mock-issuer.mjs): a Social Visionary using the frontend.
+        const response = await bru.sendRequest({
+          method: "GET",
+          url: bru.interpolate("{{issuerUrl}}/test-token?persona=social-visionary"),
+        });
+        req.setHeader("Authorization", "Bearer " + response.data.access_token);
+    - type: tests
+      code: |-
+        const classes = res.getBody();
+        const find = (school, grade, name) =>
+          classes.find((c) => c.school === school && c.grade === grade && c.class === name);
+
+        test("returns the classes of the fake LamaPoll API in order", function () {
+          expect(classes.map((c) => [c.school, c.grade, c.class, c.finishedResponses])).to.deep.equal([
+            ["schule-a", "7", "a", 24],
+            ["schule-a", "7", "b", 21],
+            ["schule-a", "10", "a", 19],
+            ["schule-b", "5/6", "a", 3],
+            ["schule-b", "8", "", 12],
+            ["schule-b", "8", "b", 7],
+          ]);
+        });
+
+        test("returns the answers to the bullying questions", function () {
+          const { situations, participants } = find("schule-a", "10", "a").bullying;
+          expect(situations).to.equal(6);
+          expect(participants).to.have.length(15);
+        });
+
+        test("returns the report as far as the anonymity rules allow", function () {
+          const { content, hiddenQuestions, questions } = find("schule-a", "10", "a").report;
+          expect({ content, hiddenQuestions }).to.deep.equal({ content: "Full", hiddenQuestions: 1 });
+          expect(questions[0].type).to.equal("Matrix");
+          expect(questions.some((question) => question.freeTexts.length > 0)).to.equal(true);
+
+          const small = find("schule-b", "8", "b").report;
+          expect(small.content).to.equal("PercentagesOnly");
+          expect(small.questions.some((question) => question.answers !== null || question.freeTexts.length > 0)).to.equal(false);
+
+          expect(find("schule-b", "5/6", "a").report).to.deep.equal({ content: "None", hiddenQuestions: 0, questions: [] });
+        });
+
+        test("must not be stored", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0
+  forwardAuthorizationHeader: false

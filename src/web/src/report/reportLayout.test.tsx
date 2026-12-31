@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import pdfMake from 'pdfmake/build/pdfmake';
 import { describe, expect, it } from 'vitest';
+import { classResults } from '../test/classResults';
 import { MatrixChart } from './charts';
 import { extendedFont, mainFont } from './fontNames';
 import { renderSvg } from './renderSvg';
@@ -52,13 +53,13 @@ describe('report layout', () => {
     const pdf = await pdfMake
       .createPdf(
         reportDocument(
-          {
-            finishedResponses: 12,
-            content: 'Full',
-            hiddenQuestions: 0,
-            questions: [question],
-          },
-          { school: 'schule-a', grade: '7', class: 'a' },
+          classResults({
+            report: {
+              content: 'Full',
+              hiddenQuestions: 0,
+              questions: [question],
+            },
+          }),
           [svg],
           new Date(2026, 0, 31),
         ),

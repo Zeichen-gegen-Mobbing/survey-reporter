@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { classResults } from '../test/classResults';
 import { reportDocument } from './reportDocument';
-import type { ClassReport, ReportQuestion } from './reportTypes';
+import type { ReportedClass, ReportQuestion } from './reportTypes';
 
 const question: ReportQuestion = {
   text: 'An wen?',
@@ -10,18 +11,22 @@ const question: ReportQuestion = {
   items: [],
   freeTexts: ['meine Oma'],
 };
-const report: ClassReport = {
-  finishedResponses: 12,
-  content: 'Full',
-  hiddenQuestions: 0,
-  questions: [question],
-};
 
-const textOf = (changes: Partial<ClassReport> = {}) =>
+const textOf = (
+  changes: Partial<ReportedClass['report']> = {},
+  finishedResponses = 12,
+) =>
   JSON.stringify(
     reportDocument(
-      { ...report, ...changes },
-      { school: 'schule-a', grade: '7', class: 'a' },
+      classResults({
+        finishedResponses,
+        report: {
+          content: 'Full',
+          hiddenQuestions: 0,
+          questions: [question],
+          ...changes,
+        },
+      }),
       ['<svg/>'],
       new Date(2026, 0, 31),
     ).content,
@@ -58,11 +63,13 @@ describe('reportDocument', () => {
   });
 
   it('says that only percentages are shown, without the number of answers', () => {
-    const text = textOf({
-      finishedResponses: 7,
-      content: 'PercentagesOnly',
-      questions: [{ ...question, answers: null, freeTexts: [] }],
-    });
+    const text = textOf(
+      {
+        content: 'PercentagesOnly',
+        questions: [{ ...question, answers: null, freeTexts: [] }],
+      },
+      7,
+    );
 
     expect(text).toContain('nur Prozentwerte und keine Freitexte');
     expect(text).not.toContain('n = ');

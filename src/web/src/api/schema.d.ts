@@ -4,23 +4,6 @@
  */
 
 export interface paths {
-  '/bullying-evaluation': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion. */
-    get: operations['getBullyingEvaluation'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/classes': {
     parameters: {
       query?: never;
@@ -28,7 +11,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** All schools and classes of the current survey with their number of finished responses. */
+    /** The results of all classes with finished responses in the current survey: the answers to the bullying questions and the report, which includes free text. */
     get: operations['getClasses'];
     put?: never;
     post?: never;
@@ -55,87 +38,82 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/report': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** The survey results of one class for its report, with the anonymity rules applied. Includes free text. */
-    get: operations['getReport'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    BullyingEvaluation: {
+    ClassResults: {
+      school: string;
+      grade: string;
+      class: string;
       finishedResponses: number;
-      situations: number;
-      participants: {
-        metCriteria: (
-          'Frequency' | 'Duration' | 'PowerImbalance' | 'Harm' | 'Helplessness'
-        )[];
-        answers: {
-          /** @enum {unknown} */
-          frequency: 'AtLeastOnceAWeek' | 'LessThanOnceAWeek' | null;
-          /** @enum {unknown} */
-          duration:
-            | 'LessThanOneMonth'
-            | 'AtLeastOneMonth'
-            | 'AtLeastThreeMonths'
-            | null;
-          /** @enum {unknown} */
-          persons: 'One' | 'Several' | null;
-          characteristics: (
-            'Stronger' | 'Older' | 'MorePopular' | 'Smarter' | 'Other' | 'None'
+      bullying: {
+        situations: number;
+        participants: {
+          metCriteria: (
+            | 'Frequency'
+            | 'Duration'
+            | 'PowerImbalance'
+            | 'Harm'
+            | 'Helplessness'
           )[];
-          /** @enum {unknown} */
-          feeling:
-            'Hurtful' | 'RatherHurtful' | 'Normal' | 'RatherFun' | 'Fun' | null;
-          feelsHelpless: boolean | null;
-          canStopItAlone: boolean | null;
-        };
-      }[];
-    };
-    ClassReport: {
-      finishedResponses: number;
-      /** @enum {unknown} */
-      content: 'None' | 'PercentagesOnly' | 'Full';
-      hiddenQuestions: number;
-      questions: {
-        text: string;
-        /** @enum {unknown} */
-        type: 'SingleChoice' | 'MultipleChoice' | 'Matrix' | 'FreeText';
-        answers: number | null;
-        options: {
-          label: string;
-          percent: number;
-          count: number | null;
+          answers: {
+            /** @enum {unknown} */
+            frequency: 'AtLeastOnceAWeek' | 'LessThanOnceAWeek' | null;
+            /** @enum {unknown} */
+            duration:
+              | 'LessThanOneMonth'
+              | 'AtLeastOneMonth'
+              | 'AtLeastThreeMonths'
+              | null;
+            /** @enum {unknown} */
+            persons: 'One' | 'Several' | null;
+            characteristics: (
+              | 'Stronger'
+              | 'Older'
+              | 'MorePopular'
+              | 'Smarter'
+              | 'Other'
+              | 'None'
+            )[];
+            /** @enum {unknown} */
+            feeling:
+              | 'Hurtful'
+              | 'RatherHurtful'
+              | 'Normal'
+              | 'RatherFun'
+              | 'Fun'
+              | null;
+            feelsHelpless: boolean | null;
+            canStopItAlone: boolean | null;
+          };
         }[];
-        items: {
+      };
+      report: {
+        /** @enum {unknown} */
+        content: 'None' | 'PercentagesOnly' | 'Full';
+        hiddenQuestions: number;
+        questions: {
           text: string;
+          /** @enum {unknown} */
+          type: 'SingleChoice' | 'MultipleChoice' | 'Matrix' | 'FreeText';
+          answers: number | null;
           options: {
             label: string;
             percent: number;
             count: number | null;
           }[];
+          items: {
+            text: string;
+            options: {
+              label: string;
+              percent: number;
+              count: number | null;
+            }[];
+          }[];
+          freeTexts: string[];
         }[];
-        freeTexts: string[];
-      }[];
-    };
-    ClassResponses: {
-      school: string;
-      grade: string;
-      class: string;
-      finishedResponses: number;
+      };
     };
     LamaPollProblem: {
       type?: string | null;
@@ -160,53 +138,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  getBullyingEvaluation: {
-    parameters: {
-      query?: {
-        school?: string;
-        grade?: string;
-        class?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['BullyingEvaluation'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['LamaPollProblem'];
-        };
-      };
-    };
-  };
   getClasses: {
     parameters: {
       query?: never;
@@ -222,7 +153,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ClassResponses'][];
+          'application/json': components['schemas']['ClassResults'][];
         };
       };
       /** @description Unauthorized */
@@ -272,53 +203,6 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
-      };
-    };
-  };
-  getReport: {
-    parameters: {
-      query?: {
-        school?: string;
-        grade?: string;
-        class?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ClassReport'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['LamaPollProblem'];
-        };
       };
     };
   };

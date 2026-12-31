@@ -9,11 +9,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SurveyReporter.Api.Functions;
-using SurveyReporter.Core;
 
 namespace SurveyReporter.Api.Tests.Integration;
 
-/// <summary>GET /api/classes and the answers of a class with the services of AddLamaPoll, the middlewares and synthetic LamaPoll answers; no network.</summary>
+/// <summary>GET /api/classes with the services of AddLamaPoll, the middlewares and synthetic LamaPoll answers; no network.</summary>
 public class ClassesFunctionTests
 {
     private const string Survey = """[{"id":7,"name":"test-survey"}]""";
@@ -23,14 +22,43 @@ public class ClassesFunctionTests
     private const string Columns = "vFINISHED;vATTR1;vATTR2;vATTR3;" + BullyingColumns;
 
     [Test]
-    public async Task ReturnsTheClassesWithTheirFinishedResponses()
+    public async Task ReturnsTheResultsOfEveryClass()
     {
-        var response = await Invoke(Survey, NoQuestions, Results($"{Columns}\n1;schule-a;7;a{NoAnswers}\n0;schule-a;7;a{NoAnswers}\n"));
+        const string questions = """
+            [{"pagePosition":1,"position":1,"question":{"de":"Wie oft?"},"type":"CHOICE",
+              "groups":[{"varnames":["V14"],"codes":["1","2"],"labels":[{"de":"oft"},{"de":"selten"}]}]}]
+            """;
+        var rows = string.Concat(Enumerable.Repeat($"1;schule-b;8;b{NoAnswers}\n", 5));
+
+        var response = await Invoke(
+            Survey, questions, Results($"{Columns}\n1;schule-a;7;a;1;1;1;;1;;;;;5;;2\n0;schule-a;7;a{NoAnswers}\n{rows}"));
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
         await Assert.That(JsonNode.DeepEquals(
             JsonNode.Parse(response.Body),
-            JsonNode.Parse("""[{"school":"schule-a","grade":"7","class":"a","finishedResponses":1}]"""))).IsTrue().Because(response.Body);
+            JsonNode.Parse("""
+                [
+                  {
+                    "school": "schule-a", "grade": "7", "class": "a", "finishedResponses": 1,
+                    "bullying": {
+                      "situations": 0,
+                      "participants": [{
+                        "metCriteria": ["Frequency", "PowerImbalance", "Helplessness"],
+                        "answers": {
+                          "frequency": "AtLeastOnceAWeek", "duration": "LessThanOneMonth", "persons": "One",
+                          "characteristics": ["Older"], "feeling": "Fun", "feelsHelpless": null, "canStopItAlone": false
+                        }
+                      }]
+                    },
+                    "report": { "content": "None", "hiddenQuestions": 0, "questions": [] }
+                  },
+                  {
+                    "school": "schule-b", "grade": "8", "class": "b", "finishedResponses": 5,
+                    "bullying": { "situations": 0, "participants": [] },
+                    "report": { "content": "PercentagesOnly", "hiddenQuestions": 1, "questions": [] }
+                  }
+                ]
+                """))).IsTrue().Because(response.Body);
     }
 
     [Test]
@@ -77,36 +105,6 @@ public class ClassesFunctionTests
     }
 
     [Test]
-    public async Task ReturnsTheAnswersOfTheRequestedClass()
-    {
-        var response = await InvokeAnswers(
-            new SchoolClass("schule-a", "7", "a"),
-            Survey,
-            NoQuestions,
-            Results(
-                Columns + "\n"
-                + "1;schule-a;7;a;1;1;1;;1;;;;;5;;2\n1;schule-a;7;b;1;;;;;;;;;;;\n"));
-
-        await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
-        await Assert.That(response.Headers.CacheControl.ToString()).IsEqualTo("no-store");
-        await Assert.That(JsonNode.DeepEquals(
-            JsonNode.Parse(response.Body),
-            JsonNode.Parse("""
-                {
-                  "finishedResponses": 1,
-                  "situations": 0,
-                  "participants": [{
-                    "metCriteria": ["Frequency", "PowerImbalance", "Helplessness"],
-                    "answers": {
-                      "frequency": "AtLeastOnceAWeek", "duration": "LessThanOneMonth", "persons": "One",
-                      "characteristics": ["Older"], "feeling": "Fun", "feelsHelpless": null, "canStopItAlone": false
-                    }
-                  }]
-                }
-                """))).IsTrue().Because(response.Body);
-    }
-
-    [Test]
     [Arguments(9, "PercentagesOnly", false)]
     [Arguments(10, "Full", true)]
     public async Task ReturnsTheReportWithFreeTextOnlyIfItIsAnonymous(int responses, string content, bool hasFreeText)
@@ -117,30 +115,18 @@ public class ClassesFunctionTests
             """;
         var rows = string.Concat(Enumerable.Repeat($"1;schule-a;7;a{NoAnswers};SYNTHETIC-TEXT\n", responses));
 
-        var response = await InvokeReport(Survey, questions, Results($"{Columns};V57\n{rows}"));
+        var response = await Invoke(Survey, questions, Results($"{Columns};V57\n{rows}"));
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
         await Assert.That(response.Headers.CacheControl.ToString()).IsEqualTo("no-store");
-        await Assert.That((string?)JsonNode.Parse(response.Body)!["content"]).IsEqualTo(content);
+        await Assert.That((string?)JsonNode.Parse(response.Body)![0]!["report"]!["content"]).IsEqualTo(content);
         await Assert.That(response.Body.Contains("SYNTHETIC-TEXT", StringComparison.Ordinal)).IsEqualTo(hasFreeText);
         await Assert.That(string.Join("\n", response.Logs)).DoesNotContain("SYNTHETIC").And.DoesNotContain("schule-a");
     }
 
     private static string Results(string data) => JsonSerializer.Serialize(new { success = true, data });
 
-    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(params string[] answers) =>
-        await Invoke<ClassesFunction>((function, request) => function.Run(request), answers);
-
-    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeAnswers(
-        SchoolClass query, params string[] answers) =>
-        await Invoke<BullyingEvaluationFunction>((function, request) => function.Run(request, query), answers);
-
-    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> InvokeReport(
-        params string[] answers) =>
-        await Invoke<ReportFunction>((function, request) => function.Run(request, new SchoolClass("schule-a", "7", "a")), answers);
-
-    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke<TFunction>(
-        Func<TFunction, HttpRequest, Task<IActionResult>> run, string[] answers)
+    private static async Task<(int StatusCode, string Body, IHeaderDictionary Headers, List<string> Logs)> Invoke(params string[] answers)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -165,7 +151,7 @@ public class ClassesFunctionTests
 
         async Task RunFunction(FunctionContext functionContext)
         {
-            var result = await run(ActivatorUtilities.CreateInstance<TFunction>(provider), context.Request);
+            var result = await ActivatorUtilities.CreateInstance<ClassesFunction>(provider).Run(context.Request);
             await result.ExecuteResultAsync(new ActionContext { HttpContext = context });
         }
 

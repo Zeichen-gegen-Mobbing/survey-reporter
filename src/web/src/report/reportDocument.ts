@@ -1,10 +1,9 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
-import type { SchoolClass } from '../classes/classPath';
 import { inFonts, mainFont } from './fontNames';
 import { dark, matrixColor } from './matrixColors';
 import { percentagesOnlyText } from './reportTexts';
 import { reportTitle } from './reportTitle';
-import type { ClassReport, ReportQuestion } from './reportTypes';
+import type { ReportedClass, ReportQuestion } from './reportTypes';
 
 // 16:9 in points, like the reports so far (254 mm x 142.875 mm).
 const pageSize = { width: 720, height: 405 };
@@ -17,7 +16,7 @@ const columnGap = 20;
 export const chartWidth = ({ freeTexts }: ReportQuestion) =>
   freeTexts.length > 0 ? contentWidth - textsWidth - columnGap : contentWidth;
 
-const hints = ({ content, hiddenQuestions }: ClassReport) => [
+const hints = ({ content, hiddenQuestions }: ReportedClass['report']) => [
   ...(content === 'PercentagesOnly' ? [percentagesOnlyText] : []),
   ...(hiddenQuestions > 0
     ? [
@@ -91,12 +90,12 @@ function questionContent(question: ReportQuestion, svg: string | undefined) {
 
 /** @param charts The SVG of the chart of each question; a free-text question has none. */
 export function reportDocument(
-  report: ClassReport,
-  schoolClass: SchoolClass,
+  results: ReportedClass,
   charts: (string | undefined)[],
   date: Date,
 ): TDocumentDefinitions {
-  const title = reportTitle(schoolClass);
+  const { finishedResponses, report } = results;
+  const title = reportTitle(results);
   return {
     pageSize,
     pageMargins: margin,
@@ -110,7 +109,7 @@ export function reportDocument(
         fontSize: 14,
         margin: [0, 0, 0, 16],
       },
-      { text: `${report.finishedResponses} beendete Antworten`, fontSize: 14 },
+      { text: `${finishedResponses} beendete Antworten`, fontSize: 14 },
       ...hints(report).map((text) => ({
         text,
         margin: [0, 10, 0, 0] as [number, number, number, number],

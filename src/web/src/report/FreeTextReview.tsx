@@ -2,8 +2,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import { useRef, useState } from 'react';
-import type { SchoolClass } from '../classes/classPath';
-import type { ClassReport, ReportQuestion } from './reportTypes';
+import type { ReportedClass, ReportQuestion } from './reportTypes';
 import { useReportDownload } from './useReportDownload';
 
 const replacement = '[Name entfernt]';
@@ -14,14 +13,9 @@ interface Answer {
 }
 
 /** Edits the free text only in memory (NFR-21), then downloads the report with it. */
-export function FreeTextReview({
-  report,
-  schoolClass,
-}: {
-  report: ClassReport;
-  schoolClass: SchoolClass;
-}) {
-  const { download, isCreating, message } = useReportDownload(schoolClass);
+export function FreeTextReview({ results }: { results: ReportedClass }) {
+  const { report } = results;
+  const { download, isCreating, message } = useReportDownload();
   /** Per question of the report. */
   const [answers, setAnswers] = useState<Answer[][]>(() =>
     report.questions.map(({ freeTexts }) =>
@@ -40,14 +34,17 @@ export function FreeTextReview({
       ),
     );
 
-  const reviewed = (): ClassReport => ({
-    ...report,
-    questions: report.questions.map((question, index) => ({
-      ...question,
-      freeTexts: answers[index]!.filter(
-        ({ text, isRemoved }) => !isRemoved && text.trim(),
-      ).map(({ text }) => text.trim()),
-    })),
+  const reviewed = (): ReportedClass => ({
+    ...results,
+    report: {
+      ...report,
+      questions: report.questions.map((question, index) => ({
+        ...question,
+        freeTexts: answers[index]!.filter(
+          ({ text, isRemoved }) => !isRemoved && text.trim(),
+        ).map(({ text }) => text.trim()),
+      })),
+    },
   });
 
   return (

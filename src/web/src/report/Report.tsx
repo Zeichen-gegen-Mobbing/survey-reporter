@@ -1,32 +1,22 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
-import type { ApiClient } from '../api/client';
 import { orMissing, orMissingClass } from '../classes/classLabel';
-import { classPath, useClassInQuery } from '../classes/classPath';
-import { SurveyData } from '../classes/SurveyData';
+import {
+  classPath,
+  findClass,
+  useClassInQuery,
+  type ClassResults,
+} from '../classes/classPath';
 import { FreeTextReview } from './FreeTextReview';
 import { tooFewResponsesText } from './reportTexts';
 
 /** Prepares the report of the class in the URL: review the free text, then download it. */
-export function Report({
-  client,
-  username,
-}: {
-  client: ApiClient;
-  username: string;
-}) {
+export function Report({ classes }: { classes: ClassResults[] }) {
   const schoolClass = useClassInQuery();
-  const { school, grade, class: name } = schoolClass;
   const { state } = useLocation();
-  const request = useCallback(
-    () =>
-      client.GET('/report', {
-        params: { query: { school, grade, class: name } },
-      }),
-    [client, school, grade, name],
-  );
+  const results = findClass(classes, schoolClass);
 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -44,21 +34,14 @@ export function Report({
         </Button>
       </Box>
       <h2 ref={heading} tabIndex={-1}>
-        Freitexte prüfen: {orMissing(school)} {orMissingClass(schoolClass)}
+        Freitexte prüfen: {orMissing(schoolClass.school)}{' '}
+        {orMissingClass(schoolClass)}
       </h2>
-      <SurveyData
-        key={classPath(schoolClass)}
-        request={request}
-        username={username}
-      >
-        {(report) =>
-          report.content === 'None' ? (
-            <p>{tooFewResponsesText}</p>
-          ) : (
-            <FreeTextReview report={report} schoolClass={schoolClass} />
-          )
-        }
-      </SurveyData>
+      {results && results.report.content !== 'None' ? (
+        <FreeTextReview key={classPath(schoolClass)} results={results} />
+      ) : (
+        <p>{tooFewResponsesText}</p>
+      )}
     </>
   );
 }
