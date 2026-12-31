@@ -7,8 +7,8 @@ using Microsoft.Extensions.Logging;
 
 namespace SurveyReporter.Api.Tests.Integration;
 
-/// <summary>The LamaPoll health check registered by AddLamaPoll, with the real options validation; no network.</summary>
-public class LamaPollHealthCheckTests
+/// <summary>The health check of the survey provider registered by AddSurvey, with the real options validation; no network.</summary>
+public class SurveyProviderHealthCheckTests
 {
     [Test]
     public async Task IsHealthyIfLamaPollFindsTheSurvey()
@@ -74,13 +74,13 @@ public class LamaPollHealthCheckTests
         using var handler = new FixedAnswer(status, answer);
         using var services = new ServiceCollection()
             .AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs))
-            .AddLamaPoll(configuration)
+            .AddSurvey(configuration)
             .ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => handler))
             .BuildServiceProvider();
 
         var report = await services.GetRequiredService<HealthCheckService>().CheckHealthAsync();
 
-        return (report.Entries["lamapoll"], logs.Entries);
+        return (report.Entries["survey-provider"], logs.Entries);
     }
 
     /// <summary>Answers every request the same way. Without a status, the connection fails.</summary>

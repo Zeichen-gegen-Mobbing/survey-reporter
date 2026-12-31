@@ -30,7 +30,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     /// only contains it. No survey or several surveys with this name are an error, because the counts could belong to
     /// the wrong survey.
     /// </summary>
-    /// <exception cref="LamaPollException">LamaPoll can't be used or doesn't have exactly one such survey.</exception>
+    /// <exception cref="SurveyProviderException">LamaPoll can't be used or doesn't have exactly one such survey.</exception>
     public async Task<long> GetSurveyIdAsync(CancellationToken cancellationToken = default)
     {
         var found = await GetAsync<List<Survey>>(
@@ -39,13 +39,13 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         return found.FindAll(survey => survey.Name == options.SurveyName) switch
         {
             [var survey] => survey.Id,
-            [] => throw new LamaPollException(LamaPollError.SurveyNotFound, $"LamaPoll has no survey named '{options.SurveyName}'."),
-            _ => throw new LamaPollException(LamaPollError.SurveyNotUnique, $"LamaPoll has several surveys named '{options.SurveyName}'."),
+            [] => throw new SurveyProviderException(SurveyProviderError.SurveyNotFound, $"LamaPoll has no survey named '{options.SurveyName}'."),
+            _ => throw new SurveyProviderException(SurveyProviderError.SurveyNotUnique, $"LamaPoll has several surveys named '{options.SurveyName}'."),
         };
     }
 
     /// <summary>Reads the question catalog, in LamaPoll's order.</summary>
-    /// <exception cref="LamaPollException">The questions can't be read.</exception>
+    /// <exception cref="SurveyProviderException">The questions can't be read.</exception>
     public async Task<IReadOnlyList<Question>> GetQuestionsAsync(long surveyId, CancellationToken cancellationToken = default) =>
         await GetAsync<List<Question>>($"polls/{surveyId}/questions?limit=1000", cancellationToken);
 
@@ -54,14 +54,14 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     /// LamaPoll returned all columns even with the documented parameter <c>variables</c> set (checked by the maintainer
     /// on 2026-12-24).
     /// </remarks>
-    /// <exception cref="LamaPollException">The responses can't be read.</exception>
+    /// <exception cref="SurveyProviderException">The responses can't be read.</exception>
     public async Task<IReadOnlyList<SurveyResponse>> GetResponsesAsync(long surveyId, CancellationToken cancellationToken = default)
     {
         var results = await GetAsync<LegacyResults>(
             $"polls/{surveyId}/legacyResults?delimiter={Uri.EscapeDataString(Delimiter.ToString())}", cancellationToken);
 
         return string.IsNullOrEmpty(results.Data)
-            ? throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's results have no data.")
+            ? throw new SurveyProviderException(SurveyProviderError.UnexpectedData, "LamaPoll's results have no data.")
             : ReadCsv(results.Data);
     }
 
@@ -74,10 +74,10 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         using var response = await SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            throw new LamaPollException(
+            throw new SurveyProviderException(
                 response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
-                    ? LamaPollError.AccessDenied
-                    : LamaPollError.Unavailable,
+                    ? SurveyProviderError.AccessDenied
+                    : SurveyProviderError.Unavailable,
                 $"LamaPoll answered with status {(int)response.StatusCode}.");
         }
 
@@ -90,7 +90,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         catch (JsonException)
         {
             // Not passed on as inner exception, because its message can quote the answer (NFR-22).
-            throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's answer isn't the expected JSON.");
+            throw new SurveyProviderException(SurveyProviderError.UnexpectedData, "LamaPoll's answer isn't the expected JSON.");
         }
     }
 
@@ -102,11 +102,11 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         }
         catch (HttpRequestException exception)
         {
-            throw new LamaPollException(LamaPollError.Unavailable, "LamaPoll can't be reached.", exception);
+            throw new SurveyProviderException(SurveyProviderError.Unavailable, "LamaPoll can't be reached.", exception);
         }
         catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new LamaPollException(LamaPollError.Unavailable, "LamaPoll didn't answer in time.", exception);
+            throw new SurveyProviderException(SurveyProviderError.Unavailable, "LamaPoll didn't answer in time.", exception);
         }
     }
 
@@ -120,7 +120,7 @@ public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         catch (Exception exception) when (exception is CsvFormatException or KeyNotFoundException)
         {
             // CsvHelper reports missing columns as KeyNotFoundException.
-            throw new LamaPollException(LamaPollError.UnexpectedData, $"LamaPoll's results can't be read. {exception.Message}");
+            throw new SurveyProviderException(SurveyProviderError.UnexpectedData, $"LamaPoll's results can't be read. {exception.Message}");
         }
     }
 }

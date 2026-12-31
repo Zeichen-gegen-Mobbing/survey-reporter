@@ -12,7 +12,7 @@ using SurveyReporter.Api.Functions;
 
 namespace SurveyReporter.Api.Tests.Integration;
 
-/// <summary>GET /api/classes with the services of AddLamaPoll, the middlewares and synthetic LamaPoll answers; no network.</summary>
+/// <summary>GET /api/classes with the services of AddSurvey, the middlewares and synthetic LamaPoll answers; no network.</summary>
 public class ClassesFunctionTests
 {
     private const string Survey = """[{"id":7,"name":"test-survey"}]""";
@@ -139,7 +139,7 @@ public class ClassesFunctionTests
         var logs = new CapturingLoggerProvider();
         var services = new ServiceCollection()
             .AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs))
-            .AddLamaPoll(configuration);
+            .AddSurvey(configuration);
         services.AddMvcCore();
         using var handler = new AnswersInOrder(answers);
         services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => handler));
@@ -155,7 +155,7 @@ public class ClassesFunctionTests
             await result.ExecuteResultAsync(new ActionContext { HttpContext = context });
         }
 
-        var problems = ActivatorUtilities.CreateInstance<LamaPollProblemMiddleware>(provider);
+        var problems = ActivatorUtilities.CreateInstance<SurveyProviderProblemMiddleware>(provider);
         await new NoStoreMiddleware().Invoke(
             new HttpFunctionContext(context), functionContext => problems.Invoke(functionContext, RunFunction));
 

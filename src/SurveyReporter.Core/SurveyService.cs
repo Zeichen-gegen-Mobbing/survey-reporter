@@ -16,7 +16,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     /// The results per school, grade and class with finished responses, sorted by the same.
     /// Case is ignored, like in the maintainer's manual evaluation.
     /// </summary>
-    /// <exception cref="LamaPollException">The questions or responses can't be read.</exception>
+    /// <exception cref="SurveyProviderException">The questions or responses can't be read.</exception>
     public async Task<IReadOnlyList<ClassResults>> GetClassesAsync(CancellationToken cancellationToken = default)
     {
         var surveyId = await lamaPoll.GetSurveyIdAsync(cancellationToken);
@@ -40,7 +40,7 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     }
 
     /// <summary>Checks that LamaPoll answers, accepts the API key and has the configured survey. Reads no responses.</summary>
-    /// <exception cref="LamaPollException">LamaPoll can't be used.</exception>
+    /// <exception cref="SurveyProviderException">LamaPoll can't be used.</exception>
     public Task CheckAsync(CancellationToken cancellationToken = default) => lamaPoll.GetSurveyIdAsync(cancellationToken);
 
     /// <summary>Anything unknown is an error, because the report would be wrong or incomplete.</summary>
@@ -48,15 +48,15 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     {
         if (questions.Find(question => !CanBeEvaluated(question)) is { } unexpected)
         {
-            throw new LamaPollException(
-                LamaPollError.UnexpectedData,
+            throw new SurveyProviderException(
+                SurveyProviderError.UnexpectedData,
                 $"LamaPoll's question catalog has an unexpected question of type '{unexpected.Type}' (page {unexpected.PagePosition}, position {unexpected.Position}).");
         }
 
         if (responses.Count > 0
             && questions.SelectMany(Variables).FirstOrDefault(variable => !responses[0].Answers.ContainsKey(variable)) is { } missing)
         {
-            throw new LamaPollException(LamaPollError.UnexpectedData, $"LamaPoll's results have no column '{missing}'.");
+            throw new SurveyProviderException(SurveyProviderError.UnexpectedData, $"LamaPoll's results have no column '{missing}'.");
         }
     }
 
@@ -209,6 +209,6 @@ public sealed class SurveyService(LamaPollClient lamaPoll)
     {
         JsonValueKind.String => text.GetString()!,
         JsonValueKind.Object when text.TryGetProperty("de", out var german) && german.ValueKind == JsonValueKind.String => german.GetString()!,
-        _ => throw new LamaPollException(LamaPollError.UnexpectedData, "LamaPoll's question catalog has a text without German."),
+        _ => throw new SurveyProviderException(SurveyProviderError.UnexpectedData, "LamaPoll's question catalog has a text without German."),
     };
 }

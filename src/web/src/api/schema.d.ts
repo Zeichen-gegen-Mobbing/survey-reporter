@@ -115,7 +115,7 @@ export interface components {
         }[];
       };
     };
-    LamaPollProblem: {
+    SurveyProviderProblem: {
       type?: string | null;
       title?: string | null;
       status?: number | null;
@@ -176,7 +176,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['LamaPollProblem'];
+          'application/problem+json': components['schemas']['SurveyProviderProblem'];
         };
       };
     };

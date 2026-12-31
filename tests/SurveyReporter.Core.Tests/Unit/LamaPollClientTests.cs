@@ -132,7 +132,7 @@ public class LamaPollClientTests
     {
         using var lamaPoll = new FakeLamaPoll(polls);
 
-        await Assert.That(await ErrorOf(lamaPoll)).IsEqualTo(LamaPollError.SurveyNotFound);
+        await Assert.That(await ErrorOf(lamaPoll)).IsEqualTo(SurveyProviderError.SurveyNotFound);
     }
 
     [Test]
@@ -140,16 +140,16 @@ public class LamaPollClientTests
     {
         using var lamaPoll = new FakeLamaPoll("""[{"id":7,"name":"test-survey"},{"id":8,"name":"test-survey"}]""");
 
-        await Assert.That(await ErrorOf(lamaPoll)).IsEqualTo(LamaPollError.SurveyNotUnique);
+        await Assert.That(await ErrorOf(lamaPoll)).IsEqualTo(SurveyProviderError.SurveyNotUnique);
         await Assert.That(lamaPoll.Requests).HasSingleItem();
     }
 
     [Test]
-    [Arguments(HttpStatusCode.Unauthorized, LamaPollError.AccessDenied)]
-    [Arguments(HttpStatusCode.Forbidden, LamaPollError.AccessDenied)]
-    [Arguments(HttpStatusCode.TooManyRequests, LamaPollError.Unavailable)]
-    [Arguments(HttpStatusCode.InternalServerError, LamaPollError.Unavailable)]
-    public async Task ReportsErrorAnswers(HttpStatusCode status, LamaPollError error)
+    [Arguments(HttpStatusCode.Unauthorized, SurveyProviderError.AccessDenied)]
+    [Arguments(HttpStatusCode.Forbidden, SurveyProviderError.AccessDenied)]
+    [Arguments(HttpStatusCode.TooManyRequests, SurveyProviderError.Unavailable)]
+    [Arguments(HttpStatusCode.InternalServerError, SurveyProviderError.Unavailable)]
+    public async Task ReportsErrorAnswers(HttpStatusCode status, SurveyProviderError error)
     {
         using var lamaPoll = new FakeLamaPoll((status, "SYNTHETIC-ANSWER"));
 
@@ -162,12 +162,12 @@ public class LamaPollClientTests
         using var unreachable = new FakeLamaPoll(new HttpRequestException("Connection refused (test)."));
         using var timeout = new FakeLamaPoll(new TaskCanceledException("Timeout (test)."));
 
-        await Assert.That(await ErrorOf(unreachable)).IsEqualTo(LamaPollError.Unavailable);
-        await Assert.That(await ErrorOf(timeout)).IsEqualTo(LamaPollError.Unavailable);
+        await Assert.That(await ErrorOf(unreachable)).IsEqualTo(SurveyProviderError.Unavailable);
+        await Assert.That(await ErrorOf(timeout)).IsEqualTo(SurveyProviderError.Unavailable);
     }
 
     [Test]
-    public async Task ACancelledRequestIsNoLamaPollError()
+    public async Task ACancelledRequestIsNoSurveyProviderError()
     {
         using var lamaPoll = new FakeLamaPoll();
         using var cancelled = new CancellationTokenSource();
@@ -184,7 +184,7 @@ public class LamaPollClientTests
 
         var exception = await ExceptionOf(() => lamaPoll.Client.GetResponsesAsync(SurveyId));
 
-        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData);
+        await Assert.That(exception.Error).IsEqualTo(SurveyProviderError.UnexpectedData);
         await Assert.That(exception.Message).Contains("vATTR1").And.Contains("vATTR2").And.DoesNotContain("vATTR3");
         await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC").And.DoesNotContain("OTHER");
     }
@@ -202,7 +202,7 @@ public class LamaPollClientTests
         var exception = await ExceptionOf(() => lamaPoll.Client.GetResponsesAsync(SurveyId));
 
         // NFR-22: exceptions are logged, so they must never contain answers.
-        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData);
+        await Assert.That(exception.Error).IsEqualTo(SurveyProviderError.UnexpectedData);
         await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC-ANSWER");
     }
 
@@ -224,7 +224,7 @@ public class LamaPollClientTests
 
         var exception = await ExceptionOf(() => lamaPoll.Client.GetResponsesAsync(SurveyId));
 
-        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData).Because(reason);
+        await Assert.That(exception.Error).IsEqualTo(SurveyProviderError.UnexpectedData).Because(reason);
         await Assert.That(exception.ToString()).DoesNotContain("SYNTHETIC").Because(reason);
         await Assert.That(exception.ToString()).DoesNotContain("schule-a").Because(reason);
     }
@@ -236,7 +236,7 @@ public class LamaPollClientTests
 
         var exception = await ExceptionOf(() => lamaPoll.Client.GetResponsesAsync(SurveyId));
 
-        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData);
+        await Assert.That(exception.Error).IsEqualTo(SurveyProviderError.UnexpectedData);
         await Assert.That(exception.Message).Contains("V93");
     }
 
@@ -249,7 +249,7 @@ public class LamaPollClientTests
 
         var exception = await ExceptionOf(() => lamaPoll.Client.GetQuestionsAsync(SurveyId));
 
-        await Assert.That(exception.Error).IsEqualTo(LamaPollError.UnexpectedData);
+        await Assert.That(exception.Error).IsEqualTo(SurveyProviderError.UnexpectedData);
     }
 
     private static string UrlOf(FakeLamaPoll lamaPoll) => lamaPoll.Requests.Single().RequestUri!.AbsoluteUri;
@@ -257,15 +257,15 @@ public class LamaPollClientTests
     private static (string Finished, string School, string Grade, string Class) Class(SurveyResponse response) =>
         (response.Finished, response.School, response.Grade, response.Class);
 
-    private static async Task<LamaPollError> ErrorOf(FakeLamaPoll lamaPoll) => (await ExceptionOf(() => lamaPoll.Client.GetSurveyIdAsync())).Error;
+    private static async Task<SurveyProviderError> ErrorOf(FakeLamaPoll lamaPoll) => (await ExceptionOf(() => lamaPoll.Client.GetSurveyIdAsync())).Error;
 
-    private static async Task<LamaPollException> ExceptionOf(Func<Task> read)
+    private static async Task<SurveyProviderException> ExceptionOf(Func<Task> read)
     {
         try
         {
             await read();
         }
-        catch (LamaPollException exception)
+        catch (SurveyProviderException exception)
         {
             return exception;
         }

@@ -167,9 +167,9 @@ public class SurveyServiceReportTests
     [Arguments("""{"type":"INPUT","question":{"de":"?"},"groups":[{"inputType":"SINGLELINE","varnames":["V999"],"codes":[]}]}""", "no column with the answers")]
     public async Task QuestionsThatCannotBeEvaluatedAreAnError(string question, string reason)
     {
-        var exception = await Assert.That(async () => await GetReport([question], Repeat(1, ("V6", "SECRET")))).Throws<LamaPollException>();
+        var exception = await Assert.That(async () => await GetReport([question], Repeat(1, ("V6", "SECRET")))).Throws<SurveyProviderException>();
 
-        await Assert.That(exception!.Error).IsEqualTo(LamaPollError.UnexpectedData).Because(reason);
+        await Assert.That(exception!.Error).IsEqualTo(SurveyProviderError.UnexpectedData).Because(reason);
         await Assert.That(exception.ToString()).DoesNotContain("SECRET").Because(reason);
     }
 

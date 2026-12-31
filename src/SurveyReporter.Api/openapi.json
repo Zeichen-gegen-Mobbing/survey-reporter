@@ -39,7 +39,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LamaPollProblem"
+                  "$ref": "#/components/schemas/SurveyProviderProblem"
                 }
               }
             }
@@ -325,7 +325,7 @@
           "report"
         ]
       },
-      "LamaPollProblem": {
+      "SurveyProviderProblem": {
         "type": "object",
         "properties": {
           "type": {

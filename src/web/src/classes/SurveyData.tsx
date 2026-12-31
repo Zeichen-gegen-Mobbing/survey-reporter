@@ -4,14 +4,14 @@ import { RedirectingError } from '../auth/auth';
 import { deniedMessage, signInFailedMessage } from '../auth/messages';
 import type { ClassResults } from './classPath';
 
-type LamaPollProblem = components['schemas']['LamaPollProblem'];
+type SurveyProviderProblem = components['schemas']['SurveyProviderProblem'];
 
 type ViewState =
   | { status: 'loading' }
   | { status: 'loaded'; data: ClassResults[] }
   | { status: 'failed'; message: string };
 
-const lamaPollMessages: Record<LamaPollProblem['error'], string> = {
+const lamaPollMessages: Record<SurveyProviderProblem['error'], string> = {
   Unavailable:
     'LamaPoll ist gerade nicht erreichbar. Versuche es später noch einmal.',
   AccessDenied:
@@ -29,7 +29,7 @@ const generalMessage =
 /** An API call with openapi-fetch. */
 type SurveyRequest = () => Promise<{
   data?: ClassResults[];
-  error?: LamaPollProblem;
+  error?: SurveyProviderProblem;
   response: Response;
 }>;
 
@@ -45,7 +45,7 @@ async function load(request: SurveyRequest): Promise<ViewState> {
     if (response.status === 401) {
       return { status: 'failed', message: signInFailedMessage };
     }
-    // The body isn't always a LamaPollProblem, e.g. a gateway answers with an HTML page and openapi-fetch
+    // The body isn't always a SurveyProviderProblem, e.g. a gateway answers with an HTML page and openapi-fetch
     // then returns its text.
     const reason = error?.error;
     return {
