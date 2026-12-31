@@ -44,7 +44,7 @@ Tests:
 - **API:** `api-tests/` (Bruno) against the running Functions host, the mock issuer and the fake LamaPoll API.
 - **End-to-end:** `src/web/e2e` (Playwright) in the browser against the dev server, API, mock issuer and fake LamaPoll API.
 
- `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
+ `tools/SurveyReporter.OpenApi` generates the OpenAPI description. `tools/fake-lamapoll` is the fake LamaPoll API, deployed only to staging. Architecture decisions are in [docs/decisions](docs/decisions).
 
 ### Prerequisites
 
