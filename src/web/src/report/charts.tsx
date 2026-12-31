@@ -188,12 +188,12 @@ export function ChoiceChart({
   );
 }
 
-/** One stacked bar per item. */
+/** One stacked bar per row. */
 export function MatrixChart({
-  items,
+  rows,
   width,
 }: {
-  items: ReportQuestion['items'];
+  rows: ReportQuestion['rows'];
   width: number;
 }) {
   const labelWidth = width * 0.45;
@@ -206,22 +206,22 @@ export function MatrixChart({
   };
   return (
     <HorizontalBars
-      labels={items.map(({ text }) => text)}
+      labels={rows.map(({ text }) => text)}
       labelWidth={labelWidth}
       width={width}
       rowHeight={30}
       heightLimit={maxMatrixHeight}
       labelSize={(seriesId, dataIndex) =>
-        segmentWidth(items[dataIndex]!.options[Number(seriesId)]!.percent) >= 24
+        segmentWidth(rows[dataIndex]!.options[Number(seriesId)]!.percent) >= 24
           ? fontSize
           : smallestFontSize
       }
       textColor={(seriesId) => matrixColor(Number(seriesId)).text}
-      series={(items[0]?.options ?? []).map((_, index) => ({
+      series={(rows[0]?.options ?? []).map((_, index) => ({
         id: String(index),
-        stack: 'item',
+        stack: 'row',
         color: matrixColor(index).color,
-        data: items.map(({ options }) => options[index]!.percent),
+        data: rows.map(({ options }) => options[index]!.percent),
         barLabel: ({ value }) => label(value ?? 0),
       }))}
     />

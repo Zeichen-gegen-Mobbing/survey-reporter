@@ -14,7 +14,7 @@ export function createReportPdf(results: ReportedClass): Promise<Blob> {
   const svgs = renderSvg(
     withChart.map((question) =>
       question.type === 'Matrix' ? (
-        <MatrixChart items={question.items} width={chartWidth(question)} />
+        <MatrixChart rows={question.rows} width={chartWidth(question)} />
       ) : (
         <ChoiceChart options={question.options} width={chartWidth(question)} />
       ),

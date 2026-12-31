@@ -77,9 +77,9 @@ describe('App', () => {
           {
             text: 'Noch etwas?',
             type: 'FreeText',
-            answers: 12,
+            answerCount: 12,
             options: [],
-            items: [],
+            rows: [],
             freeTexts: ['Alles gut.'],
           },
         ],

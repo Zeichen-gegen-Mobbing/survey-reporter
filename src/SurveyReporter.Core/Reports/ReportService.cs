@@ -56,7 +56,7 @@ public sealed class ReportService(SurveyService survey)
                     ReportQuestionType.Matrix,
                     count,
                     [],
-                    [.. matrix.Rows.Select(row => new ReportItem(row.Text, EvaluateOptions(row, [.. rows[row.Key]], isFull)))],
+                    [.. matrix.Rows.Select(row => new ReportRow(row.Text, EvaluateOptions(row, [.. rows[row.Key]], isFull)))],
                     []);
             case FreeTextQuestion:
                 return new ReportQuestion(

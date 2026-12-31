@@ -44,9 +44,9 @@ public class ReportServiceTests
 
         await Assert.That(report.Questions.Select(question => question.Text)).IsEquivalentTo(["Single?", "Multiple?", "Matrix?"]);
         await Assert.That(report.HiddenQuestions).IsEqualTo(0);
-        await Assert.That(report.Questions.All(question => question.Answers is null && question.FreeTexts.Count == 0)).IsTrue();
+        await Assert.That(report.Questions.All(question => question.AnswerCount is null && question.FreeTexts.Count == 0)).IsTrue();
         await Assert.That(report.Questions
-            .SelectMany(question => question.Options.Concat(question.Items.SelectMany(item => item.Options)))
+            .SelectMany(question => question.Options.Concat(question.Rows.SelectMany(row => row.Options)))
             .All(option => option.Count is null)).IsTrue();
     }
 
@@ -85,7 +85,7 @@ public class ReportServiceTests
 
         var question = report.Questions.Single();
         await Assert.That(question.Type).IsEqualTo(ReportQuestionType.SingleChoice);
-        await Assert.That(question.Answers).IsEqualTo(8);
+        await Assert.That(question.AnswerCount).IsEqualTo(8);
         await Assert.That(question.Options).IsEquivalentTo([new ReportOption("Yes", 63, 5), new ReportOption("No", 38, 3)]);
     }
 
@@ -114,9 +114,9 @@ public class ReportServiceTests
 
         var question = report.Questions.Single();
         await Assert.That(question.Type).IsEqualTo(ReportQuestionType.Matrix);
-        await Assert.That(question.Items.Select(item => item.Text)).IsEquivalentTo(["Row 1", "Row 2"]);
-        await Assert.That(question.Items[0].Options).IsEquivalentTo([new ReportOption("Yes", 90, 9), new ReportOption("No", 10, 1)]);
-        await Assert.That(question.Items[1].Options).IsEquivalentTo([new ReportOption("Yes", 0, 0), new ReportOption("No", 100, 1)]);
+        await Assert.That(question.Rows.Select(row => row.Text)).IsEquivalentTo(["Row 1", "Row 2"]);
+        await Assert.That(question.Rows[0].Options).IsEquivalentTo([new ReportOption("Yes", 90, 9), new ReportOption("No", 10, 1)]);
+        await Assert.That(question.Rows[1].Options).IsEquivalentTo([new ReportOption("Yes", 0, 0), new ReportOption("No", 100, 1)]);
     }
 
     [Test]
@@ -134,7 +134,7 @@ public class ReportServiceTests
         var report = await CreateReport(
             [_single], [.. Repeat(10, Chosen(_single, _yes)), .. Repeat(5, Chosen(_single, _no)).Select(p => p with { Class = "b" })]);
 
-        await Assert.That(report.Questions.Single().Answers).IsEqualTo(10);
+        await Assert.That(report.Questions.Single().AnswerCount).IsEqualTo(10);
     }
 
     private static ChoiceAnswer Chosen(ChoiceQuestion question, AnswerOption option) => new(question, [option], []);

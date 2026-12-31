@@ -24,9 +24,9 @@ const question = (
 ): ReportQuestion => ({
   text,
   type,
-  answers: 12,
+  answerCount: 12,
   options: [],
-  items: [],
+  rows: [],
   freeTexts,
 });
 const results = classResults({

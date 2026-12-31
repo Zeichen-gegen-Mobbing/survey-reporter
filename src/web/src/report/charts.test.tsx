@@ -37,7 +37,7 @@ describe('charts', () => {
     const [svg] = renderSvg([
       <MatrixChart
         width={600}
-        items={[
+        rows={[
           {
             text: 'Zeile 1',
             options: [
@@ -58,7 +58,7 @@ describe('charts', () => {
     const [svg] = renderSvg([
       <MatrixChart
         width={648}
-        items={[
+        rows={[
           {
             text: 'Zeile 1',
             options: [

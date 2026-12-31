@@ -28,18 +28,20 @@ const hints = ({
     : []),
 ];
 
-function answersNote({ type, answers }: ReportQuestion) {
+function answersNote({ type, answerCount }: ReportQuestion) {
   return [
     ...(type === 'MultipleChoice' ? ['Mehrfachauswahl möglich'] : []),
-    ...(type !== 'FreeText' && answers !== null ? [`n = ${answers}`] : []),
+    ...(type !== 'FreeText' && answerCount !== null
+      ? [`n = ${answerCount}`]
+      : []),
   ].join(' · ');
 }
 
 /** The labels of a legend that fit into one line, roughly. */
 const legendLength = 90;
 
-function legend({ items }: ReportQuestion): Content {
-  const labels = (items[0]?.options ?? []).map(({ label }) => label);
+function legend({ rows }: ReportQuestion): Content {
+  const labels = (rows[0]?.options ?? []).map(({ label }) => label);
   // Without this, pdfmake sometimes wraps a label although there is space.
   const noWrap = labels.join('').length <= legendLength;
   return {

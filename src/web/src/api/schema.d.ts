@@ -97,13 +97,13 @@ export interface components {
           text: string;
           /** @enum {unknown} */
           type: 'SingleChoice' | 'MultipleChoice' | 'Matrix' | 'FreeText';
-          answers: number | null;
+          answerCount: number | null;
           options: {
             label: string;
             percent: number;
             count: number | null;
           }[];
-          items: {
+          rows: {
             text: string;
             options: {
               label: string;

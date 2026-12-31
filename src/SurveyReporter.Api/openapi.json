@@ -220,7 +220,7 @@
                         "FreeText"
                       ]
                     },
-                    "answers": {
+                    "answerCount": {
                       "type": [
                         "integer",
                         "null"
@@ -251,7 +251,7 @@
                         ]
                       }
                     },
-                    "items": {
+                    "rows": {
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -301,9 +301,9 @@
                   "required": [
                     "text",
                     "type",
-                    "answers",
+                    "answerCount",
                     "options",
-                    "items",
+                    "rows",
                     "freeTexts"
                   ]
                 }

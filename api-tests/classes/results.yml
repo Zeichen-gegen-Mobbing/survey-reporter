@@ -52,7 +52,7 @@ runtime:
 
           const small = find("schule-b", "8", "b").report;
           expect(small.anonymityLevel).to.equal("PercentagesOnly");
-          expect(small.questions.some((question) => question.answers !== null || question.freeTexts.length > 0)).to.equal(false);
+          expect(small.questions.some((question) => question.answerCount !== null || question.freeTexts.length > 0)).to.equal(false);
 
           expect(find("schule-b", "5/6", "a").report).to.deep.equal({ anonymityLevel: "NoReport", hiddenQuestions: 0, questions: [] });
         });

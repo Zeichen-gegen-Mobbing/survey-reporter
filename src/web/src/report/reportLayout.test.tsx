@@ -29,9 +29,9 @@ const question: ReportQuestion = {
     3,
   ),
   type: 'Matrix',
-  answers: 12,
+  answerCount: 12,
   options: [],
-  items: Array.from({ length: 10 }, (_, index) => ({
+  rows: Array.from({ length: 10 }, (_, index) => ({
     text: `Zeile ${index + 1}`,
     options: [
       'nie',
@@ -47,7 +47,7 @@ const question: ReportQuestion = {
 describe('report layout', () => {
   it('keeps a matrix with a three-line title on one page', async () => {
     const [svg] = renderSvg([
-      <MatrixChart items={question.items} width={chartWidth(question)} />,
+      <MatrixChart rows={question.rows} width={chartWidth(question)} />,
     ]);
 
     const pdf = await pdfMake

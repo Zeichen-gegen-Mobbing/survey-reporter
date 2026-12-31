@@ -6,9 +6,9 @@ import type { ReportedClass, ReportQuestion } from './reportTypes';
 const question: ReportQuestion = {
   text: 'An wen?',
   type: 'MultipleChoice',
-  answers: 12,
+  answerCount: 12,
   options: [{ label: 'andere:', percent: 100, count: 12 }],
-  items: [],
+  rows: [],
   freeTexts: ['meine Oma'],
 };
 
@@ -66,7 +66,7 @@ describe('reportDocument', () => {
     const text = textOf(
       {
         anonymityLevel: 'PercentagesOnly',
-        questions: [{ ...question, answers: null, freeTexts: [] }],
+        questions: [{ ...question, answerCount: null, freeTexts: [] }],
       },
       7,
     );
