@@ -64,8 +64,6 @@ public class LamaPollSurveyClientTests
     [Arguments("1", BullyingFrequency.AtLeastOnceAWeek)]
     [Arguments("2", BullyingFrequency.LessThanOnceAWeek)]
     [Arguments("", null)]
-    [Arguments("0", null)]
-    [Arguments("9", null)]
     public async Task Frequency(string code, BullyingFrequency? answer) =>
         await Assert.That((await GetParticipant(("V14", code))).Frequency).IsEqualTo(answer);
 
@@ -113,11 +111,39 @@ public class LamaPollSurveyClientTests
     [Arguments("1", true)]
     [Arguments("2", false)]
     [Arguments("", null)]
-    [Arguments("9", null)]
     public async Task YesOrNo(string code, bool? answer)
     {
         await Assert.That((await GetParticipant(("V198", code))).FeelsHelpless).IsEqualTo(answer);
         await Assert.That((await GetParticipant(("V102", code))).CanStopItAlone).IsEqualTo(answer);
+    }
+
+    [Test]
+    [Arguments("V14", "0")]
+    [Arguments("V15", "4")]
+    [Arguments("V197", "SECRET")]
+    [Arguments("V17", "0")]
+    [Arguments("V93", "9")]
+    [Arguments("V198", "3")]
+    public async Task AnUnknownCodeOfABullyingQuestionIsAnError(string column, string code)
+    {
+        var exception = await Assert.That(async () => await GetParticipant((column, code))).Throws<SurveyProviderException>();
+
+        await Assert.That(exception!.Error).IsEqualTo(SurveyProviderError.UnexpectedData);
+        await Assert.That(exception.Message).Contains(column);
+        await Assert.That(exception.ToString()).DoesNotContain("SECRET");
+    }
+
+    [Test]
+    [Arguments(Single, "V2")]
+    [Arguments(Multiple, "V3")]
+    [Arguments(Matrix, "V5.C1")]
+    public async Task AnUnknownCodeOfAQuestionOfTheCatalogIsAnError(string question, string column)
+    {
+        var exception = await Assert.That(async () => await GetParticipants([question], [(column, "SECRET")])).Throws<SurveyProviderException>();
+
+        await Assert.That(exception!.Error).IsEqualTo(SurveyProviderError.UnexpectedData);
+        await Assert.That(exception.Message).Contains(column);
+        await Assert.That(exception.ToString()).DoesNotContain("SECRET");
     }
 
     [Test]

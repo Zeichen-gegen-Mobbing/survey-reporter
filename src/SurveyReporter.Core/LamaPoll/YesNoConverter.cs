@@ -2,17 +2,19 @@ using CsvHelper;
 
 namespace SurveyReporter.Core.LamaPoll;
 
-/// <summary><c>1</c> is yes and <c>2</c> is no. Anything else, such as no answer, is <c>null</c>.</summary>
+/// <summary><c>1</c> is yes and <c>2</c> is no. No answer is <c>null</c>, any other value is an error.</summary>
 internal sealed class YesNoConverter : ICsvConverter<bool?>
 {
     public bool? Read(CsvReader reader, int index)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        return reader.GetString(index) switch
+        var value = reader.GetString(index);
+        return value switch
         {
             "1" => true,
             "2" => false,
-            _ => null,
+            _ when string.IsNullOrWhiteSpace(value) => null,
+            _ => throw SurveyResponse.UnknownCode(reader.Headers[index]),
         };
     }
 

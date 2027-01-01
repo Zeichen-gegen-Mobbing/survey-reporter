@@ -49,4 +49,8 @@ internal sealed partial record SurveyResponse(
     /// CsvHelper fill it with all columns from the first one on, also those of the properties above.</summary>
     [CsvColumn(Index = 0)]
     public IReadOnlyDictionary<string, string> Answers { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>A code that the app doesn't know would silently give wrong numbers. The message has no value (NFR-22).</summary>
+    public static SurveyProviderException UnknownCode(string column) =>
+        new(SurveyProviderError.UnexpectedData, $"LamaPoll's results have an unknown code in column '{column}'.");
 }

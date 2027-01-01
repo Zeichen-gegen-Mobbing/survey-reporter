@@ -125,12 +125,24 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
         ChoiceQuestion information, List<(AnswerOption Option, string Variable, string Code)> options, List<string> textVariables)
     {
         List<string> variables = [.. options.Select(option => option.Variable), .. textVariables];
-        return new(information, response => variables.Any(variable => IsAnswered(response, variable))
-            ? new ChoiceAnswer(
-                information,
-                [.. options.Where(option => Value(response, option.Variable) == option.Code).Select(option => option.Option)],
-                Texts(response, textVariables))
-            : null);
+        return new(information, response =>
+        {
+            var unknown = options
+                .Select(option => option.Variable)
+                .FirstOrDefault(variable => IsAnswered(response, variable)
+                    && !options.Exists(option => option.Variable == variable && option.Code == Value(response, variable)));
+            if (unknown is not null)
+            {
+                throw SurveyResponse.UnknownCode(unknown);
+            }
+
+            return variables.Any(variable => IsAnswered(response, variable))
+                ? new ChoiceAnswer(
+                    information,
+                    [.. options.Where(option => Value(response, option.Variable) == option.Code).Select(option => option.Option)],
+                    Texts(response, textVariables))
+                : null;
+        });
     }
 
     private static ReadableQuestion ToMatrix(Question question, QuestionGroup matrix)
@@ -151,7 +163,10 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
             [
                 .. rows
                     .Where(row => IsAnswered(response, row.Key))
-                    .Select(row => new ChoiceAnswer(row, options.FindAll(option => option.Key == Value(response, row.Key)), [])),
+                    .Select(row => new ChoiceAnswer(
+                        row,
+                        [options.Find(option => option.Key == Value(response, row.Key)) ?? throw SurveyResponse.UnknownCode(row.Key)],
+                        [])),
             ];
             return answers is [] ? null : new MatrixAnswer(information, answers);
         });
