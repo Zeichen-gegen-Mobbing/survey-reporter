@@ -84,7 +84,8 @@ public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClien
         return (question.Type, choices) switch
         {
             ("INPUT", []) => ToFreeText(question, textVariables),
-            ("CHOICE", [var choice]) => ToChoice(question, choice, textVariables),
+            ("CHOICE", [{ Variables: [var variable] } choice]) => ToSingleChoice(question, choice, variable, textVariables),
+            ("CHOICE", [{ Variables.Count: > 1 } choice]) => ToMultipleChoice(question, choice, textVariables),
             ("MATRIX", [var matrix]) when textVariables is [] => ToMatrix(question, matrix),
             _ => throw Unexpected(question),
         };
@@ -98,26 +99,32 @@ public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClien
             : null);
     }
 
-    private static ReadableQuestion ToChoice(Question question, QuestionGroup choice, List<string> textVariables)
+    private static ReadableQuestion ToSingleChoice(Question question, QuestionGroup choice, string variable, List<string> textVariables)
     {
-        var labels = Texts(choice.Labels);
-        var isMultipleChoice = choice.Variables.Count > 1;
-        if (labels.Count != choice.Codes.Count || choice.Variables is [] || (isMultipleChoice && choice.Variables.Count != choice.Codes.Count))
-        {
-            throw Unexpected(question);
-        }
+        var options = Options(question, choice, choice.Codes);
+        return ToChoice(
+            new SingleChoiceQuestion(variable, Text(question.Text), options),
+            [.. options.Select(option => (option, variable, option.Key))],
+            textVariables);
+    }
 
-        // Multiple choice has a column per option, single choice one column with the code of the chosen option.
-        var options = labels
-            .Select((label, index) => (
-                Option: new AnswerOption(isMultipleChoice ? choice.Variables[index] : choice.Codes[index], label),
-                Variable: choice.Variables[isMultipleChoice ? index : 0],
-                Code: choice.Codes[index]))
-            .ToList();
-        var information = new ChoiceQuestion(
-            choice.Variables[0], Text(question.Text), [.. options.Select(option => option.Option)], isMultipleChoice);
+    private static ReadableQuestion ToMultipleChoice(Question question, QuestionGroup choice, List<string> textVariables)
+    {
+        var options = Options(question, choice, choice.Variables);
+        return ToChoice(
+            new MultipleChoiceQuestion(choice.Variables[0], Text(question.Text), options),
+            [.. options.Zip(choice.Codes, (option, code) => (option, option.Key, code))],
+            textVariables);
+    }
 
-        return new(information, response => Variables(question).Any(variable => IsAnswered(response, variable))
+    /// <param name="information">The question for the core.</param>
+    /// <param name="options">Each option with its column, and the code in it if the option is chosen.</param>
+    /// <param name="textVariables">The columns of the texts, e.g. for "andere:".</param>
+    private static ReadableQuestion ToChoice(
+        ChoiceQuestion information, List<(AnswerOption Option, string Variable, string Code)> options, List<string> textVariables)
+    {
+        List<string> variables = [.. options.Select(option => option.Variable), .. textVariables];
+        return new(information, response => variables.Any(variable => IsAnswered(response, variable))
             ? new ChoiceAnswer(
                 information,
                 [.. options.Where(option => Value(response, option.Variable) == option.Code).Select(option => option.Option)],
@@ -127,16 +134,14 @@ public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClien
 
     private static ReadableQuestion ToMatrix(Question question, QuestionGroup matrix)
     {
-        var labels = Texts(matrix.Labels);
         var rowTexts = Texts(matrix.Items);
-        if (labels.Count != matrix.Codes.Count || rowTexts.Count != matrix.Variables.Count)
+        if (rowTexts.Count != matrix.Variables.Count)
         {
             throw Unexpected(question);
         }
 
-        List<AnswerOption> options = [.. matrix.Codes.Zip(labels, (code, label) => new AnswerOption(code, label))];
-        List<ChoiceQuestion> rows =
-            [.. matrix.Variables.Zip(rowTexts, (variable, text) => new ChoiceQuestion(variable, text, options, IsMultipleChoice: false))];
+        var options = Options(question, matrix, matrix.Codes);
+        List<SingleChoiceQuestion> rows = [.. matrix.Variables.Zip(rowTexts, (variable, text) => new SingleChoiceQuestion(variable, text, options))];
         var information = new MatrixQuestion(matrix.Variables[0], Text(question.Text), rows);
 
         return new(information, response =>
@@ -149,6 +154,14 @@ public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClien
             ];
             return answers is [] ? null : new MatrixAnswer(information, answers);
         });
+    }
+
+    private static List<AnswerOption> Options(Question question, QuestionGroup group, IReadOnlyList<string> keys)
+    {
+        var labels = Texts(group.Labels);
+        return labels.Count == group.Codes.Count && labels.Count == keys.Count
+            ? [.. keys.Zip(labels, (key, label) => new AnswerOption(key, label))]
+            : throw Unexpected(question);
     }
 
     private static IEnumerable<string> Variables(Question question) => question.Groups.SelectMany(group => group.Variables);

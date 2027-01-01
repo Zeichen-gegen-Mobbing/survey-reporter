@@ -44,7 +44,7 @@ public sealed class ReportService(SurveyService survey)
                 var choices = answers.OfType<ChoiceAnswer>().ToList();
                 return new ReportQuestion(
                     choice.Text,
-                    choice.IsMultipleChoice ? ReportQuestionType.MultipleChoice : ReportQuestionType.SingleChoice,
+                    choice is MultipleChoiceQuestion ? ReportQuestionType.MultipleChoice : ReportQuestionType.SingleChoice,
                     count,
                     EvaluateOptions(choice, choices, isFull),
                     [],

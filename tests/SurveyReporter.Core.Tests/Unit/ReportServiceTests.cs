@@ -9,10 +9,10 @@ public class ReportServiceTests
     private static readonly AnswerOption _no = new("2", "No");
     private static readonly AnswerOption _friends = new("friends", "Friends");
     private static readonly AnswerOption _other = new("other", "other:");
-    private static readonly ChoiceQuestion _single = new("single", "Single?", [_yes, _no], IsMultipleChoice: false);
-    private static readonly ChoiceQuestion _multiple = new("multiple", "Multiple?", [_friends, _other], IsMultipleChoice: true);
-    private static readonly ChoiceQuestion _row1 = new("row1", "Row 1", [_yes, _no], IsMultipleChoice: false);
-    private static readonly ChoiceQuestion _row2 = new("row2", "Row 2", [_yes, _no], IsMultipleChoice: false);
+    private static readonly SingleChoiceQuestion _single = new("single", "Single?", [_yes, _no]);
+    private static readonly MultipleChoiceQuestion _multiple = new("multiple", "Multiple?", [_friends, _other]);
+    private static readonly SingleChoiceQuestion _row1 = new("row1", "Row 1", [_yes, _no]);
+    private static readonly SingleChoiceQuestion _row2 = new("row2", "Row 2", [_yes, _no]);
     private static readonly MatrixQuestion _matrix = new("matrix", "Matrix?", [_row1, _row2]);
     private static readonly FreeTextQuestion _freeText = new("text", "Text?");
 

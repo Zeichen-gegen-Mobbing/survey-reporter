@@ -122,10 +122,9 @@ public class LamaPollSurveyClientTests
     [Test]
     public async Task SingleChoiceGivesTheOptionOfTheCode()
     {
-        var question = (ChoiceQuestion)await GetQuestion(Single);
+        var question = (SingleChoiceQuestion)await GetQuestion(Single);
         var answer = (ChoiceAnswer)await GetAnswer(Single, ("V2", "2"));
 
-        await Assert.That(question.IsMultipleChoice).IsFalse();
         await Assert.That(question.Options.Select(option => option.Text)).IsEquivalentTo(["Yes", "No"]);
         await Assert.That(answer.Question.Key).IsEqualTo(question.Key);
         await Assert.That(answer.Options).IsEquivalentTo([question.Options[1]]);
@@ -134,10 +133,9 @@ public class LamaPollSurveyClientTests
     [Test]
     public async Task MultipleChoiceGivesTheOptionsOfTheColumnsAndTheOwnText()
     {
-        var question = (ChoiceQuestion)await GetQuestion(Multiple);
+        var question = (MultipleChoiceQuestion)await GetQuestion(Multiple);
         var answer = (ChoiceAnswer)await GetAnswer(Multiple, ("V3", "1"), ("V4", "1"), ("V4.1", " Synthetic text "));
 
-        await Assert.That(question.IsMultipleChoice).IsTrue();
         await Assert.That(answer.Options).IsEquivalentTo(question.Options);
         await Assert.That(answer.Texts).IsEquivalentTo(["Synthetic text"]);
     }
