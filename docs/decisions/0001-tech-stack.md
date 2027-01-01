@@ -1,6 +1,6 @@
 # 0001: Tech stack
 
-- **Status:** accepted
+- **Status:** proposed update
 - **Date:** 2026-12-21
 - **Issue:** #19
 - **Updated:** 2026-12-22 in #20: Node.js 26 LTS instead of 24 (maintainer decision)
@@ -9,6 +9,7 @@
 - **Updated:** 2026-12-28 in #11: react-router for URLs (maintainer decision)
 - **Updated:** 2026-12-30 in #9: pdfmake and MUI X Charts for the PDF report
 - **Updated:** 2026-12-31 in #10: the API returns all classes at once (maintainer decision)
+- **Updated:** 2027-01-01 in #56: Noto Emoji for emoji in the PDF report
 
 ## Context
 
@@ -63,7 +64,7 @@ Checked against Microsoft docs in December 2026:
 
 ### PDF generation
 
-The API returns the results of all classes at once, with the anonymity rules of #10 applied to the reports. The browser lets the user edit the free text (#7) and creates the PDF. Edited free text therefore never leaves the browser, and no temporary files are written (NFR-21). Both libraries are loaded only when a report is created. The font is Red Hat Display from its Fontsource package (OFL-1.1), served by the app. pdfmake needs its WOFF files, because it fails to embed the WOFF2 ones.
+The API returns the results of all classes at once, with the anonymity rules of #10 applied to the reports. The browser lets the user edit the free text (#7) and creates the PDF. Edited free text therefore never leaves the browser, and no temporary files are written (NFR-21). Both libraries are loaded only when a report is created. The font is Red Hat Display from its Fontsource package (OFL-1.1), served by the app. pdfmake needs its WOFF files, because it fails to embed the WOFF2 ones. Emoji use the black-and-white Noto Emoji (Fontsource, OFL-1.1, about 570 kB, loaded only when a report is created). Its package is pinned to version 5, because version 6 has no WOFF files.
 
 ## Considered options
 

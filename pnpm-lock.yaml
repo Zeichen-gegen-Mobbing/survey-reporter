@@ -203,6 +203,9 @@ importers:
       '@emotion/styled':
         specifier: 11.14.1
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)
+      '@fontsource/noto-emoji':
+        specifier: 5.3.3
+        version: 5.3.3
       '@fontsource/red-hat-display':
         specifier: 5.3.1
         version: 5.3.1
@@ -827,6 +830,9 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource/noto-emoji@5.3.3':
+    resolution: {integrity: sha512-0wFmVhOtfbVWn3BUVWqpNWioXd7jsiCDlWdwx7lXRggSoG/2OAIKOO2CyratupbUb7l/u3O+9xCW4Ya6wG4Haw==}
 
   '@fontsource/red-hat-display@5.3.1':
     resolution: {integrity: sha512-J7XCeXTDwWjK6yrrNHR56p7zZX/wD8FJiFmUT3qCA6XOOzI7U72GkhW0l9ms4dL7dHgI7h7OeWHLoTnCrBQlqA==}
@@ -3127,6 +3133,7 @@ packages:
 
   openapi-typescript@7.13.0:
     resolution: {integrity: sha512-EFP392gcqXS7ntPvbhBzbF8TyBA+baIYEm791Hy5YkjDYKTnk/Tn5OQeKm5BIZvJihpp8Zzr4hzx0Irde1LNGQ==}
+    deprecated: openapi-typescript is in maintenance mode, and will not be getting any new updates or security fixes. please move to an alternative package.
     hasBin: true
     peerDependencies:
       typescript: ^5.x
@@ -4887,6 +4894,8 @@ snapshots:
   '@faker-js/faker@9.9.0': {}
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource/noto-emoji@5.3.3': {}
 
   '@fontsource/red-hat-display@5.3.1': {}
 
