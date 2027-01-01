@@ -1,9 +1,9 @@
 # 0006: Sign-in, token validation and how to test them without Entra ID
 
-- **Status:** proposed update
+- **Status:** accepted
 - **Date:** 2026-12-24
 - **Issue:** #2, #57
-- **Updates:** [0001](0001-tech-stack.md) (authentication row) if accepted
+- **Updates:** [0001](0001-tech-stack.md) (authentication row)
 
 ## Context
 
@@ -15,13 +15,13 @@ Constraints for #2:
 - **No Entra ID in CI and for most contributors:** CI has no test tenant and no test users, and contributors should run the app without tenant access. Real tokens, tenant IDs or user data must never be in the repository.
 - **NFR-41:** sign-in must work in Chromium, Firefox and WebKit, tested end to end.
 - **NFR-31/32:** no secret reaches the client; the frontend gets only public settings.
-- Maintainer's decisions in #2: `/api/hello` is removed; an anonymous `/api/health` answers 200 if the API is healthy and 500 if not (first: the LamaPoll API key is readable; in the review of #35: also the authorization and other things that can go wrong), and never returns the key; the deploy smoke test uses it. The test strategy was left to the implementer to propose (this record).
+- Maintainer's decisions in #2: `/api/hello` is removed; an anonymous `/api/health` answers 200 if the API is healthy and 500 if not (first: the LamaPoll API key is readable; in the review of #35: also the authorization and other things that can go wrong), and never returns the key; the deploy smoke test uses it.
 
-## Proposal
+## Decision
 
 ### API
 
-| Topic | Proposal |
+| Topic | Choice |
 | --- | --- |
 | Validation | `Microsoft.AspNetCore.Authentication.JwtBearer` (not Microsoft.Identity.Web): authority `https://login.microsoftonline.com/<tenant>/v2.0`, audience = API client ID, issuer from the metadata, lifetime, RS256 signature, `MapInboundClaims = false`. |
 | Authorization | A Functions worker middleware runs before every HTTP function. It requires the `SocialVisionary` role and the `access_as_user` scope. 401 without a valid token, 403 without role or scope. |
@@ -42,7 +42,7 @@ Calling client: the API doesn't check which client app requested the token (`azp
 
 ### Frontend
 
-| Topic | Proposal |
+| Topic | Choice |
 | --- | --- |
 | Library | `@azure/msal-browser` behind a small `Auth` interface (`src/web/src/auth/`), instead of MSAL React. Components depend on the interface, so unit tests use a fake, and the MSAL adapter is tested with a fake MSAL client. MSAL React would add React context and hooks but not change what is tested. The interface also keeps the app open to switching to another identity provider later, which the maintainer considers fine (review of #35); only the adapter would change. |
 | Flow | Redirect, not popup: popups are often blocked, especially in Safari. Tokens stay in MSAL's default session storage (cleared when the tab closes). |
@@ -79,7 +79,7 @@ The mock's issuer is `https://localhost/mock-issuer` (no port) so that the API a
 - **Test signing key trusted by the API in dev/test configuration** (e.g. a symmetric key in settings). Simple, but adds a second validation path to production code that a wrong app setting could enable. Rejected in favour of the mock issuer, which uses the production path.
 - **Mock MSAL in the browser** (e.g. an e2e-only `Auth` implementation, or intercepting `login.microsoftonline.com` with Playwright). Doesn't test the real MSAL redirect flow, or needs test code in the bundle. Rejected.
 - **Real Entra ID test tenant with test users in CI.** Highest fidelity, but needs a tenant, user credentials as CI secrets and MFA exceptions. Not available; could be added later as a separate, manually triggered smoke test.
-- **Mock issuer (chosen proposal).** Same code paths as production for the API and MSAL, no secrets, works offline. Costs: one more local process, HTTPS on the local servers with a generated certificate, a mock to maintain.
+- **Mock issuer.** Chosen. Same code paths as production for the API and MSAL, no secrets, works offline. Costs: one more local process, HTTPS on the local servers with a generated certificate, a mock to maintain.
 
 ## Consequences
 
