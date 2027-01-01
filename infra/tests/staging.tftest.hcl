@@ -207,7 +207,7 @@ run "fake_lamapoll_has_its_own_storage" {
 
   assert {
     condition     = one(azurerm_role_assignment.fake_lamapoll_storage[*].scope) == one(azurerm_storage_account.fake_lamapoll[*].id)
-    error_message = "The fake LamaPoll API's identity must have access to its own storage account only (least privilege)."
+    error_message = "The fake LamaPoll API's storage role must cover its own storage account only (least privilege)."
   }
 
   assert {

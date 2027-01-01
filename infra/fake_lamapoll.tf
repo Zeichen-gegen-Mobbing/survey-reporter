@@ -66,8 +66,7 @@ resource "azurerm_function_app_flex_consumption" "fake_lamapoll" {
     "AzureWebJobsStorage"              = ""
     "AzureWebJobsStorage__accountName" = azurerm_storage_account.fake_lamapoll[0].name
 
-    "SURVEY_NAME" = var.lamapoll_survey_name
-    # The fake accepts only the key the API sends.
+    "SURVEY_NAME"      = var.lamapoll_survey_name
     "LAMAPOLL_API_KEY" = "@Microsoft.KeyVault(VaultName=${azurerm_key_vault.this.name};SecretName=${local.lamapoll_api_key_secret_name})"
   }
 
@@ -94,7 +93,6 @@ resource "azurerm_role_assignment" "fake_lamapoll_storage" {
   principal_type       = "ServicePrincipal"
 }
 
-# Only the one secret, not the vault.
 resource "azurerm_role_assignment" "fake_lamapoll_key" {
   count = local.isStaging ? 1 : 0
 
