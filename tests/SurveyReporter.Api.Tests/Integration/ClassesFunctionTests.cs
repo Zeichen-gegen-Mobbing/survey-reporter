@@ -31,7 +31,7 @@ public class ClassesFunctionTests
         var rows = string.Concat(Enumerable.Repeat($"1;schule-b;8;b{NoAnswers}\n", 5));
 
         var response = await Invoke(
-            Survey, questions, Results($"{Columns}\n1;schule-a;7;a;1;1;1;;1;;;;;5;;2\n0;schule-a;7;a{NoAnswers}\n{rows}"));
+            Survey, questions, Results($"{Columns}\n1;schule-a;7;a;1;1;1;;1;;;;;5;;2\n0;schule-a;7;a{NoAnswers}\n{rows}0;;;{NoAnswers}\n"));
 
         await Assert.That(response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
         await Assert.That(JsonNode.DeepEquals(
@@ -39,7 +39,12 @@ public class ClassesFunctionTests
             JsonNode.Parse("""
                 [
                   {
-                    "school": "schule-a", "grade": "7", "class": "a", "finishedResponses": 1,
+                    "school": "", "grade": "", "class": "", "finishedResponses": 0, "unfinishedResponses": 1,
+                    "bullying": { "situations": 0, "participants": [] },
+                    "report": { "anonymityLevel": "NoReport", "hiddenQuestions": 0, "questions": [] }
+                  },
+                  {
+                    "school": "schule-a", "grade": "7", "class": "a", "finishedResponses": 1, "unfinishedResponses": 1,
                     "bullying": {
                       "situations": 0,
                       "participants": [{
@@ -53,7 +58,7 @@ public class ClassesFunctionTests
                     "report": { "anonymityLevel": "NoReport", "hiddenQuestions": 0, "questions": [] }
                   },
                   {
-                    "school": "schule-b", "grade": "8", "class": "b", "finishedResponses": 5,
+                    "school": "schule-b", "grade": "8", "class": "b", "finishedResponses": 5, "unfinishedResponses": 0,
                     "bullying": { "situations": 0, "participants": [] },
                     "report": { "anonymityLevel": "PercentagesOnly", "hiddenQuestions": 1, "questions": [] }
                   }

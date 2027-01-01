@@ -25,6 +25,7 @@ const classes = [
   // Few enough that the report has only percentages.
   { school: 'schule-b', grade: '8', class: 'b', finished: 7, unfinished: 0 },
   { school: 'schule-b', grade: '9', class: 'c', finished: 0, unfinished: 3 },
+  { school: '', grade: '', class: '', finished: 0, unfinished: 1 },
   // A slash in a value, which has to survive the query string.
   { school: 'schule-b', grade: '5/6', class: 'a', finished: 3, unfinished: 0 },
 ];

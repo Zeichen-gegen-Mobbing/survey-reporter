@@ -102,7 +102,7 @@ read -rs LamaPoll__ApiKey && export LamaPoll__ApiKey && pnpm dev
 ```
 
 1. <http://localhost:7071/api/health> answers 200 if LamaPoll accepts the key and has exactly one survey with this name. Otherwise the terminal shows the reason.
-2. Open <https://localhost:5173>. You are signed in as the synthetic test user and see the real number of finished responses per school and class.
+2. Open <https://localhost:5173>. You are signed in as the synthetic test user and see the real number of finished and unfinished responses per school and class.
 3. Close the terminal afterwards: this removes the key. Don't share screenshots or numbers of real schools in issues or pull requests.
 
 ### Build and test

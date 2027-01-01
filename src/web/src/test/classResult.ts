@@ -8,6 +8,7 @@ export const classResult = (
   grade: '7',
   class: 'a',
   finishedResponses: 12,
+  unfinishedResponses: 0,
   bullying: { situations: 0, participants: [] },
   report: { anonymityLevel: 'Everything', hiddenQuestions: 0, questions: [] },
   ...changes,

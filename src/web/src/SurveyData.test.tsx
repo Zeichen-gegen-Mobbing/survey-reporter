@@ -11,6 +11,7 @@ function classOf(school: string): ClassResult {
     grade: '5',
     class: 'a',
     finishedResponses: 1,
+    unfinishedResponses: 0,
     bullying: { situations: 0, participants: [] },
     report: { anonymityLevel: 'NoReport', hiddenQuestions: 0, questions: [] },
   };

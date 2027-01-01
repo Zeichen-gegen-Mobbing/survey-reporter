@@ -28,13 +28,15 @@ runtime:
           classes.find((c) => c.school === school && c.grade === grade && c.class === name);
 
         test("returns the classes of the fake LamaPoll API in order", function () {
-          expect(classes.map((c) => [c.school, c.grade, c.class, c.finishedResponses])).to.deep.equal([
-            ["schule-a", "7", "a", 24],
-            ["schule-a", "7", "b", 21],
-            ["schule-a", "10", "a", 19],
-            ["schule-b", "5/6", "a", 3],
-            ["schule-b", "8", "", 12],
-            ["schule-b", "8", "b", 7],
+          expect(classes.map((c) => [c.school, c.grade, c.class, c.finishedResponses, c.unfinishedResponses])).to.deep.equal([
+            ["", "", "", 0, 1],
+            ["schule-a", "7", "a", 24, 2],
+            ["schule-a", "7", "b", 21, 0],
+            ["schule-a", "10", "a", 19, 1],
+            ["schule-b", "5/6", "a", 3, 0],
+            ["schule-b", "8", "", 12, 0],
+            ["schule-b", "8", "b", 7, 0],
+            ["schule-b", "9", "c", 0, 3],
           ]);
         });
 
