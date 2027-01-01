@@ -67,6 +67,30 @@ test('a Social Visionary opens a class, filters the answers and goes back', asyn
   await expect(page.getByRole('gridcell', { name: '7A' })).toBeHidden();
 });
 
+test('a Social Visionary finds a class with only unfinished responses', async ({
+  page,
+}) => {
+  await signInAs(
+    page,
+    'social-visionary',
+    '/?sort=unfinishedResponses&order=desc',
+  );
+
+  // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs).
+  const row = page.getByRole('row').nth(1);
+  await expect(row.getByRole('gridcell')).toHaveText([
+    'schule-b',
+    '9C',
+    '0',
+    '3',
+  ]);
+  await row.getByRole('gridcell', { name: '9C' }).click();
+
+  await expect(
+    page.getByText('Für diese Klasse gibt es keine beendeten Antworten.'),
+  ).toBeVisible();
+});
+
 test('a link to a class opens it after sign-in and after a reload', async ({
   page,
 }) => {

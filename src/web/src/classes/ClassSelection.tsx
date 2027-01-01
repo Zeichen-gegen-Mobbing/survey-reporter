@@ -7,7 +7,8 @@ import { localeText } from './dataGrid';
 import { useTableQuery } from './useTableQuery';
 
 /** Only what the table shows. */
-type ClassResponses = SchoolClass & Pick<ClassResult, 'finishedResponses'>;
+type ClassResponses = SchoolClass &
+  Pick<ClassResult, 'finishedResponses' | 'unfinishedResponses'>;
 
 const rowId = (row: SchoolClass) =>
   JSON.stringify([row.school, row.grade, row.class]);
@@ -53,7 +54,13 @@ export function ClassSelection({
       },
       {
         field: 'finishedResponses',
-        headerName: 'Beendete Antworten',
+        headerName: 'Beendete Teilnehmende',
+        type: 'number',
+        flex: 1,
+      },
+      {
+        field: 'unfinishedResponses',
+        headerName: 'Nicht beendete Teilnehmende',
         type: 'number',
         flex: 1,
       },
@@ -72,7 +79,7 @@ export function ClassSelection({
         <DataGrid
           {...tableQuery}
           apiRef={grid}
-          aria-label="Beendete Antworten je Klasse"
+          aria-label="Teilnehmende je Klasse"
           rows={classes}
           columns={columns}
           getRowId={rowId}

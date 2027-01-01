@@ -3,7 +3,7 @@ import type { components } from '../api/schema';
 export type ClassResult = components['schemas']['ClassResult'];
 export type SchoolClass = Pick<ClassResult, 'school' | 'grade' | 'class'>;
 
-/** `undefined` if the class has no finished responses. */
+/** `undefined` if the class has no responses. */
 export const findClass = <T extends SchoolClass>(
   classes: T[],
   schoolClass: SchoolClass,

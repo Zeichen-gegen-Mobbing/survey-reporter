@@ -91,6 +91,24 @@ describe('Classes', () => {
         'Für diese Klasse gibt es keine beendeten Antworten.',
       ),
     ).toBeVisible();
+  });
+
+  it('shows no result and no report for a class with only unfinished responses', async () => {
+    renderAt('/class?school=schule-a&grade=9&class=c', [
+      classResult({
+        grade: '9',
+        class: 'c',
+        finishedResponses: 0,
+        unfinishedResponses: 3,
+      }),
+    ]);
+
+    expect(
+      await screen.findByText(
+        'Für diese Klasse gibt es keine beendeten Antworten.',
+      ),
+    ).toBeVisible();
     expect(screen.queryByText('0 von 0')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Bericht/ })).toBeNull();
   });
 });
