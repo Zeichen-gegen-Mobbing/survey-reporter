@@ -25,6 +25,14 @@ export default defineConfig({
       'VITE_AUTH_API_SCOPE',
     ]),
   ],
+  // Loaded only when a report is created. Without this, the dev server finds them late and reloads the page.
+  optimizeDeps: {
+    include: [
+      '@mui/x-charts/BarChart',
+      '@mui/x-charts/hooks',
+      'pdfmake/build/pdfmake',
+    ],
+  },
   // The licenses of the bundled packages must be shipped with them, e.g. the font's (SIL OFL).
   build: { license: { fileName: 'licenses.txt' } },
   server: { port: 5173, strictPort: true, proxy },

@@ -10,78 +10,10 @@
     }
   ],
   "paths": {
-    "/bullying-evaluation": {
-      "get": {
-        "operationId": "getBullyingEvaluation",
-        "summary": "The answers to the bullying questions of one class, only from participants who meet at least one bullying criterion.",
-        "parameters": [
-          {
-            "name": "school",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
-          },
-          {
-            "name": "grade",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
-          },
-          {
-            "name": "class",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BullyingEvaluation"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LamaPollProblem"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ]
-      }
-    },
     "/classes": {
       "get": {
         "operationId": "getClasses",
-        "summary": "All schools and classes of the current survey with their number of finished responses.",
+        "summary": "The results of all classes with finished responses in the current survey: the answers to the bullying questions and the report, which includes free text.",
         "responses": {
           "200": {
             "description": "OK",
@@ -90,7 +22,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ClassResponses"
+                    "$ref": "#/components/schemas/ClassResult"
                   }
                 }
               }
@@ -107,7 +39,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LamaPollProblem"
+                  "$ref": "#/components/schemas/SurveyProviderProblem"
                 }
               }
             }
@@ -137,118 +69,7 @@
   },
   "components": {
     "schemas": {
-      "BullyingEvaluation": {
-        "type": "object",
-        "properties": {
-          "finishedResponses": {
-            "type": "integer"
-          },
-          "situations": {
-            "type": "integer"
-          },
-          "participants": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "metCriteria": {
-                  "type": "array",
-                  "items": {
-                    "enum": [
-                      "Frequency",
-                      "Duration",
-                      "PowerImbalance",
-                      "Harm",
-                      "Helplessness"
-                    ]
-                  }
-                },
-                "answers": {
-                  "type": "object",
-                  "properties": {
-                    "frequency": {
-                      "enum": [
-                        "AtLeastOnceAWeek",
-                        "LessThanOnceAWeek",
-                        null
-                      ]
-                    },
-                    "duration": {
-                      "enum": [
-                        "LessThanOneMonth",
-                        "AtLeastOneMonth",
-                        "AtLeastThreeMonths",
-                        null
-                      ]
-                    },
-                    "persons": {
-                      "enum": [
-                        "One",
-                        "Several",
-                        null
-                      ]
-                    },
-                    "characteristics": {
-                      "type": "array",
-                      "items": {
-                        "enum": [
-                          "Stronger",
-                          "Older",
-                          "MorePopular",
-                          "Smarter",
-                          "Other",
-                          "None"
-                        ]
-                      }
-                    },
-                    "feeling": {
-                      "enum": [
-                        "Hurtful",
-                        "RatherHurtful",
-                        "Normal",
-                        "RatherFun",
-                        "Fun",
-                        null
-                      ]
-                    },
-                    "feelsHelpless": {
-                      "type": [
-                        "boolean",
-                        "null"
-                      ]
-                    },
-                    "canStopItAlone": {
-                      "type": [
-                        "boolean",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "frequency",
-                    "duration",
-                    "persons",
-                    "characteristics",
-                    "feeling",
-                    "feelsHelpless",
-                    "canStopItAlone"
-                  ]
-                }
-              },
-              "required": [
-                "metCriteria",
-                "answers"
-              ]
-            }
-          }
-        },
-        "required": [
-          "finishedResponses",
-          "situations",
-          "participants"
-        ]
-      },
-      "ClassResponses": {
+      "ClassResult": {
         "type": "object",
         "properties": {
           "school": {
@@ -262,16 +83,249 @@
           },
           "finishedResponses": {
             "type": "integer"
+          },
+          "bullying": {
+            "type": "object",
+            "properties": {
+              "situations": {
+                "type": "integer"
+              },
+              "participants": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "metCriteria": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "Frequency",
+                          "Duration",
+                          "PowerImbalance",
+                          "Harm",
+                          "Helplessness"
+                        ]
+                      }
+                    },
+                    "answers": {
+                      "type": "object",
+                      "properties": {
+                        "frequency": {
+                          "enum": [
+                            "AtLeastOnceAWeek",
+                            "LessThanOnceAWeek",
+                            null
+                          ]
+                        },
+                        "duration": {
+                          "enum": [
+                            "LessThanOneMonth",
+                            "AtLeastOneMonth",
+                            "AtLeastThreeMonths",
+                            null
+                          ]
+                        },
+                        "persons": {
+                          "enum": [
+                            "One",
+                            "Several",
+                            null
+                          ]
+                        },
+                        "characteristics": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "Stronger",
+                              "Older",
+                              "MorePopular",
+                              "Smarter",
+                              "Other",
+                              "None"
+                            ]
+                          }
+                        },
+                        "feeling": {
+                          "enum": [
+                            "Hurtful",
+                            "RatherHurtful",
+                            "Normal",
+                            "RatherFun",
+                            "Fun",
+                            null
+                          ]
+                        },
+                        "feelsHelpless": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "canStopItAlone": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "frequency",
+                        "duration",
+                        "persons",
+                        "characteristics",
+                        "feeling",
+                        "feelsHelpless",
+                        "canStopItAlone"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "metCriteria",
+                    "answers"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "situations",
+              "participants"
+            ]
+          },
+          "report": {
+            "type": "object",
+            "properties": {
+              "anonymityLevel": {
+                "enum": [
+                  "NoReport",
+                  "PercentagesOnly",
+                  "Everything"
+                ]
+              },
+              "hiddenQuestions": {
+                "type": "integer"
+              },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "SingleChoice",
+                        "MultipleChoice",
+                        "Matrix",
+                        "FreeText"
+                      ]
+                    },
+                    "answerCount": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "percent": {
+                            "type": "integer"
+                          },
+                          "count": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "percent",
+                          "count"
+                        ]
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "percent": {
+                                  "type": "integer"
+                                },
+                                "count": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "percent",
+                                "count"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "options"
+                        ]
+                      }
+                    },
+                    "freeTexts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "type",
+                    "answerCount",
+                    "options",
+                    "rows",
+                    "freeTexts"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "anonymityLevel",
+              "hiddenQuestions",
+              "questions"
+            ]
           }
         },
         "required": [
           "school",
           "grade",
           "class",
-          "finishedResponses"
+          "finishedResponses",
+          "bullying",
+          "report"
         ]
       },
-      "LamaPollProblem": {
+      "SurveyProviderProblem": {
         "type": "object",
         "properties": {
           "type": {

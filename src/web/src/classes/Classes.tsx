@@ -1,14 +1,11 @@
-import { useCallback } from 'react';
 import { useLocation, useNavigate, type Location } from 'react-router';
-import type { ApiClient } from '../api/client';
 import { BullyingEvaluation } from './BullyingEvaluation';
-import { classPath, useLinkedClass, type SchoolClass } from './classPath';
+import { classPath, useLinkedClass } from './classPath';
+import { findClass, type ClassResult, type SchoolClass } from './schoolClass';
 import { ClassSelection } from './ClassSelection';
-import { SurveyData } from './SurveyData';
 
-/** The answers of the class in the URL, or else all classes. Each page loads only its own data. */
-export function Classes({ client }: { client: ApiClient }) {
-  const request = useCallback(() => client.GET('/classes'), [client]);
+/** The answers of the class in the URL, or else all classes. */
+export function Classes({ classes }: { classes: ClassResult[] }) {
   const linked = useLinkedClass();
   const navigate = useNavigate();
   const { search, state } = useLocation() as Location<{
@@ -19,26 +16,20 @@ export function Classes({ client }: { client: ApiClient }) {
     return (
       <BullyingEvaluation
         key={classPath(linked)}
-        client={client}
         schoolClass={linked}
+        result={findClass(classes, linked)}
       />
     );
   }
-  return (
-    <SurveyData request={request}>
-      {(classes) =>
-        classes.length === 0 ? (
-          <p>Es gibt noch keine beendeten Antworten.</p>
-        ) : (
-          <ClassSelection
-            classes={classes}
-            lastOpened={state?.lastOpened}
-            onOpen={(row) =>
-              void navigate(classPath(row), { state: { tableQuery: search } })
-            }
-          />
-        )
+  return classes.length === 0 ? (
+    <p>Es gibt noch keine beendeten Antworten.</p>
+  ) : (
+    <ClassSelection
+      classes={classes}
+      lastOpened={state?.lastOpened}
+      onOpen={(row) =>
+        void navigate(classPath(row), { state: { tableQuery: search } })
       }
-    </SurveyData>
+    />
   );
 }

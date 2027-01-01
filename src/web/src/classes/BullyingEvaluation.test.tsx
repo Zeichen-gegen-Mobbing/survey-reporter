@@ -8,12 +8,9 @@ import {
 import type { ReactElement } from 'react';
 import { BrowserRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { createApiClient } from '../api/client';
-import type { components } from '../api/schema';
+import { classResult } from '../test/classResult';
 import { BullyingEvaluation } from './BullyingEvaluation';
-
-type Data = components['schemas']['BullyingEvaluation'];
-type Participant = Data['participants'][number];
+import type { Participant } from './bullyingQuestions';
 
 const noAnswers: Participant['answers'] = {
   frequency: null,
@@ -60,24 +57,15 @@ const onlyFrequency: Participant = {
 const renderInRouter = (element: ReactElement) =>
   render(element, { wrapper: BrowserRouter });
 
-async function renderAnswers(data: Partial<Data> = {}) {
-  const answer: Data = {
+function renderAnswers(
+  participants = [onlyFrequency, situation, nearMiss],
+  situations = 1,
+) {
+  const result = classResult({
     finishedResponses: 19,
-    situations: 1,
-    participants: [onlyFrequency, situation, nearMiss],
-    ...data,
-  };
-  renderInRouter(
-    <BullyingEvaluation
-      client={createApiClient('http://localhost/api', () =>
-        Promise.resolve(Response.json(answer)),
-      )}
-      schoolClass={{ school: 'schule-a', grade: '7', class: 'a' }}
-    />,
-  );
-  await waitFor(() =>
-    expect(screen.queryByText('Antworten werden geladen …')).toBeNull(),
-  );
+    bullying: { situations, participants },
+  });
+  renderInRouter(<BullyingEvaluation schoolClass={result} result={result} />);
 }
 
 const metCriteria = () =>
@@ -91,31 +79,11 @@ const row = (name: RegExp) =>
 const slider = (name: RegExp) => screen.getByRole('slider', { name });
 
 describe('BullyingEvaluation', () => {
-  it('asks for a class with empty keys', () => {
-    const requests: Request[] = [];
-    renderInRouter(
-      <BullyingEvaluation
-        client={createApiClient('http://localhost/api', (request) => {
-          requests.push(request);
-          return new Promise(() => {});
-        })}
-        schoolClass={{ school: 'Schule Ä/B', grade: '', class: '' }}
-      />,
-    );
-
-    expect(requests[0]!.url).toBe(
-      'http://localhost/api/bullying-evaluation?school=Schule%20%C3%84%2FB&grade=&class=',
-    );
-  });
-
   it('names a missing school and class as missing', () => {
     renderInRouter(
       <BullyingEvaluation
-        client={createApiClient(
-          'http://localhost/api',
-          () => new Promise(() => {}),
-        )}
         schoolClass={{ school: '', grade: '', class: '' }}
+        result={undefined}
       />,
     );
 
@@ -125,7 +93,7 @@ describe('BullyingEvaluation', () => {
   });
 
   it('shows how many meet all five criteria', async () => {
-    await renderAnswers();
+    renderAnswers();
 
     expect(screen.getByText('1 von 19').closest('p')).toHaveTextContent(
       '1 von 19 erfüllt alle fünf Kriterien',
@@ -133,14 +101,14 @@ describe('BullyingEvaluation', () => {
   });
 
   it('shows the most met criteria first and what is missing', async () => {
-    await renderAnswers();
+    renderAnswers();
 
     expect(metCriteria()).toEqual(['5 von 5', '4 von 5', '1 von 5']);
     expect(row(/^4 von 5/).getByText('fehlt: Dauer')).toBeInTheDocument();
   });
 
   it('shows the answers and whether they meet the criterion', async () => {
-    await renderAnswers();
+    renderAnswers();
 
     const answers = row(/^4 von 5/);
     expect(
@@ -157,7 +125,7 @@ describe('BullyingEvaluation', () => {
   });
 
   it('tells questions without an answer from questions that were not asked', async () => {
-    await renderAnswers();
+    renderAnswers();
 
     expect(
       row(/^1 von 5/).getByRole('gridcell', {
@@ -168,7 +136,7 @@ describe('BullyingEvaluation', () => {
   });
 
   it('filters by the number of met criteria', async () => {
-    await renderAnswers();
+    renderAnswers();
 
     fireEvent.change(slider(/mindestens/), { target: { value: 4 } });
     await waitFor(() => expect(metCriteria()).toEqual(['5 von 5', '4 von 5']));
@@ -182,9 +150,7 @@ describe('BullyingEvaluation', () => {
       metCriteria: ['Duration', 'PowerImbalance', 'Harm', 'Helplessness'],
       answers: { ...situation.answers, frequency: 'LessThanOnceAWeek' },
     };
-    await renderAnswers({
-      participants: [onlyFrequency, situation, lessOften],
-    });
+    renderAnswers([onlyFrequency, situation, lessOften]);
 
     // The panel starts with the first filterable column, "Häufigkeit".
     fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
@@ -198,7 +164,7 @@ describe('BullyingEvaluation', () => {
   });
 
   it('searches the answers', async () => {
-    await renderAnswers();
+    renderAnswers();
 
     fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
     fireEvent.change(screen.getByRole('searchbox'), {
@@ -209,7 +175,7 @@ describe('BullyingEvaluation', () => {
   });
 
   it('says if nobody meets a criterion', async () => {
-    await renderAnswers({ situations: 0, participants: [] });
+    renderAnswers([], 0);
 
     expect(
       screen.getByText('In dieser Klasse erfüllt niemand eines der Kriterien.'),

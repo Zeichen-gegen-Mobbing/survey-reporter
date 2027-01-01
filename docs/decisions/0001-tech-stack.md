@@ -7,6 +7,8 @@
 - **Updated:** 2026-12-24 in #2: build output scan for NFR-32 removed (maintainer decision)
 - **Updated:** 2026-12-26 in #5: MUI X Data Grid for tables
 - **Updated:** 2026-12-28 in #11: react-router for URLs (maintainer decision)
+- **Updated:** 2026-12-30 in #9: pdfmake and MUI X Charts for the PDF report
+- **Updated:** 2026-12-31 in #10: the API returns all classes at once (maintainer decision)
 
 ## Context
 
@@ -53,7 +55,7 @@ Checked against Microsoft docs in December 2026:
 | Frontend | **React + TypeScript, built with Vite** as a static site. German UI. |
 | Tables | **MUI X Data Grid**, the free Community edition (MIT), with Material UI: sorting, filtering, row selection and German texts are built in ([docs](https://mui.com/x/react-data-grid/)). |
 | Routing | **react-router** (MIT): every class has its own URL for direct links ([docs](https://reactrouter.com/start/declarative/routing)). |
-| PDF | **Deferred** to #9 (see below). |
+| PDF | **pdfmake** (MIT) in the browser, with **MUI X Charts** (Community edition, MIT) as vector graphics (see below). |
 | Unit tests | **TUnit** (.NET), **Vitest** + React Testing Library (frontend) |
 | End-to-end tests | **Playwright** in Chromium, Firefox and WebKit (NFR-41) |
 | .NET tooling | .NET SDK pinned via `global.json`, central package management, `dotnet format` with `.editorconfig`, analyzers with warnings as errors |
@@ -61,13 +63,7 @@ Checked against Microsoft docs in December 2026:
 
 ### PDF generation
 
-The library and where PDFs are generated are decided when implementing #9. Every option considered has usable PDF libraries, so this does not affect the choices above.
-
-Constraints for that decision:
-
-- NFR-01: PDF generation < 1 s.
-- NFR-21/22: survey answers are not persisted or logged to generate the PDF, not even in temporary files or storage.
-- NFR-23: if PDFs are generated on the server, it happens in the EU region of the Function App.
+The API returns the results of all classes at once, with the anonymity rules of #10 applied to the reports. The browser lets the user edit the free text (#7) and creates the PDF. Edited free text therefore never leaves the browser, and no temporary files are written (NFR-21). Both libraries are loaded only when a report is created. The font is Red Hat Display from its Fontsource package (OFL-1.1), served by the app. pdfmake needs its WOFF files, because it fails to embed the WOFF2 ones.
 
 ## Considered options
 
@@ -102,6 +98,12 @@ Constraints for that decision:
 - **React + Vite.** Chosen. The official MSAL React library and the largest pool of volunteers who know it.
 - **Svelte, Vue, no framework.** Viable, but MSAL is used only through its plain JavaScript library, and fewer volunteers know them.
 
+### PDF
+
+- **pdfmake in the browser.** Chosen. Selectable text, page breaks for long free text, and embedded SVG and fonts ([docs](https://pdfmake.github.io/docs/)).
+- **A library on the server.** Edited free text would have to be sent back to the API.
+- **The browser's print dialog.** No library, but every user would have to choose the right print settings.
+
 ### Package manager (frontend)
 
 - **pnpm.** Chosen. Fast, strict dependency resolution, version pinned via `packageManager`. Node.js 25 and later no longer ship Corepack, so pnpm is installed with npm and switches to the pinned version itself.
@@ -109,6 +111,7 @@ Constraints for that decision:
 
 ## Consequences
 
+- **NFR-01 is open, tracked in #59:** with 40 synthetic questions, creating the PDF took 1.1-2.2 s in Edge, 2.4-4.1 s in Firefox and 3.2-6.4 s in WebKit (6 runs each on a busy developer machine). Loading from LamaPoll comes on top (5.5 s in one run by the maintainer).
 - **Two toolchains:** contributors need the .NET SDK and Node.js with pnpm. The README must explain the setup on Windows and Linux.
 - **API contract:** the frontend's types for the API are not shared automatically. Generate a TypeScript client from an OpenAPI description, or keep the few types in sync by hand (decide in #20).
 - **#21 changes:**

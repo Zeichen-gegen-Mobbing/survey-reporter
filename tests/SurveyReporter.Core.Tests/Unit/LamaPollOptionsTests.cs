@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SurveyReporter.Core.LamaPoll;
 
 namespace SurveyReporter.Core.Tests.Unit;
 
