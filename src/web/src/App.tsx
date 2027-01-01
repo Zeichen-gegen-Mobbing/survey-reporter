@@ -6,7 +6,7 @@ import { createApiClient, type ApiClient } from './api/client';
 import type { Auth } from './auth/auth';
 import { SignIn } from './auth/SignIn';
 import { Classes } from './classes/Classes';
-import { SurveyData } from './classes/SurveyData';
+import { SurveyData } from './SurveyData';
 import { Report } from './report/Report';
 import { reportPage } from './report/reportPath';
 import { theme } from './theme';
