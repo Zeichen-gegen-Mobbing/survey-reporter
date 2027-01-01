@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SurveyReporter.Core;
 
-namespace SurveyReporter.Api;
+namespace SurveyReporter.Api.Models;
 
 /// <summary>Why the API got no usable answer from the survey provider.</summary>
 public sealed class SurveyProviderProblem : ProblemDetails
