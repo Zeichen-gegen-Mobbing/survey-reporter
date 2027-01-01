@@ -5,7 +5,7 @@ import { Link, useLocation, type Location } from 'react-router';
 import { ReportButton } from '../report/ReportButton';
 import { AnswersTable } from './AnswersTable';
 import { orMissing, orMissingClass } from './classLabel';
-import type { ClassResult, SchoolClass } from './classPath';
+import type { ClassResult, SchoolClass } from './schoolClass';
 
 /** The answers of one class to the bullying questions. */
 export function BullyingEvaluation({

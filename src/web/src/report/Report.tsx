@@ -3,12 +3,8 @@ import Button from '@mui/material/Button';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { orMissing, orMissingClass } from '../classes/classLabel';
-import {
-  classPath,
-  findClass,
-  useClassInQuery,
-  type ClassResult,
-} from '../classes/classPath';
+import { classPath, useClassInQuery } from '../classes/classPath';
+import { findClass, type ClassResult } from '../classes/schoolClass';
 import { FreeTextReview } from './FreeTextReview';
 import { tooFewResponsesText } from './reportTexts';
 

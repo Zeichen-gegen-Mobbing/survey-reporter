@@ -1,4 +1,4 @@
-import type { SchoolClass } from '../classes/classPath';
+import type { SchoolClass } from '../classes/schoolClass';
 
 export const reportPage = '/report';
 

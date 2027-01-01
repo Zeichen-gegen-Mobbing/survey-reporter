@@ -1,4 +1,4 @@
-import type { ClassResult } from './classPath';
+import type { ClassResult } from './schoolClass';
 
 export type Participant = ClassResult['bullying']['participants'][number];
 export type Criterion = Participant['metCriteria'][number];

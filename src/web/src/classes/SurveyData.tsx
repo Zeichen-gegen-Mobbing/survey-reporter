@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { components } from '../api/schema';
 import { RedirectingError } from '../auth/auth';
 import { deniedMessage, signInFailedMessage } from '../auth/messages';
-import type { ClassResult } from './classPath';
+import type { ClassResult } from './schoolClass';
 
 type SurveyProviderProblem = components['schemas']['SurveyProviderProblem'];
 

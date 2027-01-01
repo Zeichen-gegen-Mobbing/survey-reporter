@@ -1,4 +1,4 @@
-import type { SchoolClass } from './classPath';
+import type { SchoolClass } from './schoolClass';
 
 export const orMissing = (value: string) => value || 'ohne Angabe';
 

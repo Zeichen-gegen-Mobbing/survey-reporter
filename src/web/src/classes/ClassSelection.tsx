@@ -1,7 +1,7 @@
 import { DataGrid, useGridApiRef, type GridColDef } from '@mui/x-data-grid';
 import { useEffect, useMemo } from 'react';
 import { classLabel, orMissing } from './classLabel';
-import { findClass, type ClassResult, type SchoolClass } from './classPath';
+import { findClass, type ClassResult, type SchoolClass } from './schoolClass';
 import { ClassToolbar } from './ClassToolbar';
 import { localeText } from './dataGrid';
 import { useTableQuery } from './useTableQuery';

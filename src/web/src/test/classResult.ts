@@ -1,4 +1,4 @@
-import type { ClassResult } from '../classes/classPath';
+import type { ClassResult } from '../classes/schoolClass';
 
 /** Synthetic result of a class in which nobody meets a criterion. */
 export const classResult = (

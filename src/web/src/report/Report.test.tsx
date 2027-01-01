@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { BrowserRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ClassResult } from '../classes/classPath';
+import type { ClassResult } from '../classes/schoolClass';
 import { classResult } from '../test/classResult';
 import { downloadReport } from './downloadReport';
 import { Report } from './Report';

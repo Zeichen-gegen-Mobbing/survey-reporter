@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createApiClient, type ApiClient } from '../api/client';
 import { RedirectingError } from '../auth/auth';
-import type { ClassResult } from './classPath';
+import type { ClassResult } from './schoolClass';
 import { SurveyData } from './SurveyData';
 
 function classOf(school: string): ClassResult {
