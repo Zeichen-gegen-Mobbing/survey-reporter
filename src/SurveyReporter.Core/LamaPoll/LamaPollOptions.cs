@@ -8,7 +8,7 @@ namespace SurveyReporter.Core.LamaPoll;
 /// <remarks>
 /// Never return or log the API key!
 /// </remarks>
-public sealed class LamaPollOptions
+internal sealed class LamaPollOptions
 {
     public const string SectionName = "LamaPoll";
 

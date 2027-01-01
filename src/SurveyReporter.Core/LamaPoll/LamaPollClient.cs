@@ -8,7 +8,7 @@ namespace SurveyReporter.Core.LamaPoll;
 /// <summary>
 /// Reads the configured survey from the LamaPoll API v2 (https://app.lamapoll.de/api/v2/index.html). Nothing is stored (NFR-21).
 /// </summary>
-public sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
+internal sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
 {
     private const char Delimiter = ';';
 

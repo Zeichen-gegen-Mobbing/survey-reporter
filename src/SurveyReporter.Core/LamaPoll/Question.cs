@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace SurveyReporter.Core.LamaPoll;
 
 /// <summary>A question of LamaPoll's question catalog.</summary>
-public sealed record Question
+internal sealed record Question
 {
     public int PagePosition { get; init; }
 

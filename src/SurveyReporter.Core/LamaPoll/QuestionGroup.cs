@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace SurveyReporter.Core.LamaPoll;
 
 /// <summary>A part of a question: options to choose from, or a text to write. Null is read like an empty list.</summary>
-public sealed record QuestionGroup
+internal sealed record QuestionGroup
 {
     /// <summary><c>SINGLELINE</c> or <c>MULTILINE</c> if the pupils write a text, otherwise <c>null</c>.</summary>
     public string? InputType { get; init; }

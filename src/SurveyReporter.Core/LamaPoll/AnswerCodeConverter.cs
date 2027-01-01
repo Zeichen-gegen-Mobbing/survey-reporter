@@ -7,7 +7,7 @@ namespace SurveyReporter.Core.LamaPoll;
 /// Reads the code of a chosen option. LamaPoll numbers the options from 1, and the enums list them in the same order
 /// (codes in issue #11). Anything else, such as no answer, is <c>null</c>.
 /// </summary>
-public sealed class AnswerCodeConverter<T> : ICsvConverter<T?>
+internal sealed class AnswerCodeConverter<T> : ICsvConverter<T?>
     where T : struct, Enum
 {
     private static readonly T[] _options = Enum.GetValues<T>();

@@ -27,7 +27,7 @@ namespace SurveyReporter.Core.LamaPoll;
 /// <param name="FeelsHelpless">The pupil feels helpless.</param>
 /// <param name="CanStopItAlone">The pupil believes to be able to stop it alone.</param>
 [CsvRecord]
-public sealed partial record SurveyResponse(
+internal sealed partial record SurveyResponse(
     [property: CsvColumn("vFINISHED")] string Finished,
     [property: CsvColumn("vATTR1")] string School,
     [property: CsvColumn("vATTR2")] string Grade,

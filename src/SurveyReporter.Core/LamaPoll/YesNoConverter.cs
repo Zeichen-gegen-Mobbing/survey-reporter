@@ -3,7 +3,7 @@ using CsvHelper;
 namespace SurveyReporter.Core.LamaPoll;
 
 /// <summary><c>1</c> is yes and <c>2</c> is no. Anything else, such as no answer, is <c>null</c>.</summary>
-public sealed class YesNoConverter : ICsvConverter<bool?>
+internal sealed class YesNoConverter : ICsvConverter<bool?>
 {
     public bool? Read(CsvReader reader, int index)
     {

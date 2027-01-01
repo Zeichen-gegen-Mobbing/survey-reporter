@@ -7,7 +7,7 @@ namespace SurveyReporter.Core.LamaPoll;
 /// Turns LamaPoll's question catalog and responses into the models of the core. Anything unknown in the catalog is an
 /// error, because the report would be wrong or incomplete. Loads the ID and the questions of the survey only once.
 /// </summary>
-public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClient
+internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClient
 {
     /// <summary>Only asks whether the pupil has read the introduction.</summary>
     private const string IntroductionVariable = "V1";
