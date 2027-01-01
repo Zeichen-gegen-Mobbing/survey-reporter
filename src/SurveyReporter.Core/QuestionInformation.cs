@@ -1,5 +1,5 @@
 namespace SurveyReporter.Core;
 
-/// <param name="Key">Unique within the survey.</param>
+/// <param name="Key">Unique among the questions of the survey; a matrix has the same key as its first row.</param>
 /// <param name="Text">The question itself.</param>
 public abstract record QuestionInformation(string Key, string Text);
