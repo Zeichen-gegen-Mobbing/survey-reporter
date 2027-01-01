@@ -3,7 +3,7 @@ import { ChoiceChart, MatrixChart } from './charts';
 import { pdfFonts } from './pdfFonts';
 import { renderSvg } from './renderSvg';
 import { chartWidth, reportDocument } from './reportDocument';
-import type { ReportedClass } from './reportTypes';
+import type { ReportedClass } from '../reportTypes';
 
 pdfMake.setFonts(pdfFonts);
 

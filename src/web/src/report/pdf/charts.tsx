@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { useXScale, useYScale } from '@mui/x-charts/hooks';
 import { dark, matrixColor } from './matrixColors';
-import type { ReportOption, ReportQuestion } from './reportTypes';
+import type { ReportOption, ReportQuestion } from '../reportTypes';
 
 const fontSize = 11;
 const smallestFontSize = 7;

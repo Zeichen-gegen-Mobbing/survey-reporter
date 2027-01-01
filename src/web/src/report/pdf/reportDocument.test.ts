@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { classResult } from '../test/classResult';
+import { classResult } from '../../test/classResult';
 import { reportDocument } from './reportDocument';
-import type { ReportedClass, ReportQuestion } from './reportTypes';
+import type { ReportedClass, ReportQuestion } from '../reportTypes';
 
 const question: ReportQuestion = {
   text: 'An wen?',

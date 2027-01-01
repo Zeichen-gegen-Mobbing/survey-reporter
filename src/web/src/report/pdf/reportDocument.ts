@@ -1,9 +1,9 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import { inFonts, mainFont } from './fontNames';
 import { dark, matrixColor } from './matrixColors';
-import { percentagesOnlyText } from './reportTexts';
-import { reportTitle } from './reportTitle';
-import type { ReportedClass, ReportQuestion } from './reportTypes';
+import { percentagesOnlyText } from '../reportTexts';
+import { reportTitle } from '../reportTitle';
+import type { ReportedClass, ReportQuestion } from '../reportTypes';
 
 // 16:9 in points, like the reports so far (254 mm x 142.875 mm).
 const pageSize = { width: 720, height: 405 };

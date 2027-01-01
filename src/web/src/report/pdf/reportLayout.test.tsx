@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import pdfMake from 'pdfmake/build/pdfmake';
 import { describe, expect, it } from 'vitest';
-import { classResult } from '../test/classResult';
+import { classResult } from '../../test/classResult';
 import { MatrixChart } from './charts';
 import { extendedFont, mainFont } from './fontNames';
 import { renderSvg } from './renderSvg';
 import { chartWidth, reportDocument } from './reportDocument';
-import type { ReportQuestion } from './reportTypes';
+import type { ReportQuestion } from '../reportTypes';
 
 const require = createRequire(import.meta.url);
 const fontFile = (weight: number) =>
