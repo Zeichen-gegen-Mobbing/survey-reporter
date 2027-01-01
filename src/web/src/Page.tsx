@@ -92,9 +92,20 @@ export function Page({
       <Container component="main" maxWidth="xl" sx={{ py: 3 }}>
         {children}
       </Container>
-      <Container component="footer" maxWidth="xl" sx={{ pb: 2 }}>
+      <Container
+        component="footer"
+        maxWidth="xl"
+        sx={{ display: 'flex', gap: 2, pb: 2 }}
+      >
         <Link href="/licenses.txt" variant="caption" color="textSecondary">
           Lizenzen
+        </Link>
+        <Link
+          href={import.meta.env.VITE_IMPRESSUM_URL}
+          variant="caption"
+          color="textSecondary"
+        >
+          Impressum
         </Link>
       </Container>
     </>

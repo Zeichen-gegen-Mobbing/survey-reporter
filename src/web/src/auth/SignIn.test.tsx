@@ -140,7 +140,8 @@ describe('SignIn', () => {
     { status: 'error' },
     { status: 'logoutFailed' },
     { status: 'signedIn', account: { name: '[NAME]', username: '[NAME]' } },
-  ])('has the same top bar and license link when $status', async (state) => {
+  ])('has the same top bar and footer links when $status', async (state) => {
+    vi.stubEnv('VITE_IMPRESSUM_URL', 'https://example.invalid/impressum/');
     render(<SignIn auth={fakeAuth(state)}>{content}</SignIn>);
 
     await waitFor(() =>
@@ -156,6 +157,11 @@ describe('SignIn', () => {
         name: 'Lizenzen',
       }),
     ).toHaveAttribute('href', '/licenses.txt');
+    expect(
+      within(screen.getByRole('contentinfo')).getByRole('link', {
+        name: 'Impressum',
+      }),
+    ).toHaveAttribute('href', 'https://example.invalid/impressum/');
   });
 
   it('explains that the account has no access if sign-in was denied', async () => {

@@ -15,7 +15,7 @@ const proxy = {
 export default defineConfig({
   // The local dev server uses HTTPS with a generated, untrusted certificate.
   // Production is served by the Static Web App; this plugin doesn't change the build output.
-  // A production build without the public sign-in settings fails (maintainer's decision in #35).
+  // A production build without the required public settings fails (maintainer's decision in #35).
   plugins: [
     react(),
     basicSsl(),
@@ -23,6 +23,7 @@ export default defineConfig({
       'VITE_AUTH_AUTHORITY',
       'VITE_AUTH_CLIENT_ID',
       'VITE_AUTH_API_SCOPE',
+      'VITE_IMPRESSUM_URL',
     ]),
   ],
   // Loaded only when a report is created. Without this, the dev server finds them late and reloads the page.
