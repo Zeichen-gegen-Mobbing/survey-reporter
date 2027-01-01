@@ -1,3 +1,5 @@
+using SurveyReporter.Core.Questions;
+
 namespace SurveyReporter.Core;
 
 /// <summary>Reads the configured survey from its provider.</summary>

@@ -1,4 +1,4 @@
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.Questions;
 
 /// <param name="Question">The <see cref="ChoiceQuestion"/>.</param>
 /// <param name="Options">The chosen options.</param>

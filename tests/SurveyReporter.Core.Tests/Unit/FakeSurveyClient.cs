@@ -1,3 +1,5 @@
+using SurveyReporter.Core.Questions;
+
 namespace SurveyReporter.Core.Tests.Unit;
 
 /// <summary>A survey with synthetic questions and participants, without a provider.</summary>

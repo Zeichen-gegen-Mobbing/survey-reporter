@@ -1,4 +1,4 @@
-namespace SurveyReporter.Core;
+namespace SurveyReporter.Core.Questions;
 
 /// <param name="Question">The <see cref="MatrixQuestion"/>.</param>
 /// <param name="Rows">Only the answered rows.</param>

@@ -1,3 +1,5 @@
+using SurveyReporter.Core.Questions;
+
 namespace SurveyReporter.Core.Reports;
 
 /// <summary>Creates the report of a class with the anonymity rules of issue #10.</summary>

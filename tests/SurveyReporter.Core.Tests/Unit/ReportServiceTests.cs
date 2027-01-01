@@ -1,3 +1,4 @@
+using SurveyReporter.Core.Questions;
 using SurveyReporter.Core.Reports;
 
 namespace SurveyReporter.Core.Tests.Unit;
