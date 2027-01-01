@@ -22,5 +22,5 @@ public sealed class AnswerCodeConverter<T> : ICsvConverter<T?>
                 : null;
     }
 
-    public void Write(CsvWriter writer, T? value) => throw new NotSupportedException();
+    void ICsvConverter<T?>.Write(CsvWriter writer, T? value) => throw new NotSupportedException();
 }

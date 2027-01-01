@@ -16,5 +16,5 @@ public sealed class YesNoConverter : ICsvConverter<bool?>
         };
     }
 
-    public void Write(CsvWriter writer, bool? value) => throw new NotSupportedException();
+    void ICsvConverter<bool?>.Write(CsvWriter writer, bool? value) => throw new NotSupportedException();
 }
