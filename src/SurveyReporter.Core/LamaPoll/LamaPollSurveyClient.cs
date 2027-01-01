@@ -40,6 +40,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
         async Task<List<ReadableQuestion>> ReadAsync() =>
         [
             .. (await lamaPoll.GetQuestionsAsync(await GetSurveyIdAsync(cancellationToken), cancellationToken))
+                .Select(WithoutNulls)
                 .Where(question => !Variables(question).Contains(IntroductionVariable))
                 .OrderBy(question => question.PagePosition)
                 .ThenBy(question => question.Position)
@@ -71,6 +72,23 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
         response.FeelsHelpless,
         response.CanStopItAlone,
         [.. questions.Select(question => question.ReadAnswer(response)).OfType<Answer>()]);
+
+    /// <summary>The JSON options don't reject <c>null</c> within a list.</summary>
+    private static Question WithoutNulls(Question? question)
+    {
+        if (question is null)
+        {
+            throw new SurveyProviderException(SurveyProviderError.UnexpectedData, "LamaPoll's question catalog has an empty entry.");
+        }
+
+        return question.Groups.Any(group => group is null
+            || group.Variables.Any(variable => variable is null)
+            || group.Codes.Any(code => code is null)
+            || group.Labels.Any(label => label is null)
+            || group.Items.Any(item => item is null))
+                ? throw Unexpected(question)
+                : question;
+    }
 
     private static ReadableQuestion ToReadable(Question question)
     {

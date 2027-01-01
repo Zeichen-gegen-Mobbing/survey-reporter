@@ -251,6 +251,12 @@ public class LamaPollSurveyClientTests
     [Arguments("""{"type":"INPUT","question":null,"groups":[{"inputType":"SINGLELINE","varnames":["V6"]}]}""", "a null question")]
     [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1"],"labels":[{"de":"a"}],"items":[{"name":[]}]}]}""", "a row without a name")]
     [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1"],"labels":[{"de":"a"}],"items":[{"name":["x"]}]}]}""", "a name that is a list")]
+    [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[null]}""", "a null group")]
+    [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[{"varnames":[null],"codes":["1"],"labels":[{"de":"a"}],"items":[{"name":{"de":"Row"}}]}]}""", "a null column")]
+    [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":[null],"labels":[{"de":"a"}],"items":[{"name":{"de":"Row"}}]}]}""", "a null code")]
+    [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1"],"labels":[null],"items":[{"name":{"de":"Row"}}]}]}""", "a null label")]
+    [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1"],"labels":[{"de":"a"}],"items":[null]}]}""", "a null row")]
+    [Arguments("null", "a null entry")]
     public async Task QuestionsThatCannotBeEvaluatedAreAnError(string question, string reason)
     {
         var exception = await Assert.That(async () => await GetParticipants([question], [("V6", "SECRET")])).Throws<SurveyProviderException>();
