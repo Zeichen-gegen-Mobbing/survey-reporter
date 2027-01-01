@@ -7,7 +7,8 @@
 // - Covers only the endpoints and parameters the app uses. Their format follows LamaPoll's documentation
 //   (https://app.lamapoll.de/api/v2/index.html). The columns vFINISHED and vATTR1 to vATTR3 with their meaning
 //   come from the maintainer's evaluation script, those of the bullying questions from issue #11. The structure of
-//   the question catalog (types, variables, codes) was checked by the maintainer on 2026-12-30; its texts are synthetic.
+//   the question catalog (types, variables, codes) was checked by the maintainer on 2026-12-30, the shapes of texts,
+//   labels and items on 2027-01-01. The texts themselves are synthetic.
 // - Like the real API, it ignores the documented parameter "variables" (checked by the maintainer on 2026-12-24).
 //   It returns a small synthetic selection of columns and questions; the real survey has many more.
 // - All schools, classes and responses are synthetic. Never add real survey data.
