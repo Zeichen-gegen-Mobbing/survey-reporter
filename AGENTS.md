@@ -90,7 +90,7 @@ The maintainer asked for these in reviews:
 - **Vite:** list packages loaded with a dynamic `import()` in `optimizeDeps.include`, otherwise the dev server finds them late and reloads the page.
 - **React:** a page that takes the class from the query needs a `key` per class, otherwise it keeps the state of the previous one.
 - **Text selection:** the offsets of a `textarea` refer to the element's `value`, which has `\n` where the original text has `\r\n`.
-- **Charts and PDFs:** MUI X clips bar labels placed outside the bars. `src/web/src/report/renderSvg.ts` takes text styles from `getComputedStyle`, which jsdom supports only partly: check PDFs visually.
+- **Charts and PDFs:** MUI X clips bar labels placed outside the bars. `src/web/src/report/pdf/renderSvg.ts` takes text styles from `getComputedStyle`, which jsdom supports only partly: check PDFs visually.
 
 ## Learnings
 
