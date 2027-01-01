@@ -151,6 +151,17 @@ The frontend client is generated from the OpenAPI description (see [ADR 0002](do
 3. Run `pnpm generate:api` in `src/web/`. It writes `src/web/src/api/schema.d.ts`; CI fails if the file is outdated.
 4. Commit all three changes.
 
+### Adjust the evaluation rules
+
+The rules are in the code, so a change is a small pull request with its tests. It applies to everyone after the next deployment.
+
+| Rule | Where |
+| --- | --- |
+| Which answers meet a bullying criterion | `IsMet` in [BullyingService.cs](src/SurveyReporter.Core/Bullying/BullyingService.cs) |
+| LamaPoll variables of the bullying questions | [SurveyResponse.cs](src/SurveyReporter.Core/LamaPoll/SurveyResponse.cs) |
+| Finished responses needed for a report and for counts and free text, answers needed per question | Constants in [ReportService.cs](src/SurveyReporter.Core/Reports/ReportService.cs). The first two are also in the German texts in [reportTexts.ts](src/web/src/report/reportTexts.ts). |
+| Questions left out of the report | `_excludedVariables` in [LamaPollSurveyClient.cs](src/SurveyReporter.Core/LamaPoll/LamaPollSurveyClient.cs) |
+
 ### Continuous integration
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every pull request and on `main`:
