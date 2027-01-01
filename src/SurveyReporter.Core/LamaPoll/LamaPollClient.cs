@@ -22,8 +22,6 @@ internal sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         MalformedData = CsvMalformedDataHandling.Throw,
         FieldCountMismatch = CsvFieldCountHandling.Throw,
         IncludeValuesInExceptions = false,
-        // Before the codes are read: an unknown one in an unfinished response must not fail the read.
-        ShouldSkipRecord = record => record["vFINISHED"].ToString() != "1",
     };
 
     /// <summary>
@@ -50,13 +48,13 @@ internal sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     public async Task<IReadOnlyList<Question>> GetQuestionsAsync(long surveyId, CancellationToken cancellationToken = default) =>
         await GetAsync<List<Question>>($"polls/{surveyId}/questions?limit=1000", cancellationToken);
 
-    /// <summary>Reads the finished responses, in LamaPoll's order.</summary>
+    /// <summary>Reads the responses. Unfinished ones give only their class.</summary>
     /// <remarks>
     /// LamaPoll returned all columns even with the documented parameter <c>variables</c> set (checked by the maintainer
     /// on 2026-12-24).
     /// </remarks>
     /// <exception cref="SurveyProviderException">The responses can't be read.</exception>
-    public async Task<IReadOnlyList<SurveyResponse>> GetResponsesAsync(long surveyId, CancellationToken cancellationToken = default)
+    public async Task<SurveyResponses> GetResponsesAsync(long surveyId, CancellationToken cancellationToken = default)
     {
         var results = await GetAsync<LegacyResults>(
             $"polls/{surveyId}/legacyResults?delimiter={Uri.EscapeDataString(Delimiter.ToString())}", cancellationToken);
@@ -111,12 +109,28 @@ internal sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         }
     }
 
-    private static List<SurveyResponse> ReadCsv(string csv)
+    private static SurveyResponses ReadCsv(string csv)
     {
         using var reader = CsvReader.FromText(csv, _csvOptions);
         try
         {
-            return [.. reader.GetRecords<SurveyResponse>()];
+            reader.ValidateHeader<SurveyResponse>();
+            List<SurveyResponse> finished = [];
+            List<SchoolClass> unfinished = [];
+            while (reader.Read())
+            {
+                if (reader.GetString("vFINISHED") == "1")
+                {
+                    finished.Add(reader.GetRecord<SurveyResponse>());
+                }
+                else
+                {
+                    // The answers aren't read: an unknown code in an unfinished response must not fail the read.
+                    unfinished.Add(new SchoolClass(reader.GetString("vATTR1"), reader.GetString("vATTR2"), reader.GetString("vATTR3")));
+                }
+            }
+
+            return new SurveyResponses(finished, unfinished);
         }
         catch (Exception exception) when (exception is CsvFormatException or KeyNotFoundException)
         {

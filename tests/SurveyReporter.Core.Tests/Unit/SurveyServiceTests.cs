@@ -12,6 +12,7 @@ public class SurveyServiceTests
         await survey.GetQuestionsAsync();
         await survey.GetParticipantsAsync();
         await survey.GetParticipantsAsync(FakeSurveyClient.Class7a);
+        await survey.GetUnfinishedAsync();
 
         await Assert.That(client.Reads).IsEqualTo(2);
     }
