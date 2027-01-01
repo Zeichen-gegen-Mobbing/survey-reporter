@@ -3,7 +3,7 @@
 // (Playwright) and staging (decision 0005) need no API key and no real survey data. The API reads its address
 // from LamaPoll__BaseUrl.
 //
-// - Accepts any bearer token.
+// - With LAMAPOLL_API_KEY (staging) it accepts only that key as bearer token, without it (locally, CI) any token.
 // - Covers only the endpoints and parameters the app uses. Their format follows LamaPoll's documentation
 //   (https://app.lamapoll.de/api/v2/index.html). The columns vFINISHED and vATTR1 to vATTR3 with their meaning
 //   come from the maintainer's evaluation script, those of the bullying questions from issue #11. The structure of
@@ -13,6 +13,7 @@
 //   It returns a small synthetic selection of columns and questions; the real survey has many more.
 // - All schools, classes and responses are synthetic. Never add real survey data.
 import { app } from '@azure/functions';
+import { isAuthorized } from './isAuthorized.js';
 
 const survey = { id: 1, name: process.env.SURVEY_NAME ?? 'local-survey' };
 
@@ -170,14 +171,14 @@ function csv(delimiter) {
   return [Object.keys(responses[0]), ...responses.map(Object.values)].map(line).join('');
 }
 
-/** Registers a GET endpoint that answers with JSON, or with 401 without a bearer token. */
+/** Registers a GET endpoint that answers with JSON, or with 401 without a valid bearer token. */
 function get(name, route, answer) {
   app.http(name, {
     route,
     methods: ['GET'],
     authLevel: 'anonymous',
     handler: (request) =>
-      /^Bearer \S/.test(request.headers.get('authorization') ?? '')
+      isAuthorized(request.headers.get('authorization'), process.env.LAMAPOLL_API_KEY)
         ? { jsonBody: answer(request.query) }
         : { status: 401, jsonBody: { message: 'Unauthorized' } },
   });

@@ -85,6 +85,7 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter fake-lamapoll test
       # Pinned release zip with SHA-256 check (instead of the npm package, whose install script
       # downloads the binary without a checksum).
       - uses: ./.github/actions/setup-func
