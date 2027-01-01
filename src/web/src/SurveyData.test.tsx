@@ -4,6 +4,7 @@ import { createApiClient, type ApiClient } from './api/client';
 import { RedirectingError } from './auth/auth';
 import type { ClassResult } from './classes/schoolClass';
 import { SurveyData } from './SurveyData';
+import { limits } from './test/classResult';
 
 function classOf(school: string): ClassResult {
   return {
@@ -12,7 +13,12 @@ function classOf(school: string): ClassResult {
     class: 'a',
     finishedResponses: 1,
     bullying: { situations: 0, participants: [] },
-    report: { anonymityLevel: 'NoReport', hiddenQuestions: 0, questions: [] },
+    report: {
+      anonymityLevel: 'NoReport',
+      limits,
+      hiddenQuestions: 0,
+      questions: [],
+    },
   };
 }
 

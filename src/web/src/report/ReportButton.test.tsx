@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { classResult } from '../test/classResult';
+import { classResult, limits } from '../test/classResult';
 import { downloadReport } from './downloadReport';
 import { ReportButton } from './ReportButton';
 import type { ReportedClass } from './reportTypes';
@@ -14,7 +14,7 @@ function renderButton(
   anonymityLevel: ReportedClass['report']['anonymityLevel'],
 ) {
   const result = classResult({
-    report: { anonymityLevel, hiddenQuestions: 0, questions: [] },
+    report: { anonymityLevel, limits, hiddenQuestions: 0, questions: [] },
   });
   render(<ReportButton result={result} />, { wrapper: BrowserRouter });
   return result;
@@ -29,11 +29,11 @@ describe('ReportButton', () => {
     window.history.replaceState(null, '', '/class');
   });
 
-  it('offers no report for fewer than 5 responses', () => {
+  it('offers no report for too few responses', () => {
     renderButton('NoReport');
 
     expect(downloadButton()).toBeDisabled();
-    expect(screen.getByRole('status')).toHaveTextContent('Erst ab 5');
+    expect(screen.getByRole('status')).toHaveTextContent('Erst ab 6');
   });
 
   it('downloads a report without free text directly', async () => {

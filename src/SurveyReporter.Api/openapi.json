@@ -201,6 +201,25 @@
                   "Everything"
                 ]
               },
+              "limits": {
+                "type": "object",
+                "properties": {
+                  "responsesForReport": {
+                    "type": "integer"
+                  },
+                  "responsesForEverything": {
+                    "type": "integer"
+                  },
+                  "answersPerQuestion": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "responsesForReport",
+                  "responsesForEverything",
+                  "answersPerQuestion"
+                ]
+              },
               "hiddenQuestions": {
                 "type": "integer"
               },
@@ -311,6 +330,7 @@
             },
             "required": [
               "anonymityLevel",
+              "limits",
               "hiddenQuestions",
               "questions"
             ]

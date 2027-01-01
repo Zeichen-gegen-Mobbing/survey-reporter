@@ -28,10 +28,12 @@ export function Report({ classes }: { classes: ClassResult[] }) {
         Freitexte prüfen: {orMissing(schoolClass.school)}{' '}
         {orMissingClass(schoolClass)}
       </h2>
-      {result && result.report.anonymityLevel !== 'NoReport' ? (
-        <FreeTextReview key={classPath(schoolClass)} result={result} />
+      {!result ? (
+        <p>Für diese Klasse gibt es keine beendeten Antworten.</p>
+      ) : result.report.anonymityLevel === 'NoReport' ? (
+        <p>{tooFewResponsesText(result.report.limits)}</p>
       ) : (
-        <p>{tooFewResponsesText}</p>
+        <FreeTextReview key={classPath(schoolClass)} result={result} />
       )}
     </>
   );

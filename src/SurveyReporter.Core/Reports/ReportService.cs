@@ -8,6 +8,7 @@ public sealed class ReportService(SurveyService survey)
     private const int MinimumResponses = 5;
     private const int MinimumResponsesForEverything = 10;
     private const int MinimumAnswersPerQuestion = 5;
+    private static readonly ReportLimits _limits = new(MinimumResponses, MinimumResponsesForEverything, MinimumAnswersPerQuestion);
 
     public async Task<ClassReport> CreateReportAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
     {
@@ -20,7 +21,7 @@ public sealed class ReportService(SurveyService survey)
         };
         if (level == AnonymityLevel.NoReport)
         {
-            return new ClassReport(level, HiddenQuestions: 0, []);
+            return new ClassReport(level, _limits, HiddenQuestions: 0, []);
         }
 
         var isFull = level == AnonymityLevel.Everything;
@@ -32,6 +33,7 @@ public sealed class ReportService(SurveyService survey)
 
         return new ClassReport(
             level,
+            _limits,
             questions.Count - shown.Count,
             [.. shown.Select(question => Evaluate(question, [.. answers[question.Key]], isFull))]);
     }

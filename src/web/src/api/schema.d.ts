@@ -92,6 +92,11 @@ export interface components {
       report: {
         /** @enum {unknown} */
         anonymityLevel: 'NoReport' | 'PercentagesOnly' | 'Everything';
+        limits: {
+          responsesForReport: number;
+          responsesForEverything: number;
+          answersPerQuestion: number;
+        };
         hiddenQuestions: number;
         questions: {
           text: string;
