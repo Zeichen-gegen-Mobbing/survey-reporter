@@ -23,13 +23,13 @@ public sealed class ClassesFunction(ClassService classService, BullyingService b
         var cancellationToken = request.HttpContext.RequestAborted;
 
         var results = new List<ClassResult>();
-        foreach (var schoolClass in await classService.GetClassesAsync(cancellationToken))
+        foreach (var (schoolClass, responses) in await classService.GetClassesAsync(cancellationToken))
         {
             results.Add(new ClassResult(
                 schoolClass.School,
                 schoolClass.Grade,
                 schoolClass.Class,
-                schoolClass.Responses,
+                responses,
                 await bullyingService.EvaluateAsync(schoolClass, cancellationToken),
                 await reportService.CreateReportAsync(schoolClass, cancellationToken)));
         }

@@ -15,17 +15,14 @@ public sealed class SurveyService(ISurveyClient client)
     public Task<IReadOnlyList<ParticipantAnswers>> GetParticipantsAsync(CancellationToken cancellationToken = default) =>
         _participants ??= client.GetParticipantsAsync(cancellationToken);
 
-    /// <summary>The participants of one class. Case is ignored, like in <see cref="ClassService"/>.</summary>
+    public async Task<ILookup<SchoolClass, ParticipantAnswers>> GetParticipantsByClassAsync(CancellationToken cancellationToken = default) =>
+        (await GetParticipantsAsync(cancellationToken))
+            .ToLookup(participant => new SchoolClass(participant.School, participant.Grade, participant.Class));
+
     public async Task<IReadOnlyList<ParticipantAnswers>> GetParticipantsAsync(SchoolClass schoolClass, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(schoolClass);
-        return
-        [
-            .. (await GetParticipantsAsync(cancellationToken)).Where(participant =>
-                string.Equals(participant.School, schoolClass.School, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(participant.Grade, schoolClass.Grade, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(participant.Class, schoolClass.Class, StringComparison.OrdinalIgnoreCase)),
-        ];
+        return [.. (await GetParticipantsByClassAsync(cancellationToken))[schoolClass]];
     }
 
     /// <summary>Checks that the survey can be read. Reads no answers.</summary>

@@ -17,6 +17,15 @@ public class SurveyServiceTests
     }
 
     [Test]
+    public async Task TreatsClassesThatDifferOnlyInCaseAsTheSame()
+    {
+        var written = new SchoolClass("Schule-A", "7", "A");
+
+        await Assert.That(written.Equals(FakeSurveyClient.Class7a)).IsTrue();
+        await Assert.That(written.GetHashCode()).IsEqualTo(FakeSurveyClient.Class7a.GetHashCode());
+    }
+
+    [Test]
     public async Task GivesTheParticipantsOfOneClassIgnoringCase()
     {
         ParticipantAnswers[] ofTheClass =

@@ -9,9 +9,9 @@ public class ClassServiceTests
 
         await Assert.That(classes).IsEquivalentTo(
         [
-            new SchoolClass("schule-a", "7", "a", 2),
-            new SchoolClass("schule-a", "7", "b", 1),
-            new SchoolClass("schule-b", "7", "a", 1),
+            new ClassResponses(new SchoolClass("schule-a", "7", "a"), 2),
+            new ClassResponses(new SchoolClass("schule-a", "7", "b"), 1),
+            new ClassResponses(new SchoolClass("schule-b", "7", "a"), 1),
         ]);
     }
 
@@ -22,9 +22,9 @@ public class ClassServiceTests
 
         await Assert.That(classes).IsEquivalentTo(
         [
-            new SchoolClass("schule-a", "", "", 1),
-            new SchoolClass("schule-a", "7", "", 1),
-            new SchoolClass("schule-a", "7", "a", 1),
+            new ClassResponses(new SchoolClass("schule-a", "", ""), 1),
+            new ClassResponses(new SchoolClass("schule-a", "7", ""), 1),
+            new ClassResponses(new SchoolClass("schule-a", "7", "a"), 1),
         ]);
     }
 
@@ -34,7 +34,7 @@ public class ClassServiceTests
         // The maintainer's evaluation script groups without regard to case.
         var classes = await GetClasses(("schule-a", "7", "a"), ("Schule-A", "7", "A"));
 
-        await Assert.That(classes).IsEquivalentTo([new SchoolClass("schule-a", "7", "a", 2)]);
+        await Assert.That(classes).IsEquivalentTo([new ClassResponses(new SchoolClass("schule-a", "7", "a"), 2)]);
     }
 
     [Test]
@@ -42,14 +42,14 @@ public class ClassServiceTests
     {
         var classes = await GetClasses(("schule-b", "5", "a"), ("schule-a", "10", "a"), ("schule-a", "9", "b"), ("schule-a", "9", "a"));
 
-        await Assert.That(classes.Select(c => $"{c.School} {c.Grade}{c.Class}").ToList())
+        await Assert.That(classes.Select(c => $"{c.SchoolClass.School} {c.SchoolClass.Grade}{c.SchoolClass.Class}").ToList())
             .IsEquivalentTo(["schule-a 9a", "schule-a 9b", "schule-a 10a", "schule-b 5a"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
     public async Task NoResponsesGiveNoClasses() => await Assert.That(await GetClasses()).IsEmpty();
 
-    private static Task<IReadOnlyList<SchoolClass>> GetClasses(params (string School, string Grade, string Class)[] participants) =>
+    private static Task<IReadOnlyList<ClassResponses>> GetClasses(params (string School, string Grade, string Class)[] participants) =>
         new ClassService(new SurveyService(new FakeSurveyClient(
             [],
             [.. participants.Select(p => FakeSurveyClient.NoAnswers with { School = p.School, Grade = p.Grade, Class = p.Class })])))

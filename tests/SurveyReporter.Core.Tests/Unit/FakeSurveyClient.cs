@@ -7,7 +7,7 @@ internal sealed class FakeSurveyClient(IReadOnlyList<QuestionInformation> questi
     public static ParticipantAnswers NoAnswers { get; } = new("schule-a", "7", "a", null, null, null, [], null, null, null, []);
 
     /// <summary>The class of <see cref="NoAnswers"/>.</summary>
-    public static SchoolClass Class7a { get; } = new("schule-a", "7", "a", Responses: 1);
+    public static SchoolClass Class7a { get; } = new("schule-a", "7", "a");
 
     public int Reads { get; private set; }
 
