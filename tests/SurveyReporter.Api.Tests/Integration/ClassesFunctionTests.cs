@@ -50,12 +50,12 @@ public class ClassesFunctionTests
                         }
                       }]
                     },
-                    "report": { "anonymityLevel": "NoReport", "hiddenQuestions": 0, "questions": [] }
+                    "report": { "anonymityLevel": "NoReport", "limits": { "responsesForReport": 5, "responsesForEverything": 10, "answersPerQuestion": 5 }, "hiddenQuestions": 0, "questions": [] }
                   },
                   {
                     "school": "schule-b", "grade": "8", "class": "b", "finishedResponses": 5,
                     "bullying": { "situations": 0, "participants": [] },
-                    "report": { "anonymityLevel": "PercentagesOnly", "hiddenQuestions": 1, "questions": [] }
+                    "report": { "anonymityLevel": "PercentagesOnly", "limits": { "responsesForReport": 5, "responsesForEverything": 10, "answersPerQuestion": 5 }, "hiddenQuestions": 1, "questions": [] }
                   }
                 ]
                 """))).IsTrue().Because(response.Body);

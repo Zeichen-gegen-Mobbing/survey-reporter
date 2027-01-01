@@ -4,7 +4,7 @@ import { createApiClient } from './api/client';
 import { App } from './App';
 import type { Auth, SessionState } from './auth/auth';
 import { deniedMessage, signInFailedMessage } from './auth/messages';
-import { classResult } from './test/classResult';
+import { classResult, limits } from './test/classResult';
 
 const authWith = (state: SessionState): Auth => ({
   start: vi.fn(() => Promise.resolve(state)),
@@ -70,6 +70,7 @@ describe('App', () => {
     const result = classResult({
       report: {
         anonymityLevel: 'Everything',
+        limits,
         hiddenQuestions: 0,
         questions: [
           {

@@ -6,11 +6,16 @@ import { percentagesOnlyText, tooFewResponsesText } from './reportTexts';
 import type { ReportedClass } from './reportTypes';
 import { useReportDownload } from './useReportDownload';
 
-const hints: Record<ReportedClass['report']['anonymityLevel'], string> = {
-  NoReport: tooFewResponsesText,
-  PercentagesOnly: percentagesOnlyText,
-  Everything: 'Vor dem Herunterladen prüfst du die Freitexte.',
-};
+function hint({ anonymityLevel, limits }: ReportedClass['report']) {
+  switch (anonymityLevel) {
+    case 'NoReport':
+      return tooFewResponsesText(limits);
+    case 'PercentagesOnly':
+      return percentagesOnlyText(limits);
+    case 'Everything':
+      return 'Vor dem Herunterladen prüfst du die Freitexte.';
+  }
+}
 
 /** Downloads the report, or opens the page to review its free text first. */
 export function ReportButton({ result }: { result: ReportedClass }) {
@@ -42,7 +47,7 @@ export function ReportButton({ result }: { result: ReportedClass }) {
         role="status"
         sx={{ mt: 0.75, fontSize: 14, color: 'text.secondary' }}
       >
-        {message ?? hints[anonymityLevel]}
+        {message ?? hint(result.report)}
       </Box>
     </Box>
   );

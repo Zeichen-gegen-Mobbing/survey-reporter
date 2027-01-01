@@ -9,8 +9,11 @@ namespace SurveyReporter.Core.LamaPoll;
 /// </summary>
 internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClient
 {
-    /// <summary>Only asks whether the pupil has read the introduction.</summary>
-    private const string IntroductionVariable = "V1";
+    /// <summary>Questions with one of these variables are left out of the report.</summary>
+    private static readonly string[] _excludedVariables =
+    [
+        "V1", // Has the pupil read the introduction?
+    ];
 
     private Task<long>? _surveyId;
     private Task<List<ReadableQuestion>>? _questions;
@@ -41,7 +44,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
         [
             .. (await lamaPoll.GetQuestionsAsync(await GetSurveyIdAsync(cancellationToken), cancellationToken))
                 .Select(WithoutNulls)
-                .Where(question => !Variables(question).Contains(IntroductionVariable))
+                .Where(question => !Variables(question).Intersect(_excludedVariables).Any())
                 .OrderBy(question => question.PagePosition)
                 .ThenBy(question => question.Position)
                 .Select(ToReadable),

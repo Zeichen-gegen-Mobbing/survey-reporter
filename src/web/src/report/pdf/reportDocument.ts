@@ -18,12 +18,15 @@ export const chartWidth = ({ freeTexts }: ReportQuestion) =>
 
 const hints = ({
   anonymityLevel,
+  limits,
   hiddenQuestions,
 }: ReportedClass['report']) => [
-  ...(anonymityLevel === 'PercentagesOnly' ? [percentagesOnlyText] : []),
+  ...(anonymityLevel === 'PercentagesOnly'
+    ? [percentagesOnlyText(limits)]
+    : []),
   ...(hiddenQuestions > 0
     ? [
-        `${hiddenQuestions === 1 ? 'Eine Frage fehlt' : `${hiddenQuestions} Fragen fehlen`}, weil weniger als 5 Personen geantwortet haben.`,
+        `${hiddenQuestions === 1 ? 'Eine Frage fehlt' : `${hiddenQuestions} Fragen fehlen`}, weil weniger als ${limits.answersPerQuestion} Personen geantwortet haben.`,
       ]
     : []),
 ];

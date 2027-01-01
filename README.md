@@ -151,6 +151,19 @@ The frontend client is generated from the OpenAPI description (see [ADR 0002](do
 3. Run `pnpm generate:api` in `src/web/`. It writes `src/web/src/api/schema.d.ts`; CI fails if the file is outdated.
 4. Commit all three changes.
 
+### Adjust the evaluation rules
+
+The rules are in the code, so a change is a small pull request with its tests. It applies to everyone after the next deployment.
+
+| Rule | Where |
+| --- | --- |
+| Which answers meet a bullying criterion | `IsMet` in [BullyingService.cs](src/SurveyReporter.Core/Bullying/BullyingService.cs) |
+| LamaPoll variables of the bullying questions | [SurveyResponse.cs](src/SurveyReporter.Core/LamaPoll/SurveyResponse.cs) |
+| Finished responses needed for a report and for counts and free text, answers needed per question | Constants in [ReportService.cs](src/SurveyReporter.Core/Reports/ReportService.cs). The app's German texts get them from the API. |
+| Questions left out of the report | `_excludedVariables` in [LamaPollSurveyClient.cs](src/SurveyReporter.Core/LamaPoll/LamaPollSurveyClient.cs) |
+
+Adding or removing a criterion also needs [BullyingCriterion.cs](src/SurveyReporter.Core/Bullying/BullyingCriterion.cs), [bullyingQuestions.ts](src/web/src/classes/bullyingQuestions.ts) and the text "alle fünf Kriterien" in [BullyingEvaluation.tsx](src/web/src/classes/BullyingEvaluation.tsx). Changed answer options also need the enums in [Bullying](src/SurveyReporter.Core/Bullying) (LamaPoll's codes map to them by their order) and the labels in `bullyingQuestions.ts`.
+
 ### Continuous integration
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every pull request and on `main`:

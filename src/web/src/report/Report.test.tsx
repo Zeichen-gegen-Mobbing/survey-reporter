@@ -8,7 +8,7 @@ import {
 import { BrowserRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClassResult } from '../classes/schoolClass';
-import { classResult } from '../test/classResult';
+import { classResult, limits } from '../test/classResult';
 import { downloadReport } from './downloadReport';
 import { Report } from './Report';
 import type { ReportQuestion } from './reportTypes';
@@ -32,6 +32,7 @@ const question = (
 const result = classResult({
   report: {
     anonymityLevel: 'Everything',
+    limits,
     hiddenQuestions: 0,
     questions: [
       question('Seit wann?', 'SingleChoice', []),
@@ -173,20 +174,29 @@ describe('Report', () => {
     expect(await downloadedTexts()).toEqual([[], [], ['Alles gut.']]);
   });
 
-  it('offers no report for fewer than 5 responses', () => {
+  it('offers no report for too few responses', () => {
     renderReport(
       classResult({
         report: {
           anonymityLevel: 'NoReport',
+          limits,
           hiddenQuestions: 0,
           questions: [],
         },
       }),
     );
 
-    expect(screen.getByText(/Erst ab 5 beendeten Antworten/)).toBeVisible();
+    expect(screen.getByText(/Erst ab 6 beendeten Antworten/)).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Bericht herunterladen' }),
     ).toBeNull();
+  });
+
+  it('says if the class in the URL has no finished responses', () => {
+    renderReport(classResult({ class: 'b' }));
+
+    expect(
+      screen.getByText('Für diese Klasse gibt es keine beendeten Antworten.'),
+    ).toBeVisible();
   });
 });

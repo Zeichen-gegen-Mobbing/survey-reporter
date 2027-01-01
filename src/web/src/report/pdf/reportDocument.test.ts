@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classResult } from '../../test/classResult';
+import { classResult, limits } from '../../test/classResult';
 import { reportDocument } from './reportDocument';
 import type { ReportedClass, ReportQuestion } from '../reportTypes';
 
@@ -22,6 +22,7 @@ const textOf = (
         finishedResponses,
         report: {
           anonymityLevel: 'Everything',
+          limits,
           hiddenQuestions: 0,
           questions: [question],
           ...changes,
@@ -72,6 +73,7 @@ describe('reportDocument', () => {
     );
 
     expect(text).toContain('nur Prozentwerte und keine Freitexte');
+    expect(text).toContain('weniger als 11 Antworten');
     expect(text).not.toContain('n = ');
   });
 
@@ -80,6 +82,7 @@ describe('reportDocument', () => {
     [3, '3 Fragen fehlen'],
   ])('says that %i questions are hidden', (hiddenQuestions, hint) => {
     expect(textOf({ hiddenQuestions })).toContain(hint);
+    expect(textOf({ hiddenQuestions })).toContain('weniger als 7 Personen');
     expect(textOf()).not.toContain('fehl');
   });
 });
