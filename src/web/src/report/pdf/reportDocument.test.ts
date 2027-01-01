@@ -62,6 +62,23 @@ describe('reportDocument', () => {
     );
   });
 
+  it.each(['😀', '❤', '❤️', '👍🏽', '👩‍👩‍👧', '🇩🇪', '1️⃣'])(
+    'uses the font that has the emoji %s and keeps it whole',
+    (emoji) => {
+      const text = textOf({
+        questions: [{ ...question, freeTexts: [`Ja ${emoji} 1`] }],
+      });
+
+      expect(text).toContain(
+        JSON.stringify([
+          { text: 'Ja ', font: 'RedHatDisplay' },
+          { text: emoji, font: 'NotoEmoji' },
+          { text: ' 1', font: 'RedHatDisplay' },
+        ]),
+      );
+    },
+  );
+
   it('says that only percentages are shown, without the number of answers', () => {
     const text = textOf(
       {
