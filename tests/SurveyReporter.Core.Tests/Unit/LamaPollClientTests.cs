@@ -41,7 +41,7 @@ public class LamaPollClientTests
         const string questions = """
             [
               {"pagePosition":2,"position":1,"question":{"de":"Text?"},"type":"INPUT",
-               "groups":[{"inputType":"MULTILINE","varnames":["V57"],"codes":[""],"labels":{},"items":[]}]},
+               "groups":[{"inputType":"MULTILINE","varnames":["V57"],"codes":[""],"labels":[],"items":[{"id":"1","name":[]}]}]},
               {"pagePosition":1,"position":3,"question":{"de":"Auswahl?"},"type":"CHOICE",
                "groups":[{"varnames":["V39","V40"],"codes":["1","1"],"labels":[{"de":"Freunde"},{"de":"andere:"}],"items":[]}]}
             ]
@@ -57,18 +57,18 @@ public class LamaPollClientTests
         await Assert.That(input.Type).IsEqualTo("INPUT");
         await Assert.That(input.Groups.Single().InputType).IsEqualTo("MULTILINE");
         await Assert.That((choice.PagePosition, choice.Position)).IsEqualTo((1, 3));
-        await Assert.That(choice.Text.GetProperty("de").GetString()).IsEqualTo("Auswahl?");
+        await Assert.That(choice.Text.De).IsEqualTo("Auswahl?");
         await Assert.That(choice.Groups.Single().InputType).IsNull();
         await Assert.That(choice.Groups.Single().Variables).IsEquivalentTo(["V39", "V40"]);
         await Assert.That(choice.Groups.Single().Codes).IsEquivalentTo(["1", "1"]);
-        await Assert.That(choice.Groups.Single().Labels.GetArrayLength()).IsEqualTo(2);
+        await Assert.That(choice.Groups.Single().Labels.Select(label => label.De)).IsEquivalentTo(["Freunde", "andere:"]);
         await Assert.That(UrlOf(lamaPoll)).IsEqualTo("https://lamapoll.test/api/v2/polls/7/questions?limit=1000");
     }
 
     [Test]
     public async Task ReadsNullLikeAnEmptyList()
     {
-        using var lamaPoll = new FakeLamaPoll("""[{"question":null,"type":null,"groups":[{"varnames":null,"codes":null,"labels":null,"items":null}]}]""");
+        using var lamaPoll = new FakeLamaPoll("""[{"question":{"de":"?"},"type":null,"groups":[{"varnames":null,"codes":null,"labels":null,"items":null}]}]""");
 
         var group = (await lamaPoll.Client.GetQuestionsAsync(SurveyId)).Single().Groups.Single();
 
@@ -242,7 +242,7 @@ public class LamaPollClientTests
 
     [Test]
     [Arguments("""{"message":"SYNTHETIC"}""")]
-    [Arguments("""[{"type":"INPUT","groups":null}]""")]
+    [Arguments("""[{"type":"INPUT","question":{"de":"?"},"groups":null}]""")]
     public async Task AnUnexpectedQuestionCatalogIsAnError(string questions)
     {
         using var lamaPoll = new FakeLamaPoll(questions);

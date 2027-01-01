@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace SurveyReporter.Core.LamaPoll;
@@ -11,9 +10,8 @@ internal sealed record Question
     /// <summary>The position on the page.</summary>
     public int Position { get; init; }
 
-    /// <summary>LamaPoll documents a text per language, e.g. <c>{"de": "…"}</c>.</summary>
     [JsonPropertyName("question")]
-    public JsonElement Text { get; init; }
+    public required LocalizedText Text { get; init; }
 
     /// <summary>E.g. <c>CHOICE</c>, <c>MATRIX</c> or <c>INPUT</c>.</summary>
     public string? Type { get; init; }

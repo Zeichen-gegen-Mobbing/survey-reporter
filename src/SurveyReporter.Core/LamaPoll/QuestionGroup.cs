@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace SurveyReporter.Core.LamaPoll;
@@ -19,12 +18,11 @@ internal sealed record QuestionGroup
     [AllowNull]
     public IReadOnlyList<string> Codes { get; init => field = value ?? []; } = [];
 
-    /// <summary>
-    /// The text of each option, like <see cref="Question.Text"/>. LamaPoll documents an array, but its own example has
-    /// an empty object if there are no texts.
-    /// </summary>
-    public JsonElement Labels { get; init; }
+    /// <summary>The text of each option.</summary>
+    [AllowNull]
+    public IReadOnlyList<LocalizedText> Labels { get; init => field = value ?? []; } = [];
 
-    /// <summary>The rows of a matrix; their <c>name</c> is a text like <see cref="Question.Text"/>.</summary>
-    public JsonElement Items { get; init; }
+    /// <summary>The rows of a matrix.</summary>
+    [AllowNull]
+    public IReadOnlyList<QuestionItem> Items { get; init => field = value ?? []; } = [];
 }

@@ -54,10 +54,12 @@ const bullyingAnswers = [
 ];
 
 const texts = (values) => values.map((de) => ({ de }));
+/** Only the rows of a matrix have a name; LamaPoll sends an empty array for the others. */
+const unnamedItems = [{ id: '1', name: [] }];
 const choice = (question, variable, labels) => ({
   type: 'CHOICE',
   question,
-  groups: [{ varnames: [variable], codes: labels.map((_, index) => String(index + 1)), labels: texts(labels), items: [] }],
+  groups: [{ varnames: [variable], codes: labels.map((_, index) => String(index + 1)), labels: texts(labels), items: unnamedItems }],
 });
 /** `options` maps the variables to their labels. The last one can have a text of its own. */
 const multipleChoice = (question, options, ownText) => ({
@@ -68,9 +70,9 @@ const multipleChoice = (question, options, ownText) => ({
       varnames: Object.keys(options),
       codes: Object.keys(options).map(() => '1'),
       labels: texts(Object.values(options)),
-      items: [],
+      items: unnamedItems,
     },
-    ...(ownText ? [{ inputType: 'SINGLELINE', varnames: [ownText], codes: ['1'], labels: [], items: [] }] : []),
+    ...(ownText ? [{ inputType: 'SINGLELINE', varnames: [ownText], codes: ['1'], labels: [], items: unnamedItems }] : []),
   ],
 });
 const matrixItems = [
@@ -118,7 +120,7 @@ const questions = [
   choice('Kannst du es allein beenden?', 'V102', yesNo),
   multipleChoice('An wen würdest du dich wenden?', { V38: 'Eltern', V39: 'Lehrkraft', V40: 'andere:' }, 'V40.1'),
   choice('Hast du schon einmal mit jemandem darüber gesprochen?', 'V60', yesNo),
-  { type: 'INPUT', question: 'Was möchtest du noch sagen?', groups: [{ inputType: 'MULTILINE', varnames: ['V57'], codes: [''], labels: [], items: [] }] },
+  { type: 'INPUT', question: 'Was möchtest du noch sagen?', groups: [{ inputType: 'MULTILINE', varnames: ['V57'], codes: [''], labels: [], items: unnamedItems }] },
 ].map(({ type, question, groups }, index) => ({
   id: index + 1,
   pollId: survey.id,

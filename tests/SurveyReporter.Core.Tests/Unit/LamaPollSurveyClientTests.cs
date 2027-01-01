@@ -20,7 +20,7 @@ public class LamaPollSurveyClientTests
 
     private const string Single = """
         {"type":"CHOICE","question":{"de":"Single?"},
-         "groups":[{"varnames":["V2"],"codes":["1","2"],"labels":[{"de":"Yes"},{"de":"No"}]}]}
+         "groups":[{"varnames":["V2"],"codes":["1","2"],"labels":[{"de":"Yes"},{"de":"No"}],"items":[{"id":"1","name":[]}]}]}
         """;
 
     private const string Multiple = """
@@ -36,7 +36,7 @@ public class LamaPollSurveyClientTests
         """;
 
     private const string FreeText = """
-        {"type":"INPUT","question":{"de":"Text?"},"groups":[{"inputType":"MULTILINE","varnames":["V6"],"codes":null,"labels":{}}]}
+        {"type":"INPUT","question":{"de":"Text?"},"groups":[{"inputType":"MULTILINE","varnames":["V6"],"codes":[""],"labels":[],"items":[{"id":"1","name":[]}]}]}
         """;
 
     [Test]
@@ -231,14 +231,6 @@ public class LamaPollSurveyClientTests
     }
 
     [Test]
-    public async Task ReadsTextsThatAreNotPerLanguage()
-    {
-        var question = await GetQuestion("""{"type":"INPUT","question":"Plain?","groups":[{"inputType":"SINGLELINE","varnames":["V6"]}]}""");
-
-        await Assert.That(question.Text).IsEqualTo("Plain?");
-    }
-
-    [Test]
     [Arguments("""{"type":"RANKING","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1"],"labels":[{"de":"a"}]}]}""", "an unknown type")]
     [Arguments("""{"type":"INPUT","question":{"de":"?"},"groups":[{"inputType":"UPLOAD","varnames":["V6"],"codes":[]}]}""", "an unknown input")]
     [Arguments("""{"type":"INPUT","question":{"de":"?"},"groups":[{"inputType":"SINGLELINE","varnames":null}]}""", "no column")]
@@ -246,6 +238,11 @@ public class LamaPollSurveyClientTests
     [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1"],"labels":[{"de":"a"}],"items":[]}]}""", "a missing row")]
     [Arguments("""{"type":"INPUT","question":{"en":"?"},"groups":[{"inputType":"SINGLELINE","varnames":["V6"],"codes":[]}]}""", "no German text")]
     [Arguments("""{"type":"INPUT","question":{"de":"?"},"groups":[{"inputType":"SINGLELINE","varnames":["V999"],"codes":[]}]}""", "no column with the answers")]
+    [Arguments("""{"type":"INPUT","question":"?","groups":[{"inputType":"SINGLELINE","varnames":["V6"]}]}""", "a text that is not per language")]
+    [Arguments("""{"type":"INPUT","groups":[{"inputType":"SINGLELINE","varnames":["V6"]}]}""", "no question")]
+    [Arguments("""{"type":"INPUT","question":null,"groups":[{"inputType":"SINGLELINE","varnames":["V6"]}]}""", "a null question")]
+    [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1"],"labels":[{"de":"a"}],"items":[{"name":[]}]}]}""", "a row without a name")]
+    [Arguments("""{"type":"MATRIX","question":{"de":"?"},"groups":[{"varnames":["V6"],"codes":["1"],"labels":[{"de":"a"}],"items":[{"name":["x"]}]}]}""", "a name that is a list")]
     public async Task QuestionsThatCannotBeEvaluatedAreAnError(string question, string reason)
     {
         var exception = await Assert.That(async () => await GetParticipants([question], [("V6", "SECRET")])).Throws<SurveyProviderException>();

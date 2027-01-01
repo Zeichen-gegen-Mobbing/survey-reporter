@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SurveyReporter.Core.Bullying;
 using SurveyReporter.Core.Questions;
 
@@ -94,7 +93,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
 
     private static ReadableQuestion ToFreeText(Question question, List<string> variables)
     {
-        var information = new FreeTextQuestion(variables[0], Text(question.Text));
+        var information = new FreeTextQuestion(variables[0], question.Text.De);
         return new(information, response => variables.Any(variable => IsAnswered(response, variable))
             ? new FreeTextAnswer(information, Texts(response, variables))
             : null);
@@ -104,7 +103,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
     {
         var options = Options(question, choice, choice.Codes);
         return ToChoice(
-            new SingleChoiceQuestion(variable, Text(question.Text), options),
+            new SingleChoiceQuestion(variable, question.Text.De, options),
             [.. options.Select(option => (option, variable, option.Key))],
             textVariables);
     }
@@ -113,7 +112,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
     {
         var options = Options(question, choice, choice.Variables);
         return ToChoice(
-            new MultipleChoiceQuestion(choice.Variables[0], Text(question.Text), options),
+            new MultipleChoiceQuestion(choice.Variables[0], question.Text.De, options),
             [.. options.Zip(choice.Codes, (option, code) => (option, option.Key, code))],
             textVariables);
     }
@@ -147,7 +146,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
 
     private static ReadableQuestion ToMatrix(Question question, QuestionGroup matrix)
     {
-        var rowTexts = Texts(matrix.Items);
+        var rowTexts = matrix.Items.Select(item => item.Name?.De ?? throw Unexpected(question)).ToList();
         if (rowTexts.Count != matrix.Variables.Count)
         {
             throw Unexpected(question);
@@ -155,7 +154,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
 
         var options = Options(question, matrix, matrix.Codes);
         List<SingleChoiceQuestion> rows = [.. matrix.Variables.Zip(rowTexts, (variable, text) => new SingleChoiceQuestion(variable, text, options))];
-        var information = new MatrixQuestion(matrix.Variables[0], Text(question.Text), rows);
+        var information = new MatrixQuestion(matrix.Variables[0], question.Text.De, rows);
 
         return new(information, response =>
         {
@@ -174,7 +173,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
 
     private static List<AnswerOption> Options(Question question, QuestionGroup group, IReadOnlyList<string> keys)
     {
-        var labels = Texts(group.Labels);
+        var labels = group.Labels.Select(label => label.De).ToList();
         return labels.Count == group.Codes.Count && labels.Count == keys.Count
             ? [.. keys.Zip(labels, (key, label) => new AnswerOption(key, label))]
             : throw Unexpected(question);
@@ -191,20 +190,6 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
         response.Answers.TryGetValue(variable, out var value)
             ? value
             : throw new SurveyProviderException(SurveyProviderError.UnexpectedData, $"LamaPoll's results have no column '{variable}'.");
-
-    /// <summary>The texts of options, or the names of matrix rows.</summary>
-    private static List<string> Texts(JsonElement list) =>
-        list.ValueKind == JsonValueKind.Array
-            ? [.. list.EnumerateArray().Select(item => Text(item.ValueKind == JsonValueKind.Object && item.TryGetProperty("name", out var name) ? name : item))]
-            : [];
-
-    /// <summary>The German text. A plain text instead of one per language is read as well.</summary>
-    private static string Text(JsonElement text) => text.ValueKind switch
-    {
-        JsonValueKind.String => text.GetString()!,
-        JsonValueKind.Object when text.TryGetProperty("de", out var german) && german.ValueKind == JsonValueKind.String => german.GetString()!,
-        _ => throw new SurveyProviderException(SurveyProviderError.UnexpectedData, "LamaPoll's question catalog has a text without German."),
-    };
 
     private static SurveyProviderException Unexpected(Question question) => new(
         SurveyProviderError.UnexpectedData,
