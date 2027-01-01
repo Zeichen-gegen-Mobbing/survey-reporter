@@ -41,11 +41,7 @@ To coordinate several issues with subagents, use the [`orchestrate-issues`](.cla
 - **Ask, don't assume.** If something is unclear or missing (requirements, design decisions, data, access), ask the user (e.g. with the AskUserQuestion tool) or your agent team instead of guessing. Never ask again what the maintainer already answered; apply the answer.
 - **Only what is verified.** Don't implement or document behavior you haven't verified (e.g. tested, or confirmed in official docs). Say in the pull request what wasn't tested. Keep READMEs short; reasons and trade-offs belong in a decision record.
   - Exception: for the behavior of external APIs, documentation isn't enough; test it. LamaPoll's OpenAPI file lists a `variables` parameter for `legacyResults` that has no effect. If only the maintainer can test it, offer a script before you build on the assumption. It prints and stores no answers and contains no key.
-- Git uses SHA-256 object IDs here; tools that expect 40-character hashes (e.g. SourceLink) fail.
-- In Git Bash, `git show` with a ref that contains a slash (e.g. `origin/main:.gitignore`) needs `MSYS_NO_PATHCONV=1`.
-- In Git Bash, start every command that needs `pnpm` with `eval "$(fnm env --shell bash)" && fnm use`, in the repository root: `fnm use` fails in `src/web`, which has no `.node-version`.
-- `dotnet test` and the web checks can run long: run them one at a time.
-- The Static Web Apps emulator (`swa start`) looks for `staticwebapp.config.json` under the current folder, not the served one: pass `--swa-config-location <folder>`.
+- `dotnet test` and the web checks can run long: run them one at a time. Unit tests with the MUI X Data Grid can time out on a busy machine: rerun them alone before you look for a bug.
 - **Instructions for the maintainer** to try something are complete, including the setup, e.g. `fnm use` first if `pnpm` isn't found.
 - **Leave the maintainer's servers alone.** Before you start servers, check whether the ports of `pnpm dev` (5173, 7071-7073) are in use. Don't call, stop or reuse what runs there (local end-to-end tests reuse it automatically). Use other ports, or report what you couldn't test.
 - **Decisions are the maintainer's.** Write new or changed decision records in `docs/decisions/` with the [ADR skill](.claude/skills/adr/SKILL.md). Don't describe a choice the maintainer hasn't made as decided; list it as an option instead.
@@ -62,20 +58,42 @@ The maintainer asked for these in reviews:
 - Least privilege for every identity and permission. No CODEOWNERS file.
 - Keep yourself short. Reports to other agents contain only findings, decisions and what wasn't verified, not what was fine, to save tokens.
 - No code comments that state the obvious or explain the change.
-- No fragile tests: don't assert source text, resource counts, complete lists or the text of error messages. Checks that no key and no answers leak stay.
+- No fragile tests: don't assert source text, resource counts, complete lists or the text of error messages. Checks that no key and no answers leak stay. A test class tests only its own class.
 - Prefer a maintained library over own code, and an injected service over a static class.
 - No speculative risks and no safeguards nobody asked for (YAGNI), in code, decision records and reviews. The NFRs and concrete vulnerabilities still count.
 - A pull request delivers something usable, connected to the real data flow, not isolated logic. It shows only its own changes: don't merge another open branch into it. A stacked pull request is reviewed only after its base is merged.
-- Each page is independent and loads only its own data.
+- Pages don't get their own endpoints: `GET /api/classes` is loaded once and shared, and the pages stay independent of each other in the UI (exception possible for #6).
 - Search, filter and sorting state goes into URL query parameters, never anything that contains survey answers. Prefer query parameters over long paths, in page and API URLs.
 - Headings are short and plain, without field labels.
+- No version overrides just for tools only used internally (e.g. Bruno).
 - One library per purpose across the app; if it can't do something, switch entirely. Keep the first version of a feature small.
-- Only services in Core (e.g. `SurveyService`) use `LamaPollClient`.
+- Only `LamaPollSurveyClient` uses `LamaPollClient`, only `SurveyService` uses `ISurveyClient`, and functions call only Core services.
+- Provider-specific code lives in its own namespace (e.g. `LamaPoll`) behind a Core interface. `LamaPollClient` has one function per LamaPoll endpoint; `LamaPollSurveyClient` combines them into the Core models.
+- Models hold only data, logic lives in services. One type per file. Questions and answers have a type per kind (e.g. `ChoiceQuestion`, `FreeTextQuestion`) instead of a type enum.
+- Read responses of external APIs into typed models of their real structure, not `JsonElement`.
+- The API has its own models but reuses Core models that would be identical.
+- Fix older code that breaks these structure rules only when you change the file anyway.
 - No `ConfigureAwait(false)`: this repository isn't library code.
 - Error bodies of the API are `ProblemDetails`. It doesn't answer 502: it is no proxy or gateway.
 - API behavior that applies to several functions (error answers, response headers) goes into worker middleware, not a helper that each function calls. One function per file.
 - Prefer the framework's binding over custom attributes (query parameters: a parameter named `query`, see [0002](docs/decisions/0002-api-contract.md)).
 - OpenTofu: name a resource `this` unless there are several of the same type. Put locals that several files use into `locals.tf`. Write resource names inline instead of in locals. The production environment is abbreviated `prd`.
+
+## Technical pitfalls
+
+- Git uses SHA-256 object IDs here; tools that expect 40-character hashes (e.g. SourceLink) fail.
+- In Git Bash, `git show` with a ref that contains a slash (e.g. `origin/main:.gitignore`) needs `MSYS_NO_PATHCONV=1`.
+- In Git Bash, start every command that needs `pnpm` with `eval "$(fnm env --shell bash)" && fnm use`, in the repository root: `fnm use` fails in `src/web`, which has no `.node-version`.
+- The Static Web Apps emulator (`swa start`) looks for `staticwebapp.config.json` under the current folder, not the served one: pass `--swa-config-location <folder>`.
+- **Git:** don't pipe `git push` into another command (e.g. `| tail`): its exit status is lost and the next step runs after a failed push.
+- **pnpm overrides:** `pkg@x.y.z` also rewrites ranges that contain `x.y.z` (e.g. `^x.0.0`), not only that exact version.
+- **OpenTofu:** on Windows, `tofu test -filter` needs backslashes (`tests\naming.tftest.hcl`); with forward slashes it reports success with 0 tests. `tofu validate` and `tofu test` don't check whether a Function App's `runtime_version` exists.
+- **Local end-to-end runs:** use `--workers=1` for Firefox. Other ports also need the app's origin in `allowedRedirectUris` of `scripts/mock-issuer.mjs` and matching `VITE_AUTH_AUTHORITY` and `VITE_AUTH_KNOWN_AUTHORITIES`.
+- **Playwright:** WebKit on Linux replaces spaces in download names with `_`.
+- **Vite:** list packages loaded with a dynamic `import()` in `optimizeDeps.include`, otherwise the dev server finds them late and reloads the page.
+- **React:** a page that takes the class from the query needs a `key` per class, otherwise it keeps the state of the previous one.
+- **Text selection:** the offsets of a `textarea` refer to the element's `value`, which has `\n` where the original text has `\r\n`.
+- **Charts and PDFs:** MUI X clips bar labels placed outside the bars. `src/web/src/report/pdf/renderSvg.ts` takes text styles from `getComputedStyle`, which jsdom supports only partly: check PDFs visually.
 
 ## Learnings
 
@@ -84,5 +102,5 @@ When a maintainer comment, a failed run or a wrong assumption teaches something 
 - **Report:** implementers and reviewers don't edit the instructions in a feature branch. They list the point under "Learnings" in their report.
 - **Add:** the orchestrator collects the learnings and has them added in one separate pull request, automatically at the end of a session, without asking first. It is reviewed as usual, and the maintainer decides by merging. Without an orchestrator, the agent opens that pull request itself, also without asking; the usual reviews apply.
 - **What qualifies:** general, verified, not obvious and not covered yet. Correct or delete outdated rules instead of only adding.
-- **Where:** maintainer preferences under "Conventions", role-specific points in that agent's or skill's file, technical and security decisions in a decision record, project facts in the README.
+- **Where:** maintainer preferences under "Conventions", role-specific points in that agent's or skill's file, technical and security decisions in a decision record, pitfalls under "Technical pitfalls", project facts in the README.
 - The repository is public: no personal data or credentials.

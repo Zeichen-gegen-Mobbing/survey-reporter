@@ -34,3 +34,6 @@ Thumbs.db
 !src/web/.env.development
 # Worktrees created by Claude Code (EnterWorktree, Agent isolation)
 .claude/worktrees/
+
+# Open questions for the maintainer, written by the orchestrator
+/QUESTIONS.md
