@@ -13,7 +13,7 @@ internal sealed partial class SurveyProviderHealthCheck(IServiceProvider service
     {
         try
         {
-            await services.GetRequiredService<SurveyService>().CheckAsync(cancellationToken);
+            await services.GetRequiredService<SurveyService>().CheckHealthAsync(cancellationToken);
             return HealthCheckResult.Healthy();
         }
         catch (OptionsValidationException exception)

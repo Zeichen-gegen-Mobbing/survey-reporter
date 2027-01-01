@@ -11,5 +11,5 @@ public interface ISurveyClient
     Task<IReadOnlyList<ParticipantAnswers>> GetParticipantsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Checks that the provider answers, accepts the API key and has the survey. Reads no answers.</summary>
-    Task CheckAsync(CancellationToken cancellationToken = default);
+    Task CheckHealthAsync(CancellationToken cancellationToken = default);
 }

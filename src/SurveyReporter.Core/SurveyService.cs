@@ -29,5 +29,5 @@ public sealed class SurveyService(ISurveyClient client)
     }
 
     /// <summary>Checks that the survey can be read. Reads no answers.</summary>
-    public Task CheckAsync(CancellationToken cancellationToken = default) => client.CheckAsync(cancellationToken);
+    public Task CheckHealthAsync(CancellationToken cancellationToken = default) => client.CheckHealthAsync(cancellationToken);
 }

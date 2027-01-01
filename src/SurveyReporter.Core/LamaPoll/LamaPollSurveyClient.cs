@@ -29,7 +29,7 @@ public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClien
         return [.. (await responsesTask).Where(response => response.Finished == "1").Select(response => ToParticipant(response, questions))];
     }
 
-    public Task CheckAsync(CancellationToken cancellationToken = default) => GetSurveyIdAsync(cancellationToken);
+    public Task CheckHealthAsync(CancellationToken cancellationToken = default) => GetSurveyIdAsync(cancellationToken);
 
     private Task<long> GetSurveyIdAsync(CancellationToken cancellationToken) => _surveyId ??= lamaPoll.GetSurveyIdAsync(cancellationToken);
 

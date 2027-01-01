@@ -23,5 +23,5 @@ internal sealed class FakeSurveyClient(IReadOnlyList<QuestionInformation> questi
         return Task.FromResult(participants);
     }
 
-    public Task CheckAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task CheckHealthAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
