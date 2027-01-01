@@ -58,7 +58,7 @@ The maintainer asked for these in reviews:
 - Least privilege for every identity and permission. No CODEOWNERS file.
 - Keep yourself short. Reports to other agents contain only findings, decisions and what wasn't verified, not what was fine, to save tokens.
 - No code comments that state the obvious or explain the change.
-- No fragile tests: don't assert source text, resource counts, complete lists or the text of error messages. Checks that no key and no answers leak stay.
+- No fragile tests: don't assert source text, resource counts, complete lists or the text of error messages. Checks that no key and no answers leak stay. A test class tests only its own class.
 - Prefer a maintained library over own code, and an injected service over a static class.
 - No speculative risks and no safeguards nobody asked for (YAGNI), in code, decision records and reviews. The NFRs and concrete vulnerabilities still count.
 - A pull request delivers something usable, connected to the real data flow, not isolated logic. It shows only its own changes: don't merge another open branch into it. A stacked pull request is reviewed only after its base is merged.
@@ -69,6 +69,7 @@ The maintainer asked for these in reviews:
 - Only `LamaPollSurveyClient` uses `LamaPollClient`, only `SurveyService` uses `ISurveyClient`, and functions call only Core services.
 - Provider-specific code lives in its own namespace (e.g. `LamaPoll`) behind a Core interface. `LamaPollClient` has one function per LamaPoll endpoint; `LamaPollSurveyClient` combines them into the Core models.
 - Models hold only data, logic lives in services. One type per file. Questions and answers have a type per kind (e.g. `ChoiceQuestion`, `FreeTextQuestion`) instead of a type enum.
+- Read responses of external APIs into typed models of their real structure, not `JsonElement`.
 - The API has its own models but reuses Core models that would be identical.
 - Fix older code that breaks these structure rules only when you change the file anyway.
 - No `ConfigureAwait(false)`: this repository isn't library code.
