@@ -5,7 +5,7 @@ namespace SurveyReporter.Core.LamaPoll;
 
 /// <summary>
 /// Turns LamaPoll's question catalog and responses into the models of the core. Anything unknown in the catalog is an
-/// error, because the report would be wrong or incomplete.
+/// error, because the report would be wrong or incomplete. Loads the ID and the questions of the survey only once.
 /// </summary>
 public sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyClient
 {

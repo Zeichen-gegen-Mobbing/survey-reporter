@@ -16,7 +16,7 @@ public static class SurveyServiceCollectionExtensions
         services.AddOptions<LamaPollOptions>().Bind(configuration.GetSection(LamaPollOptions.SectionName)).ValidateDataAnnotations();
         services.AddHttpClient<LamaPollClient, LamaPollClient>(
             (http, provider) => new LamaPollClient(http, provider.GetRequiredService<IOptions<LamaPollOptions>>().Value));
-        services.AddTransient<ISurveyClient, LamaPollSurveyClient>();
+        services.AddScoped<ISurveyClient, LamaPollSurveyClient>();
 
         // Holds the survey data, so there must be one per request (NFR-21).
         services.AddScoped<SurveyService>();
