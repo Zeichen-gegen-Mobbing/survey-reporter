@@ -111,6 +111,13 @@ override_resource {
 }
 
 override_resource {
+  target = azurerm_key_vault_secret.lamapoll_api_key
+  values = {
+    resource_versionless_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.KeyVault/vaults/kv-test/secrets/lamapoll-api-key"
+  }
+}
+
+override_resource {
   target = random_string.suffix
   values = {
     result = "a1b2"
@@ -192,7 +199,7 @@ run "api_reads_the_surveys_from_the_fake_lamapoll" {
   }
 }
 
-# The fake runs pull request code and is open to anyone, so its identity must not reach the API's package.
+# The fake runs pull request code and its endpoint is public, so its identity must not reach the API's package.
 run "fake_lamapoll_has_its_own_storage" {
   plan_options {
     target = [azurerm_function_app_flex_consumption.fake_lamapoll, azurerm_role_assignment.fake_lamapoll_storage]
@@ -216,5 +223,21 @@ run "fake_lamapoll_has_its_own_storage" {
   assert {
     condition     = !one(azurerm_storage_account.fake_lamapoll[*].shared_access_key_enabled) && !one(azurerm_storage_account.fake_lamapoll[*].allow_nested_items_to_be_public) && one(azurerm_storage_account.fake_lamapoll[*].min_tls_version) == "TLS1_2"
     error_message = "The fake's storage must not allow shared keys or public blobs and must require TLS 1.2."
+  }
+}
+
+run "fake_lamapoll_accepts_only_the_key_of_the_api" {
+  plan_options {
+    target = [azurerm_function_app_flex_consumption.this, azurerm_role_assignment.fake_lamapoll_key]
+  }
+
+  assert {
+    condition     = one(azurerm_function_app_flex_consumption.fake_lamapoll[*].app_settings["LAMAPOLL_API_KEY"]) == azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__ApiKey"] && startswith(azurerm_function_app_flex_consumption.this.app_settings["LamaPoll__ApiKey"], "@Microsoft.KeyVault(")
+    error_message = "The fake LamaPoll API must read the key the API sends from the Key Vault."
+  }
+
+  assert {
+    condition     = one(azurerm_role_assignment.fake_lamapoll_key[*].scope) == one(azurerm_key_vault_secret.lamapoll_api_key[*].resource_versionless_id) && one(azurerm_role_assignment.fake_lamapoll_key[*].role_definition_name) == "Key Vault Secrets User" && one(azurerm_role_assignment.fake_lamapoll_key[*].principal_id) == "66666666-6666-6666-6666-666666666666"
+    error_message = "The fake LamaPoll API's identity must only read the LamaPoll key secret, not the whole vault (least privilege)."
   }
 }
