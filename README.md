@@ -159,8 +159,10 @@ The rules are in the code, so a change is a small pull request with its tests. I
 | --- | --- |
 | Which answers meet a bullying criterion | `IsMet` in [BullyingService.cs](src/SurveyReporter.Core/Bullying/BullyingService.cs) |
 | LamaPoll variables of the bullying questions | [SurveyResponse.cs](src/SurveyReporter.Core/LamaPoll/SurveyResponse.cs) |
-| Finished responses needed for a report and for counts and free text, answers needed per question | Constants in [ReportService.cs](src/SurveyReporter.Core/Reports/ReportService.cs). The first two are also in the German texts in [reportTexts.ts](src/web/src/report/reportTexts.ts). |
+| Finished responses needed for a report and for counts and free text, answers needed per question | Constants in [ReportService.cs](src/SurveyReporter.Core/Reports/ReportService.cs). The first two are also in the German texts in [reportTexts.ts](src/web/src/report/reportTexts.ts). The per-question limit is also in a German text in [reportDocument.ts](src/web/src/report/pdf/reportDocument.ts). |
 | Questions left out of the report | `_excludedVariables` in [LamaPollSurveyClient.cs](src/SurveyReporter.Core/LamaPoll/LamaPollSurveyClient.cs) |
+
+Adding or removing a criterion also needs [BullyingCriterion.cs](src/SurveyReporter.Core/Bullying/BullyingCriterion.cs), [bullyingQuestions.ts](src/web/src/classes/bullyingQuestions.ts) and the text "alle fünf Kriterien" in [BullyingEvaluation.tsx](src/web/src/classes/BullyingEvaluation.tsx). Changed answer options also need the enums in [Bullying](src/SurveyReporter.Core/Bullying) (LamaPoll's codes map to them by their order) and the labels in `bullyingQuestions.ts`.
 
 ### Continuous integration
 
