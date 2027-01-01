@@ -84,6 +84,7 @@ The maintainer asked for these in reviews:
 - In Git Bash, `git show` with a ref that contains a slash (e.g. `origin/main:.gitignore`) needs `MSYS_NO_PATHCONV=1`.
 - In Git Bash, start every command that needs `pnpm` with `eval "$(fnm env --shell bash)" && fnm use`, in the repository root: `fnm use` fails in `src/web`, which has no `.node-version`.
 - The Static Web Apps emulator (`swa start`) looks for `staticwebapp.config.json` under the current folder, not the served one: pass `--swa-config-location <folder>`.
+- **Pipes:** don't pipe `git push` into another command (e.g. `| tail`): its exit status is lost and the next step runs after a failed push.
 - **pnpm overrides:** `pkg@x.y.z` also rewrites ranges that contain `x.y.z` (e.g. `^x.0.0`), not only that exact version.
 - **OpenTofu:** on Windows, `tofu test -filter` needs backslashes (`tests\naming.tftest.hcl`); with forward slashes it reports success with 0 tests. `tofu validate` and `tofu test` don't check whether a Function App's `runtime_version` exists.
 - **Local end-to-end runs:** use `--workers=1` for Firefox. Other ports also need the app's origin in `allowedRedirectUris` of `scripts/mock-issuer.mjs` and matching `VITE_AUTH_AUTHORITY` and `VITE_AUTH_KNOWN_AUTHORITIES`.
