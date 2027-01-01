@@ -19,6 +19,7 @@ const allowedEnv = [
   'VITE_AUTH_CLIENT_ID',
   'VITE_AUTH_API_SCOPE',
   'VITE_AUTH_KNOWN_AUTHORITIES',
+  'VITE_IMPRESSUM_URL',
 ];
 const importMetaEnv =
   "MemberExpression[object.type='MetaProperty'][object.meta.name='import'][property.name='env']";
