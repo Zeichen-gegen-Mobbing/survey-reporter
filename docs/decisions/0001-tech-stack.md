@@ -9,6 +9,7 @@
 - **Updated:** 2026-12-28 in #11: react-router for URLs (maintainer decision)
 - **Updated:** 2026-12-30 in #9: pdfmake and MUI X Charts for the PDF report
 - **Updated:** 2026-12-31 in #10: the API returns all classes at once (maintainer decision)
+- **Updated:** 2027-01-01 in #57: authentication as decided in [0006](0006-sign-in-and-testing.md)
 - **Updated:** 2027-01-01 in #56: Noto Emoji for emoji in the PDF report
 
 ## Context
@@ -52,7 +53,7 @@ Checked against Microsoft docs in December 2026:
 | Core and API language | **C# on .NET 10** (LTS) |
 | Backend | **Azure Functions runtime 4.x, isolated worker model**, HTTP triggers. 4.x is the only supported runtime, and Flex Consumption supports .NET 10 isolated ([runtime versions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-versions), [supported stacks](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan)). The LamaPoll API key is a Key Vault reference, read by the Function App's managed identity. |
 | Core | **Separate class library** with no Azure or hosting packages (NFR-11). The Functions project references the core, never the other way round. |
-| Authentication | **MSAL React** in the frontend gets an access token for the API (single-tenant app registrations). The API **validates the token in code** with Microsoft.Identity.Web and checks an app role. "Assignment required" is enabled on the API's enterprise application. |
+| Authentication | **`@azure/msal-browser`** in the frontend gets an access token for the API (single-tenant app registrations). The API **validates the token in code** with ASP.NET Core `JwtBearer` and checks an app role and a scope. "Assignment required" is enabled on the API's enterprise application. Details in [0006](0006-sign-in-and-testing.md). |
 | Frontend | **React + TypeScript, built with Vite** as a static site. German UI. |
 | Tables | **MUI X Data Grid**, the free Community edition (MIT), with Material UI: sorting, filtering, row selection and German texts are built in ([docs](https://mui.com/x/react-data-grid/)). |
 | Routing | **react-router** (MIT): every class has its own URL for direct links ([docs](https://reactrouter.com/start/declarative/routing)). |
@@ -80,7 +81,7 @@ The API returns the results of all classes at once, with the anonymity rules of 
 - **C# / .NET.** Chosen.
   - Strict compiler, well suited to the counting and filtering logic.
   - NFR-11 is enforced by project references: the core project has no Azure packages.
-  - Mature token validation (Microsoft.Identity.Web).
+  - Mature token validation (ASP.NET Core `JwtBearer`).
   - First-class Azure Functions support.
 - **TypeScript throughout.**
   - One toolchain and types shared with the frontend.
@@ -96,8 +97,8 @@ The API returns the results of all classes at once, with the anonymity rules of 
 
 ### Frontend
 
-- **React + Vite.** Chosen. The official MSAL React library and the largest pool of volunteers who know it.
-- **Svelte, Vue, no framework.** Viable, but MSAL is used only through its plain JavaScript library, and fewer volunteers know them.
+- **React + Vite.** Chosen. The largest pool of volunteers who know it.
+- **Svelte, Vue, no framework.** Viable, but fewer volunteers know them.
 
 ### PDF
 
