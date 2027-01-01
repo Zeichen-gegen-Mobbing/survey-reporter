@@ -65,6 +65,7 @@ The maintainer asked for these in reviews:
 - Pages don't get their own endpoints: `GET /api/classes` is loaded once and shared, and the pages stay independent of each other in the UI (exception possible for #6).
 - Search, filter and sorting state goes into URL query parameters, never anything that contains survey answers. Prefer query parameters over long paths, in page and API URLs.
 - Headings are short and plain, without field labels.
+- No version overrides just for tools only used internally (e.g. Bruno).
 - One library per purpose across the app; if it can't do something, switch entirely. Keep the first version of a feature small.
 - Only `LamaPollSurveyClient` uses `LamaPollClient`, only `SurveyService` uses `ISurveyClient`, and functions call only Core services.
 - Provider-specific code lives in its own namespace (e.g. `LamaPoll`) behind a Core interface. `LamaPollClient` has one function per LamaPoll endpoint; `LamaPollSurveyClient` combines them into the Core models.
