@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 // Public build-time settings only. Never add secrets (NFR-32).
-// The VITE_AUTH_* settings are required: vite build fails without them (config/requiredEnv.ts).
+// The VITE_AUTH_* settings and VITE_IMPRESSUM_URL are required: vite build fails without them (config/requiredEnv.ts).
 interface ImportMetaEnv {
   /** Base URL of the API, e.g. https://<function-app>.azurewebsites.net/api. Defaults to /api. */
   readonly VITE_API_BASE_URL?: string;
@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_API_SCOPE: string;
   /** Comma-separated extra trusted hosts, only for the local mock issuer. */
   readonly VITE_AUTH_KNOWN_AUTHORITIES?: string;
+  /** Link target of "Impressum" in the footer. */
+  readonly VITE_IMPRESSUM_URL: string;
 }
 
 interface ImportMeta {

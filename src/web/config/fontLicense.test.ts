@@ -7,6 +7,7 @@ describe('production build', () => {
     vi.stubEnv('VITE_AUTH_AUTHORITY', 'https://login.example.invalid/tenant');
     vi.stubEnv('VITE_AUTH_CLIENT_ID', '[CLIENT_ID]');
     vi.stubEnv('VITE_AUTH_API_SCOPE', '[API_SCOPE]');
+    vi.stubEnv('VITE_IMPRESSUM_URL', 'https://example.invalid/impressum/');
     vi.stubEnv('NODE_ENV', 'production');
   });
   afterAll(() => {

@@ -129,14 +129,14 @@ Web (in `src/web/`):
 pnpm lint            # ESLint
 pnpm format:check    # Prettier (pnpm format fixes it)
 pnpm test            # unit tests (Vitest)
-pnpm build           # type check and production build (needs the VITE_AUTH_* settings, see below)
+pnpm build           # type check and production build (needs the VITE_* settings, see below)
 pnpm test:e2e        # end-to-end tests in Chromium, Firefox and WebKit
 pnpm test:e2e:edge   # end-to-end test in Microsoft Edge (Edge must be installed)
 ```
 
-`pnpm build` fails without `VITE_AUTH_AUTHORITY`, `VITE_AUTH_CLIENT_ID` and `VITE_AUTH_API_SCOPE`; CI sets synthetic placeholders, the deploy the real values. ESLint only allows Vite's built-in values and the public settings `VITE_API_BASE_URL` and `VITE_AUTH_*` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
+`pnpm build` fails without `VITE_AUTH_AUTHORITY`, `VITE_AUTH_CLIENT_ID`, `VITE_AUTH_API_SCOPE` and `VITE_IMPRESSUM_URL` (link in the footer); CI sets synthetic placeholders, the deploy the real values. ESLint only allows Vite's built-in values and the public settings `VITE_API_BASE_URL`, `VITE_AUTH_*` and `VITE_IMPRESSUM_URL` from `import.meta.env` (allowlist in `src/web/eslint.config.js`), because Vite inlines every value the code reads into the bundle.
 
-The app serves its font Red Hat Display itself (Fontsource package, no requests to Google). The production build writes the licenses of the bundled packages, including the font's SIL Open Font License, to `licenses.txt`.
+The app serves its fonts itself (Fontsource packages, no requests to Google): Red Hat Display, and Noto Emoji for emoji in the PDF. The production build writes the licenses of the bundled packages, including the fonts' SIL Open Font License, to `licenses.txt`.
 
 Before the first end-to-end run, install the browsers with `pnpm exec playwright install`. The end-to-end tests use the same setup as `pnpm dev` (Vite dev server, API, mock issuer, fake LamaPoll API) and start what isn't running yet.
 
