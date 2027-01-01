@@ -22,6 +22,8 @@ internal sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
         MalformedData = CsvMalformedDataHandling.Throw,
         FieldCountMismatch = CsvFieldCountHandling.Throw,
         IncludeValuesInExceptions = false,
+        // Before the codes are read: an unknown one in an unfinished response must not fail the read.
+        ShouldSkipRecord = record => record["vFINISHED"].ToString() != "1",
     };
 
     /// <summary>
@@ -48,7 +50,7 @@ internal sealed class LamaPollClient(HttpClient http, LamaPollOptions options)
     public async Task<IReadOnlyList<Question>> GetQuestionsAsync(long surveyId, CancellationToken cancellationToken = default) =>
         await GetAsync<List<Question>>($"polls/{surveyId}/questions?limit=1000", cancellationToken);
 
-    /// <summary>Reads all responses, finished or not, in LamaPoll's order.</summary>
+    /// <summary>Reads the finished responses, in LamaPoll's order.</summary>
     /// <remarks>
     /// LamaPoll returned all columns even with the documented parameter <c>variables</c> set (checked by the maintainer
     /// on 2026-12-24).

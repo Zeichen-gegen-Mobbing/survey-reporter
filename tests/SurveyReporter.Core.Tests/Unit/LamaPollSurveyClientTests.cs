@@ -49,6 +49,14 @@ public class LamaPollSurveyClientTests
     }
 
     [Test]
+    public async Task UnknownCodesOfUnfinishedResponsesAreIgnored()
+    {
+        var participants = await GetParticipants([Single], [("vFINISHED", "0"), ("V14", "9"), ("V198", "3"), ("V2", "9")], []);
+
+        await Assert.That(participants.Count).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task LoadsTheSurveyIdAndTheQuestionsOnce()
     {
         using var lamaPoll = LamaPoll([Single], []);

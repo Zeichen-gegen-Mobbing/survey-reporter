@@ -23,13 +23,13 @@ public class LamaPollClientTests
     }
 
     [Test]
-    public async Task ReadsTheResponsesWithAllColumns()
+    public async Task ReadsTheFinishedResponsesWithAllColumns()
     {
         using var lamaPoll = new FakeLamaPoll(Csv($"{Header}1;1;schule-a;7;a;;2{NoAnswers}\n2;0;schule-b;8;;;3{NoAnswers}\n"));
 
         var responses = await lamaPoll.Client.GetResponsesAsync(SurveyId);
 
-        await Assert.That(responses.Select(Class)).IsEquivalentTo([("1", "schule-a", "7", "a"), ("0", "schule-b", "8", "")]);
+        await Assert.That(responses.Select(Class)).IsEquivalentTo([("1", "schule-a", "7", "a")]);
         await Assert.That(responses[0].Answers["V1"]).IsEqualTo("2");
         await Assert.That(responses[0].Answers["V57"]).IsEqualTo("");
         await Assert.That(UrlOf(lamaPoll)).IsEqualTo("https://lamapoll.test/api/v2/polls/7/legacyResults?delimiter=%3B");

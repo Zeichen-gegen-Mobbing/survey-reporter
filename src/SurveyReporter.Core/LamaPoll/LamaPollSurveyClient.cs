@@ -26,7 +26,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
         await Task.WhenAll(questionsTask, responsesTask);
 
         var questions = await questionsTask;
-        return [.. (await responsesTask).Where(response => response.Finished == "1").Select(response => ToParticipant(response, questions))];
+        return [.. (await responsesTask).Select(response => ToParticipant(response, questions))];
     }
 
     public Task CheckHealthAsync(CancellationToken cancellationToken = default) => GetSurveyIdAsync(cancellationToken);
