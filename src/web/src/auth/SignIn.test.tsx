@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SignIn } from './SignIn';
 import type { Auth, SessionState } from './auth';
 import { deniedMessage, signInFailedMessage } from './messages';
@@ -22,6 +22,8 @@ function fakeAuth(state: SessionState): Auth {
 const content = <p>Inhalt</p>;
 
 describe('SignIn', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it('forwards to the sign-in page without a click', async () => {
     const auth = fakeAuth({ status: 'signedOut' });
     render(<SignIn auth={auth}>{content}</SignIn>);

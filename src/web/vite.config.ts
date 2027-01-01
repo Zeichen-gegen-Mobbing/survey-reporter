@@ -15,7 +15,7 @@ const proxy = {
 export default defineConfig({
   // The local dev server uses HTTPS with a generated, untrusted certificate.
   // Production is served by the Static Web App; this plugin doesn't change the build output.
-  // A production build without the required public settings fails (maintainer's decision in #35).
+  // A production build without the public sign-in settings fails (maintainer's decision in #35).
   plugins: [
     react(),
     basicSsl(),
