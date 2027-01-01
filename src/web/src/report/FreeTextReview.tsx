@@ -109,11 +109,12 @@ function AnswerEditor({
   function replaceSelection() {
     const { value, selectionStart, selectionEnd } = input.current!;
     if (selectionStart !== selectionEnd) {
+      // A double-click also selects the space after a word, which stays.
+      const end =
+        selectionStart +
+        value.slice(selectionStart, selectionEnd).trimEnd().length;
       onChange({
-        text:
-          value.slice(0, selectionStart) +
-          replacement +
-          value.slice(selectionEnd),
+        text: value.slice(0, selectionStart) + replacement + value.slice(end),
       });
     }
   }

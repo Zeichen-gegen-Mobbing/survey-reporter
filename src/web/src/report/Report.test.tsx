@@ -120,6 +120,16 @@ describe('Report', () => {
     expect(await downloadedTexts()).toEqual([['Hallo\n[Name entfernt]!']]);
   });
 
+  it('keeps the space after a selection that includes it', () => {
+    renderReport(withText('[NAME] nervt.'));
+
+    const text = answer('Noch etwas?', 1);
+    text.setSelectionRange(0, '[NAME] '.length);
+    fireEvent.click(screen.getByRole('button', { name: /Markierten Text/ }));
+
+    expect(text).toHaveValue('[Name entfernt] nervt.');
+  });
+
   it('shows and downloads only the texts of the class in the URL', async () => {
     renderReport(result, withText('Text von 7b', { class: 'b' }));
 
