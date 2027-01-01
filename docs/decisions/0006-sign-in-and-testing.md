@@ -1,9 +1,9 @@
 # 0006: Sign-in, token validation and how to test them without Entra ID
 
-- **Status:** proposed update
+- **Status:** accepted
 - **Date:** 2026-12-24
 - **Issue:** #2, #57
-- **Updates:** [0001](0001-tech-stack.md) (authentication row) if accepted
+- **Updates:** [0001](0001-tech-stack.md) (authentication row)
 
 ## Context
 
