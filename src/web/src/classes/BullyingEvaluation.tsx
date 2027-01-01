@@ -13,7 +13,7 @@ export function BullyingEvaluation({
   result,
 }: {
   schoolClass: SchoolClass;
-  /** Missing if the class has no finished responses. */
+  /** Missing if the class has no responses. */
   result: ClassResult | undefined;
 }) {
   const { state } = useLocation() as Location<{ tableQuery?: string } | null>;
@@ -35,7 +35,7 @@ export function BullyingEvaluation({
       <h2 ref={heading} tabIndex={-1}>
         {orMissing(schoolClass.school)} {orMissingClass(schoolClass)}
       </h2>
-      {result ? (
+      {result && result.finishedResponses > 0 ? (
         <Result result={result} />
       ) : (
         <p>Für diese Klasse gibt es keine beendeten Antworten.</p>

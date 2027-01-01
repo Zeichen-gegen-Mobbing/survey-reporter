@@ -14,6 +14,7 @@ const operators = new Map([
   ['school', text],
   ['class', text],
   ['finishedResponses', number],
+  ['unfinishedResponses', number],
 ]);
 
 function readFilter(query: URLSearchParams): GridFilterModel {

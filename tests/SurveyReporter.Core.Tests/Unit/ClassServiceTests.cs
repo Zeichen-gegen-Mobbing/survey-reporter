@@ -9,9 +9,9 @@ public class ClassServiceTests
 
         await Assert.That(classes).IsEquivalentTo(
         [
-            new ClassResponses(new SchoolClass("schule-a", "7", "a"), 2),
-            new ClassResponses(new SchoolClass("schule-a", "7", "b"), 1),
-            new ClassResponses(new SchoolClass("schule-b", "7", "a"), 1),
+            new ClassResponses(new SchoolClass("schule-a", "7", "a"), 2, 0),
+            new ClassResponses(new SchoolClass("schule-a", "7", "b"), 1, 0),
+            new ClassResponses(new SchoolClass("schule-b", "7", "a"), 1, 0),
         ]);
     }
 
@@ -22,9 +22,9 @@ public class ClassServiceTests
 
         await Assert.That(classes).IsEquivalentTo(
         [
-            new ClassResponses(new SchoolClass("schule-a", "", ""), 1),
-            new ClassResponses(new SchoolClass("schule-a", "7", ""), 1),
-            new ClassResponses(new SchoolClass("schule-a", "7", "a"), 1),
+            new ClassResponses(new SchoolClass("schule-a", "", ""), 1, 0),
+            new ClassResponses(new SchoolClass("schule-a", "7", ""), 1, 0),
+            new ClassResponses(new SchoolClass("schule-a", "7", "a"), 1, 0),
         ]);
     }
 
@@ -34,7 +34,7 @@ public class ClassServiceTests
         // The maintainer's evaluation script groups without regard to case.
         var classes = await GetClasses(("schule-a", "7", "a"), ("Schule-A", "7", "A"));
 
-        await Assert.That(classes).IsEquivalentTo([new ClassResponses(new SchoolClass("schule-a", "7", "a"), 2)]);
+        await Assert.That(classes).IsEquivalentTo([new ClassResponses(new SchoolClass("schule-a", "7", "a"), 2, 0)]);
     }
 
     [Test]
@@ -44,6 +44,25 @@ public class ClassServiceTests
 
         await Assert.That(classes.Select(c => $"{c.SchoolClass.School} {c.SchoolClass.Grade}{c.SchoolClass.Class}").ToList())
             .IsEquivalentTo(["schule-a 9a", "schule-a 9b", "schule-a 10a", "schule-b 5a"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task CountsUnfinishedResponsesAlsoOfClassesWithoutFinishedOnes()
+    {
+        var survey = new SurveyService(new FakeSurveyClient(
+            [],
+            [FakeSurveyClient.NoAnswers],
+            new SchoolClass("Schule-A", "7", "A"),
+            new SchoolClass("schule-a", "9", "c"),
+            new SchoolClass("schule-a", "9", "c"),
+            new SchoolClass("", "", "")));
+
+        await Assert.That(await new ClassService(survey).GetClassesAsync()).IsEquivalentTo(
+        [
+            new ClassResponses(new SchoolClass("schule-a", "7", "a"), 1, 1),
+            new ClassResponses(new SchoolClass("schule-a", "9", "c"), 0, 2),
+            new ClassResponses(new SchoolClass("", "", ""), 0, 1),
+        ]);
     }
 
     [Test]

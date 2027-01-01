@@ -11,7 +11,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** The results of all classes with finished responses in the current survey: the answers to the bullying questions and the report, which includes free text. */
+    /** The results of all classes with responses in the current survey: the answers to the bullying questions and the report, which includes free text. */
     get: operations['getClasses'];
     put?: never;
     post?: never;
@@ -47,6 +47,7 @@ export interface components {
       grade: string;
       class: string;
       finishedResponses: number;
+      unfinishedResponses: number;
       bullying: {
         situations: number;
         participants: {

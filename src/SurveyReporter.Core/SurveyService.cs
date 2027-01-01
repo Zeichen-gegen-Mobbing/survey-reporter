@@ -9,13 +9,18 @@ namespace SurveyReporter.Core;
 public sealed class SurveyService(ISurveyClient client)
 {
     private Task<IReadOnlyList<QuestionInformation>>? _questions;
-    private Task<IReadOnlyList<ParticipantAnswers>>? _participants;
+    private Task<SurveyParticipants>? _participants;
 
     public Task<IReadOnlyList<QuestionInformation>> GetQuestionsAsync(CancellationToken cancellationToken = default) =>
         _questions ??= client.GetQuestionsAsync(cancellationToken);
 
-    public Task<IReadOnlyList<ParticipantAnswers>> GetParticipantsAsync(CancellationToken cancellationToken = default) =>
-        _participants ??= client.GetParticipantsAsync(cancellationToken);
+    /// <summary>The answers of everyone who finished the survey.</summary>
+    public async Task<IReadOnlyList<ParticipantAnswers>> GetParticipantsAsync(CancellationToken cancellationToken = default) =>
+        (await ReadParticipantsAsync(cancellationToken)).Finished;
+
+    /// <summary>The class of everyone who didn't finish the survey.</summary>
+    public async Task<IReadOnlyList<SchoolClass>> GetUnfinishedAsync(CancellationToken cancellationToken = default) =>
+        (await ReadParticipantsAsync(cancellationToken)).Unfinished;
 
     public async Task<ILookup<SchoolClass, ParticipantAnswers>> GetParticipantsByClassAsync(CancellationToken cancellationToken = default) =>
         (await GetParticipantsAsync(cancellationToken))
@@ -29,4 +34,7 @@ public sealed class SurveyService(ISurveyClient client)
 
     /// <summary>Checks that the survey can be read. Reads no answers.</summary>
     public Task CheckHealthAsync(CancellationToken cancellationToken = default) => client.CheckHealthAsync(cancellationToken);
+
+    private Task<SurveyParticipants> ReadParticipantsAsync(CancellationToken cancellationToken) =>
+        _participants ??= client.GetParticipantsAsync(cancellationToken);
 }

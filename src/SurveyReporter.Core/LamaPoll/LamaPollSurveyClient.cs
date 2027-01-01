@@ -18,7 +18,7 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
     public async Task<IReadOnlyList<QuestionInformation>> GetQuestionsAsync(CancellationToken cancellationToken = default) =>
         [.. (await ReadQuestionsAsync(cancellationToken)).Select(question => question.Information)];
 
-    public async Task<IReadOnlyList<ParticipantAnswers>> GetParticipantsAsync(CancellationToken cancellationToken = default)
+    public async Task<SurveyParticipants> GetParticipantsAsync(CancellationToken cancellationToken = default)
     {
         var surveyId = await GetSurveyIdAsync(cancellationToken);
         var questionsTask = ReadQuestionsAsync(cancellationToken);
@@ -26,7 +26,10 @@ internal sealed class LamaPollSurveyClient(LamaPollClient lamaPoll) : ISurveyCli
         await Task.WhenAll(questionsTask, responsesTask);
 
         var questions = await questionsTask;
-        return [.. (await responsesTask).Select(response => ToParticipant(response, questions))];
+        var responses = await responsesTask;
+        return new SurveyParticipants(
+            [.. responses.Finished.Select(response => ToParticipant(response, questions))],
+            responses.Unfinished);
     }
 
     public Task CheckHealthAsync(CancellationToken cancellationToken = default) => GetSurveyIdAsync(cancellationToken);

@@ -9,8 +9,8 @@ public interface ISurveyClient
     /// <summary>The questions for the report, in the order of the survey.</summary>
     Task<IReadOnlyList<QuestionInformation>> GetQuestionsAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>The answers of everyone who finished the survey.</summary>
-    Task<IReadOnlyList<ParticipantAnswers>> GetParticipantsAsync(CancellationToken cancellationToken = default);
+    /// <summary>Everyone who took part, with the answers of those who finished.</summary>
+    Task<SurveyParticipants> GetParticipantsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Checks that the provider answers, accepts the API key and has the survey. Reads no answers.</summary>
     Task CheckHealthAsync(CancellationToken cancellationToken = default);

@@ -29,9 +29,9 @@ public class LamaPollClientTests
 
         var responses = await lamaPoll.Client.GetResponsesAsync(SurveyId);
 
-        await Assert.That(responses.Select(Class)).IsEquivalentTo([("1", "schule-a", "7", "a")]);
-        await Assert.That(responses[0].Answers["V1"]).IsEqualTo("2");
-        await Assert.That(responses[0].Answers["V57"]).IsEqualTo("");
+        await Assert.That(responses.Finished.Select(Class)).IsEquivalentTo([("1", "schule-a", "7", "a")]);
+        await Assert.That(responses.Finished[0].Answers["V1"]).IsEqualTo("2");
+        await Assert.That(responses.Finished[0].Answers["V57"]).IsEqualTo("");
         await Assert.That(UrlOf(lamaPoll)).IsEqualTo("https://lamapoll.test/api/v2/polls/7/legacyResults?delimiter=%3B");
     }
 
@@ -101,8 +101,8 @@ public class LamaPollClientTests
 
         var responses = await lamaPoll.Client.GetResponsesAsync(SurveyId);
 
-        await Assert.That(responses.Select(Class)).IsEquivalentTo([("1", "schule;\"ä\"", "7", "a"), ("1", "schule-b", "8", "b")]);
-        await Assert.That(responses[0].Answers["V57"]).IsEqualTo($"free; \"text\"{lineEnd}1;1;schule-x;");
+        await Assert.That(responses.Finished.Select(Class)).IsEquivalentTo([("1", "schule;\"ä\"", "7", "a"), ("1", "schule-b", "8", "b")]);
+        await Assert.That(responses.Finished[0].Answers["V57"]).IsEqualTo($"free; \"text\"{lineEnd}1;1;schule-x;");
     }
 
     [Test]
@@ -114,7 +114,7 @@ public class LamaPollClientTests
         var rows = string.Concat(Enumerable.Repeat($"1;schule-a;7;a;{answers}\n", 1000));
         using var lamaPoll = new FakeLamaPoll(Csv($"vFINISHED;vATTR1;vATTR2;vATTR3;{names}\n{rows}"));
 
-        await Assert.That((await lamaPoll.Client.GetResponsesAsync(SurveyId)).Count).IsEqualTo(1000);
+        await Assert.That((await lamaPoll.Client.GetResponsesAsync(SurveyId)).Finished.Count).IsEqualTo(1000);
     }
 
     [Test]
@@ -122,7 +122,10 @@ public class LamaPollClientTests
     {
         using var lamaPoll = new FakeLamaPoll(Csv(Header));
 
-        await Assert.That(await lamaPoll.Client.GetResponsesAsync(SurveyId)).IsEmpty();
+        var responses = await lamaPoll.Client.GetResponsesAsync(SurveyId);
+
+        await Assert.That(responses.Finished).IsEmpty();
+        await Assert.That(responses.Unfinished).IsEmpty();
     }
 
     [Test]
@@ -216,6 +219,7 @@ public class LamaPollClientTests
     [Arguments("1;1;SYNTHETIC;7;a\n", "a row cut off after the class")]
     [Arguments("1;1;SYNTHETIC\rx;7;a;t;1\n", "a carriage return within an unquoted value")]
     [Arguments("1;1;\"\"\r\"SYNTHETIC\";7;a;t;1\n", "a carriage return between two quoted values")]
+    [Arguments("1;0;schule-a;7;a;SYNTHETIC;1;1\n", "an extra column in an unfinished response")]
     public async Task MalformedRowsAreAnErrorInsteadOfWrongCounts(string rows, string reason)
     {
         // Without the defect, the rows would have all columns.

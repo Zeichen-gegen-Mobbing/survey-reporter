@@ -10,10 +10,34 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClassSelection } from './ClassSelection';
 
 const classes = [
-  { school: 'schule-a', grade: '10', class: 'a', finishedResponses: 9 },
-  { school: 'schule-a', grade: '5', class: 'b', finishedResponses: 11 },
-  { school: 'schule-a', grade: '5', class: 'a', finishedResponses: 24 },
-  { school: 'schule-b', grade: '8', class: 'c', finishedResponses: 100 },
+  {
+    school: 'schule-a',
+    grade: '10',
+    class: 'a',
+    finishedResponses: 9,
+    unfinishedResponses: 2,
+  },
+  {
+    school: 'schule-a',
+    grade: '5',
+    class: 'b',
+    finishedResponses: 11,
+    unfinishedResponses: 0,
+  },
+  {
+    school: 'schule-a',
+    grade: '5',
+    class: 'a',
+    finishedResponses: 24,
+    unfinishedResponses: 10,
+  },
+  {
+    school: 'schule-b',
+    grade: '8',
+    class: 'c',
+    finishedResponses: 100,
+    unfinishedResponses: 1,
+  },
 ];
 
 const cell = (name: string) => screen.getByRole('gridcell', { name });
@@ -49,12 +73,13 @@ const query = () =>
 describe('ClassSelection', () => {
   beforeEach(() => setQuery(''));
 
-  it('shows every class with its school and number of finished responses', () => {
+  it('shows every class with its school and numbers of finished and unfinished responses', () => {
     renderTable();
 
     const row = cell('8C').closest<HTMLElement>('[role=row]')!;
     expect(within(row).getByText('schule-b')).toBeInTheDocument();
     expect(within(row).getByText('100')).toBeInTheDocument();
+    expect(within(row).getByText('1')).toBeInTheDocument();
   });
 
   it('sorts classes by their number, then by their letter', () => {
@@ -65,12 +90,15 @@ describe('ClassSelection', () => {
     expect(column(1)).toEqual(['5A', '5B', '8C', '10A']);
   });
 
-  it('sorts the finished responses as numbers', () => {
+  it.each([
+    ['Beendete Teilnehmende', 2, ['9', '11', '24', '100']],
+    ['Nicht beendete Teilnehmende', 3, ['0', '1', '2', '10']],
+  ])('sorts %s as numbers', (name, index, expected) => {
     renderTable();
 
-    sortBy('Beendete Antworten');
+    sortBy(name);
 
-    expect(column(2)).toEqual(['9', '11', '24', '100']);
+    expect(column(index)).toEqual(expected);
   });
 
   it('shows the search after loading and after leaving it empty', () => {
@@ -172,6 +200,8 @@ describe('ClassSelection', () => {
     ['?filter=school&operator=equals&value=schule-b', ['8C']],
     ['?filter=class&operator=isAnyOf&value=5A&value=10A', ['10A', '5A']],
     ['?filter=finishedResponses&operator=%3E&value=20', ['5A', '8C']],
+    ['?filter=unfinishedResponses&operator=%3E&value=1', ['10A', '5A']],
+    ['?sort=unfinishedResponses&order=desc', ['5A', '10A', '8C', '5B']],
   ])('starts with %s', (query, expected) => {
     setQuery(query);
 
@@ -213,7 +243,13 @@ describe('ClassSelection', () => {
   });
 
   it('can open a class without school, grade and class', () => {
-    const row = { school: '', grade: '', class: '', finishedResponses: 1 };
+    const row = {
+      school: '',
+      grade: '',
+      class: '',
+      finishedResponses: 1,
+      unfinishedResponses: 0,
+    };
     const onOpen = renderTable([row]);
 
     fireEvent.click(cell('ohne Klassenangabe'));
@@ -225,9 +261,27 @@ describe('ClassSelection', () => {
 
   it('tells classes of a school with the same label apart', () => {
     renderTable([
-      { school: 'schule-a', grade: '', class: '7a', finishedResponses: 1 },
-      { school: 'schule-a', grade: '7', class: 'a', finishedResponses: 2 },
-      { school: 'schule-b', grade: '7', class: 'a', finishedResponses: 3 },
+      {
+        school: 'schule-a',
+        grade: '',
+        class: '7a',
+        finishedResponses: 1,
+        unfinishedResponses: 0,
+      },
+      {
+        school: 'schule-a',
+        grade: '7',
+        class: 'a',
+        finishedResponses: 2,
+        unfinishedResponses: 0,
+      },
+      {
+        school: 'schule-b',
+        grade: '7',
+        class: 'a',
+        finishedResponses: 3,
+        unfinishedResponses: 0,
+      },
     ]);
 
     expect(

@@ -40,12 +40,18 @@ public class LamaPollSurveyClientTests
         """;
 
     [Test]
-    public async Task ReadsOnlyFinishedResponses()
+    public async Task GivesOnlyTheClassOfUnfinishedResponses()
     {
-        var participants = await GetParticipants([], [("vFINISHED", "0"), ("vATTR3", "b")], [("vFINISHED", ""), ("vATTR3", "c")], []);
+        var participants = await GetParticipants(
+            [],
+            [("vFINISHED", "0"), ("vATTR3", "b")],
+            [("vFINISHED", ""), ("vATTR1", ""), ("vATTR2", ""), ("vATTR3", "")],
+            []);
 
-        await Assert.That(participants.Select(participant => (participant.School, participant.Grade, participant.Class)))
+        await Assert.That(participants.Finished.Select(participant => (participant.School, participant.Grade, participant.Class)))
             .IsEquivalentTo([("schule-a", "7", "a")]);
+        await Assert.That(participants.Unfinished)
+            .IsEquivalentTo([new SchoolClass("schule-a", "7", "b"), new SchoolClass("", "", "")]);
     }
 
     [Test]
@@ -53,7 +59,8 @@ public class LamaPollSurveyClientTests
     {
         var participants = await GetParticipants([Single], [("vFINISHED", "0"), ("V14", "9"), ("V198", "3"), ("V2", "9")], []);
 
-        await Assert.That(participants.Count).IsEqualTo(1);
+        await Assert.That(participants.Finished).HasSingleItem();
+        await Assert.That(participants.Unfinished).HasSingleItem();
     }
 
     [Test]
@@ -213,7 +220,7 @@ public class LamaPollSurveyClientTests
     {
         var participants = await GetParticipants([Single, Multiple, Matrix, FreeText], [("V6", " ")]);
 
-        await Assert.That(participants.Single().Answers).IsEmpty();
+        await Assert.That(participants.Finished.Single().Answers).IsEmpty();
     }
 
     [Test]
@@ -272,12 +279,12 @@ public class LamaPollSurveyClientTests
     }
 
     private static async Task<Answer> GetAnswer(string question, params (string Column, string Value)[] response) =>
-        (await GetParticipants([question], response)).Single().Answers.Single();
+        (await GetParticipants([question], response)).Finished.Single().Answers.Single();
 
     private static async Task<ParticipantAnswers> GetParticipant(params (string Column, string Value)[] response) =>
-        (await GetParticipants([], response)).Single();
+        (await GetParticipants([], response)).Finished.Single();
 
-    private static async Task<IReadOnlyList<ParticipantAnswers>> GetParticipants(string[] questions, params (string Column, string Value)[][] responses)
+    private static async Task<SurveyParticipants> GetParticipants(string[] questions, params (string Column, string Value)[][] responses)
     {
         using var lamaPoll = LamaPoll(questions, responses);
         return await new LamaPollSurveyClient(lamaPoll.Client).GetParticipantsAsync();
