@@ -4,13 +4,13 @@ import {
   classPath,
   findClass,
   useLinkedClass,
-  type ClassResults,
+  type ClassResult,
   type SchoolClass,
 } from './classPath';
 import { ClassSelection } from './ClassSelection';
 
 /** The answers of the class in the URL, or else all classes. */
-export function Classes({ classes }: { classes: ClassResults[] }) {
+export function Classes({ classes }: { classes: ClassResult[] }) {
   const linked = useLinkedClass();
   const navigate = useNavigate();
   const { search, state } = useLocation() as Location<{
@@ -22,7 +22,7 @@ export function Classes({ classes }: { classes: ClassResults[] }) {
       <BullyingEvaluation
         key={classPath(linked)}
         schoolClass={linked}
-        results={findClass(classes, linked)}
+        result={findClass(classes, linked)}
       />
     );
   }

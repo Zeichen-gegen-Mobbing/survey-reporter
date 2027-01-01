@@ -95,12 +95,12 @@ function questionContent(question: ReportQuestion, svg: string | undefined) {
 
 /** @param charts The SVG of the chart of each question; a free-text question has none. */
 export function reportDocument(
-  results: ReportedClass,
+  result: ReportedClass,
   charts: (string | undefined)[],
   date: Date,
 ): TDocumentDefinitions {
-  const { finishedResponses, report } = results;
-  const title = reportTitle(results);
+  const { finishedResponses, report } = result;
+  const title = reportTitle(result);
   return {
     pageSize,
     pageMargins: margin,

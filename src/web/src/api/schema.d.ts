@@ -42,7 +42,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    ClassResults: {
+    ClassResult: {
       school: string;
       grade: string;
       class: string;
@@ -153,7 +153,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ClassResults'][];
+          'application/json': components['schemas']['ClassResult'][];
         };
       };
       /** @description Unauthorized */

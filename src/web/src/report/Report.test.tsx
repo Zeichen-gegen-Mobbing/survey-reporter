@@ -7,8 +7,8 @@ import {
 } from '@testing-library/react';
 import { BrowserRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ClassResults } from '../classes/classPath';
-import { classResults } from '../test/classResults';
+import type { ClassResult } from '../classes/classPath';
+import { classResult } from '../test/classResult';
 import { downloadReport } from './downloadReport';
 import { Report } from './Report';
 import type { ReportQuestion } from './reportTypes';
@@ -29,7 +29,7 @@ const question = (
   rows: [],
   freeTexts,
 });
-const results = classResults({
+const result = classResult({
   report: {
     anonymityLevel: 'Everything',
     hiddenQuestions: 0,
@@ -40,22 +40,22 @@ const results = classResults({
     ],
   },
 });
-const withText = (text: string, changes: Partial<ClassResults> = {}) =>
-  classResults({
+const withText = (text: string, changes: Partial<ClassResult> = {}) =>
+  classResult({
     ...changes,
     report: {
-      ...results.report,
+      ...result.report,
       questions: [question('Noch etwas?', 'FreeText', [text])],
     },
   });
 
-function renderReport(...classes: ClassResults[]) {
+function renderReport(...classes: ClassResult[]) {
   window.history.replaceState(
     null,
     '',
     '/report?school=schule-a&grade=7&class=a',
   );
-  render(<Report classes={classes.length > 0 ? classes : [results]} />, {
+  render(<Report classes={classes.length > 0 ? classes : [result]} />, {
     wrapper: BrowserRouter,
   });
 }
@@ -121,7 +121,7 @@ describe('Report', () => {
   });
 
   it('shows and downloads only the texts of the class in the URL', async () => {
-    renderReport(results, withText('Text von 7b', { class: 'b' }));
+    renderReport(result, withText('Text von 7b', { class: 'b' }));
 
     window.history.pushState(
       null,
@@ -155,7 +155,7 @@ describe('Report', () => {
 
   it('offers no report for fewer than 5 responses', () => {
     renderReport(
-      classResults({
+      classResult({
         report: {
           anonymityLevel: 'NoReport',
           hiddenQuestions: 0,

@@ -1,8 +1,8 @@
 import { useMatch, useSearchParams } from 'react-router';
 import type { components } from '../api/schema';
 
-export type ClassResults = components['schemas']['ClassResults'];
-export type SchoolClass = Pick<ClassResults, 'school' | 'grade' | 'class'>;
+export type ClassResult = components['schemas']['ClassResult'];
+export type SchoolClass = Pick<ClassResult, 'school' | 'grade' | 'class'>;
 
 const pathname = '/class';
 

@@ -10,7 +10,7 @@ namespace SurveyReporter.Api.Models;
 /// <param name="FinishedResponses">The number of finished responses of the class.</param>
 /// <param name="Bullying">For Social Visionaries only, whatever the size of the class (issue #11).</param>
 /// <param name="Report">What the teacher may get. The anonymity rules of issue #10 are already applied.</param>
-public sealed record ClassResults(
+public sealed record ClassResult(
     string School,
     string Grade,
     string Class,

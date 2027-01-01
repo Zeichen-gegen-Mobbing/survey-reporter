@@ -4,7 +4,7 @@ import { createApiClient } from './api/client';
 import { App } from './App';
 import type { Auth, SessionState } from './auth/auth';
 import { deniedMessage, signInFailedMessage } from './auth/messages';
-import { classResults } from './test/classResults';
+import { classResult } from './test/classResult';
 
 const authWith = (state: SessionState): Auth => ({
   start: vi.fn(() => Promise.resolve(state)),
@@ -25,9 +25,7 @@ describe('App', () => {
   beforeEach(() => window.history.replaceState(null, '', '/'));
 
   it('loads the classes once for all pages', async () => {
-    const answer = vi.fn(() =>
-      Promise.resolve(Response.json([classResults()])),
-    );
+    const answer = vi.fn(() => Promise.resolve(Response.json([classResult()])));
     render(
       <App
         auth={signedIn}
@@ -69,7 +67,7 @@ describe('App', () => {
       '',
       '/report?school=schule-a&grade=7&class=a',
     );
-    const results = classResults({
+    const result = classResult({
       report: {
         anonymityLevel: 'Everything',
         hiddenQuestions: 0,
@@ -86,10 +84,7 @@ describe('App', () => {
       },
     });
     render(
-      <App
-        auth={signedIn}
-        client={clientAnswering(Response.json([results]))}
-      />,
+      <App auth={signedIn} client={clientAnswering(Response.json([result]))} />,
     );
     fireEvent.change(await screen.findByDisplayValue('Alles gut.'), {
       target: { value: 'Bearbeitet' },

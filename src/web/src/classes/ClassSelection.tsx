@@ -1,13 +1,13 @@
 import { DataGrid, useGridApiRef, type GridColDef } from '@mui/x-data-grid';
 import { useEffect, useMemo } from 'react';
 import { classLabel, orMissing } from './classLabel';
-import { findClass, type ClassResults, type SchoolClass } from './classPath';
+import { findClass, type ClassResult, type SchoolClass } from './classPath';
 import { ClassToolbar } from './ClassToolbar';
 import { localeText } from './dataGrid';
 import { useTableQuery } from './useTableQuery';
 
 /** Only what the table shows. */
-type ClassResponses = SchoolClass & Pick<ClassResults, 'finishedResponses'>;
+type ClassResponses = SchoolClass & Pick<ClassResult, 'finishedResponses'>;
 
 const rowId = (row: SchoolClass) =>
   JSON.stringify([row.school, row.grade, row.class]);

@@ -7,16 +7,16 @@ import {
   classPath,
   findClass,
   useClassInQuery,
-  type ClassResults,
+  type ClassResult,
 } from '../classes/classPath';
 import { FreeTextReview } from './FreeTextReview';
 import { tooFewResponsesText } from './reportTexts';
 
 /** Prepares the report of the class in the URL: review the free text, then download it. */
-export function Report({ classes }: { classes: ClassResults[] }) {
+export function Report({ classes }: { classes: ClassResult[] }) {
   const schoolClass = useClassInQuery();
   const { state } = useLocation();
-  const results = findClass(classes, schoolClass);
+  const result = findClass(classes, schoolClass);
 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -32,8 +32,8 @@ export function Report({ classes }: { classes: ClassResults[] }) {
         Freitexte prüfen: {orMissing(schoolClass.school)}{' '}
         {orMissingClass(schoolClass)}
       </h2>
-      {results && results.report.anonymityLevel !== 'NoReport' ? (
-        <FreeTextReview key={classPath(schoolClass)} results={results} />
+      {result && result.report.anonymityLevel !== 'NoReport' ? (
+        <FreeTextReview key={classPath(schoolClass)} result={result} />
       ) : (
         <p>{tooFewResponsesText}</p>
       )}

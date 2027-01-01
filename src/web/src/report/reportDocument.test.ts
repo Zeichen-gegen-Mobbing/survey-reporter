@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classResults } from '../test/classResults';
+import { classResult } from '../test/classResult';
 import { reportDocument } from './reportDocument';
 import type { ReportedClass, ReportQuestion } from './reportTypes';
 
@@ -18,7 +18,7 @@ const textOf = (
 ) =>
   JSON.stringify(
     reportDocument(
-      classResults({
+      classResult({
         finishedResponses,
         report: {
           anonymityLevel: 'Everything',

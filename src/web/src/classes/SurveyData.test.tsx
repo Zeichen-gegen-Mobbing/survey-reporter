@@ -2,10 +2,10 @@ import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createApiClient, type ApiClient } from '../api/client';
 import { RedirectingError } from '../auth/auth';
-import type { ClassResults } from './classPath';
+import type { ClassResult } from './classPath';
 import { SurveyData } from './SurveyData';
 
-function classOf(school: string): ClassResults {
+function classOf(school: string): ClassResult {
   return {
     school,
     grade: '5',
@@ -17,8 +17,8 @@ function classOf(school: string): ClassResults {
 }
 
 function pendingRequest() {
-  let resolve: (data: ClassResults[]) => void = () => {};
-  const response = new Promise<{ data: ClassResults[]; response: Response }>(
+  let resolve: (data: ClassResult[]) => void = () => {};
+  const response = new Promise<{ data: ClassResult[]; response: Response }>(
     (done) => {
       resolve = (data) => done({ data, response: new Response() });
     },

@@ -5,16 +5,16 @@ import { Link, useLocation, type Location } from 'react-router';
 import { ReportButton } from '../report/ReportButton';
 import { AnswersTable } from './AnswersTable';
 import { orMissing, orMissingClass } from './classLabel';
-import type { ClassResults, SchoolClass } from './classPath';
+import type { ClassResult, SchoolClass } from './classPath';
 
 /** The answers of one class to the bullying questions. */
 export function BullyingEvaluation({
   schoolClass,
-  results,
+  result,
 }: {
   schoolClass: SchoolClass;
   /** Missing if the class has no finished responses. */
-  results: ClassResults | undefined;
+  result: ClassResult | undefined;
 }) {
   const { state } = useLocation() as Location<{ tableQuery?: string } | null>;
 
@@ -35,8 +35,8 @@ export function BullyingEvaluation({
       <h2 ref={heading} tabIndex={-1}>
         {orMissing(schoolClass.school)} {orMissingClass(schoolClass)}
       </h2>
-      {results ? (
-        <Results results={results} />
+      {result ? (
+        <Result result={result} />
       ) : (
         <p>Für diese Klasse gibt es keine beendeten Antworten.</p>
       )}
@@ -44,15 +44,15 @@ export function BullyingEvaluation({
   );
 }
 
-function Results({ results }: { results: ClassResults }) {
+function Result({ result }: { result: ClassResult }) {
   const {
     finishedResponses,
     bullying: { situations, participants },
-  } = results;
+  } = result;
 
   return (
     <>
-      <ReportButton results={results} />
+      <ReportButton result={result} />
       <p>
         <strong>
           {situations} von {finishedResponses}

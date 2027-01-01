@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { classResults } from '../test/classResults';
+import { classResult } from '../test/classResult';
 import { downloadReport } from './downloadReport';
 import { ReportButton } from './ReportButton';
 import type { ReportedClass } from './reportTypes';
@@ -13,11 +13,11 @@ vi.mock('./downloadReport', () => ({
 function renderButton(
   anonymityLevel: ReportedClass['report']['anonymityLevel'],
 ) {
-  const results = classResults({
+  const result = classResult({
     report: { anonymityLevel, hiddenQuestions: 0, questions: [] },
   });
-  render(<ReportButton results={results} />, { wrapper: BrowserRouter });
-  return results;
+  render(<ReportButton result={result} />, { wrapper: BrowserRouter });
+  return result;
 }
 
 const downloadButton = () =>
@@ -37,7 +37,7 @@ describe('ReportButton', () => {
   });
 
   it('downloads a report without free text directly', async () => {
-    const results = renderButton('PercentagesOnly');
+    const result = renderButton('PercentagesOnly');
 
     fireEvent.click(downloadButton());
 
@@ -46,7 +46,7 @@ describe('ReportButton', () => {
         'Umfrageergebnisse (schule-a, 7a).pdf wurde heruntergeladen.',
       ),
     );
-    expect(downloadReport).toHaveBeenCalledExactlyOnceWith(results);
+    expect(downloadReport).toHaveBeenCalledExactlyOnceWith(result);
   });
 
   it('links to the review of the free text', () => {

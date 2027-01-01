@@ -1,9 +1,9 @@
-import type { ClassResults } from '../classes/classPath';
+import type { ClassResult } from '../classes/classPath';
 
-/** Synthetic results of a class in which nobody meets a criterion. */
-export const classResults = (
-  changes: Partial<ClassResults> = {},
-): ClassResults => ({
+/** Synthetic result of a class in which nobody meets a criterion. */
+export const classResult = (
+  changes: Partial<ClassResult> = {},
+): ClassResult => ({
   school: 'schule-a',
   grade: '7',
   class: 'a',

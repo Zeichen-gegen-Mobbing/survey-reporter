@@ -2,13 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { components } from '../api/schema';
 import { RedirectingError } from '../auth/auth';
 import { deniedMessage, signInFailedMessage } from '../auth/messages';
-import type { ClassResults } from './classPath';
+import type { ClassResult } from './classPath';
 
 type SurveyProviderProblem = components['schemas']['SurveyProviderProblem'];
 
 type ViewState =
   | { status: 'loading' }
-  | { status: 'loaded'; data: ClassResults[] }
+  | { status: 'loaded'; data: ClassResult[] }
   | { status: 'failed'; message: string };
 
 const lamaPollMessages: Record<SurveyProviderProblem['error'], string> = {
@@ -28,7 +28,7 @@ const generalMessage =
 
 /** An API call with openapi-fetch. */
 type SurveyRequest = () => Promise<{
-  data?: ClassResults[];
+  data?: ClassResult[];
   error?: SurveyProviderProblem;
   response: Response;
 }>;
@@ -67,7 +67,7 @@ export function SurveyData({
 }: {
   /** Must be stable: every new function loads again. */
   request: SurveyRequest;
-  children: (classes: ClassResults[]) => ReactNode;
+  children: (classes: ClassResult[]) => ReactNode;
 }) {
   const [view, setView] = useState<ViewState>({ status: 'loading' });
 

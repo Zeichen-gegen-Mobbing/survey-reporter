@@ -8,8 +8,8 @@ import type { ReportedClass } from './reportTypes';
 pdfMake.setFonts(pdfFonts);
 
 /** Creates the PDF in the browser, so that edited free text never leaves it. */
-export function createReportPdf(results: ReportedClass): Promise<Blob> {
-  const { questions } = results.report;
+export function createReportPdf(result: ReportedClass): Promise<Blob> {
+  const { questions } = result.report;
   const withChart = questions.filter(({ type }) => type !== 'FreeText');
   const svgs = renderSvg(
     withChart.map((question) =>
@@ -22,6 +22,6 @@ export function createReportPdf(results: ReportedClass): Promise<Blob> {
   );
   const charts = questions.map((question) => svgs[withChart.indexOf(question)]);
   return pdfMake
-    .createPdf(reportDocument(results, charts, new Date()))
+    .createPdf(reportDocument(result, charts, new Date()))
     .getBlob();
 }

@@ -13,8 +13,8 @@ interface Answer {
 }
 
 /** Edits the free text only in memory (NFR-21), then downloads the report with it. */
-export function FreeTextReview({ results }: { results: ReportedClass }) {
-  const { report } = results;
+export function FreeTextReview({ result }: { result: ReportedClass }) {
+  const { report } = result;
   const { download, isCreating, message } = useReportDownload();
   /** Per question of the report. */
   const [answers, setAnswers] = useState<Answer[][]>(() =>
@@ -35,7 +35,7 @@ export function FreeTextReview({ results }: { results: ReportedClass }) {
     );
 
   const reviewed = (): ReportedClass => ({
-    ...results,
+    ...result,
     report: {
       ...report,
       questions: report.questions.map((question, index) => ({

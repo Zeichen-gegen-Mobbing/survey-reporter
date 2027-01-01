@@ -7,12 +7,12 @@ import {
 } from '@testing-library/react';
 import { BrowserRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { classResults } from '../test/classResults';
+import { classResult } from '../test/classResult';
 import { Classes } from './Classes';
 
 const classes = [
-  classResults(),
-  classResults({ school: 'Schule Ä', grade: '7/8', class: '' }),
+  classResult(),
+  classResult({ school: 'Schule Ä', grade: '7/8', class: '' }),
 ];
 const renderAt = (path: string, data = classes) => {
   window.history.replaceState(null, '', path);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import pdfMake from 'pdfmake/build/pdfmake';
 import { describe, expect, it } from 'vitest';
-import { classResults } from '../test/classResults';
+import { classResult } from '../test/classResult';
 import { MatrixChart } from './charts';
 import { extendedFont, mainFont } from './fontNames';
 import { renderSvg } from './renderSvg';
@@ -53,7 +53,7 @@ describe('report layout', () => {
     const pdf = await pdfMake
       .createPdf(
         reportDocument(
-          classResults({
+          classResult({
             report: {
               anonymityLevel: 'Everything',
               hiddenQuestions: 0,

@@ -12,7 +12,7 @@ public sealed class ClassesFunction(ClassService classService, BullyingService b
 {
     /// <summary>The results of all classes with finished responses in the current survey: the answers to the bullying questions and the report, which includes free text.</summary>
     [Function("Classes")]
-    [ProducesResponseType<IReadOnlyList<ClassResults>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<IReadOnlyList<ClassResult>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<SurveyProviderProblem>(StatusCodes.Status500InternalServerError)]
@@ -22,10 +22,10 @@ public sealed class ClassesFunction(ClassService classService, BullyingService b
         ArgumentNullException.ThrowIfNull(request);
         var cancellationToken = request.HttpContext.RequestAborted;
 
-        var results = new List<ClassResults>();
+        var results = new List<ClassResult>();
         foreach (var schoolClass in await classService.GetClassesAsync(cancellationToken))
         {
-            results.Add(new ClassResults(
+            results.Add(new ClassResult(
                 schoolClass.School,
                 schoolClass.Grade,
                 schoolClass.Class,

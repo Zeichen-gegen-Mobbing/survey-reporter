@@ -13,8 +13,8 @@ const hints: Record<ReportedClass['report']['anonymityLevel'], string> = {
 };
 
 /** Downloads the report, or opens the page to review its free text first. */
-export function ReportButton({ results }: { results: ReportedClass }) {
-  const { anonymityLevel } = results.report;
+export function ReportButton({ result }: { result: ReportedClass }) {
+  const { anonymityLevel } = result.report;
   const { state } = useLocation();
   const { download, isCreating, message } = useReportDownload();
 
@@ -24,7 +24,7 @@ export function ReportButton({ results }: { results: ReportedClass }) {
         <Button
           variant="contained"
           component={Link}
-          to={reportPath(results)}
+          to={reportPath(result)}
           state={state}
         >
           Bericht erstellen
@@ -33,7 +33,7 @@ export function ReportButton({ results }: { results: ReportedClass }) {
         <Button
           variant="contained"
           disabled={anonymityLevel === 'NoReport' || isCreating}
-          onClick={() => void download(results)}
+          onClick={() => void download(result)}
         >
           Bericht herunterladen
         </Button>

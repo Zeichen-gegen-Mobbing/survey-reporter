@@ -8,7 +8,7 @@ import {
 import type { ReactElement } from 'react';
 import { BrowserRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { classResults } from '../test/classResults';
+import { classResult } from '../test/classResult';
 import { BullyingEvaluation } from './BullyingEvaluation';
 import type { Participant } from './bullyingQuestions';
 
@@ -61,13 +61,11 @@ function renderAnswers(
   participants = [onlyFrequency, situation, nearMiss],
   situations = 1,
 ) {
-  const results = classResults({
+  const result = classResult({
     finishedResponses: 19,
     bullying: { situations, participants },
   });
-  renderInRouter(
-    <BullyingEvaluation schoolClass={results} results={results} />,
-  );
+  renderInRouter(<BullyingEvaluation schoolClass={result} result={result} />);
 }
 
 const metCriteria = () =>
@@ -85,7 +83,7 @@ describe('BullyingEvaluation', () => {
     renderInRouter(
       <BullyingEvaluation
         schoolClass={{ school: '', grade: '', class: '' }}
-        results={undefined}
+        result={undefined}
       />,
     );
 
