@@ -6,9 +6,11 @@
 // - Listens on 127.0.0.1 only and accepts any bearer token.
 // - Covers only the endpoints and parameters the app uses. Their format follows LamaPoll's documentation
 //   (https://app.lamapoll.de/api/v2/index.html). The columns vFINISHED and vATTR1 to vATTR3 with their meaning
-//   come from the maintainer's evaluation script, those of the bullying questions from issue #11.
+//   come from the maintainer's evaluation script, those of the bullying questions from issue #11. The structure of
+//   the question catalog (types, variables, codes) was checked by the maintainer on 2026-12-30, the shapes of texts,
+//   labels and items on 2027-01-01. The texts themselves are synthetic.
 // - Like the real API, it ignores the documented parameter "variables" (checked by the maintainer on 2026-12-24).
-//   It returns a small synthetic selection of columns; the real export has many more.
+//   It returns a small synthetic selection of columns and questions; the real survey has many more.
 // - All schools, classes and responses are synthetic. Never add real survey data.
 import { createServer } from 'node:http';
 
@@ -20,6 +22,8 @@ const classes = [
   { school: 'schule-a', grade: '7', class: 'b', finished: 21, unfinished: 0 },
   { school: 'schule-a', grade: '10', class: 'a', finished: 19, unfinished: 1 },
   { school: 'schule-b', grade: '8', class: '', finished: 12, unfinished: 0 },
+  // Few enough that the report has only percentages.
+  { school: 'schule-b', grade: '8', class: 'b', finished: 7, unfinished: 0 },
   { school: 'schule-b', grade: '9', class: 'c', finished: 0, unfinished: 3 },
   // A slash in a value, which has to survive the query string.
   { school: 'schule-b', grade: '5/6', class: 'a', finished: 3, unfinished: 0 },
@@ -50,6 +54,84 @@ const bullyingAnswers = [
   bullyingColumns.map(() => ''),
 ];
 
+const texts = (values) => values.map((de) => ({ de }));
+/** Only the rows of a matrix have a name; LamaPoll sends an empty array for the others. */
+const unnamedItems = [{ id: '1', name: [] }];
+const choice = (question, variable, labels) => ({
+  type: 'CHOICE',
+  question,
+  groups: [{ varnames: [variable], codes: labels.map((_, index) => String(index + 1)), labels: texts(labels), items: unnamedItems }],
+});
+/** `options` maps the variables to their labels. The last one can have a text of its own. */
+const multipleChoice = (question, options, ownText) => ({
+  type: 'CHOICE',
+  question,
+  groups: [
+    {
+      varnames: Object.keys(options),
+      codes: Object.keys(options).map(() => '1'),
+      labels: texts(Object.values(options)),
+      items: unnamedItems,
+    },
+    ...(ownText ? [{ inputType: 'SINGLELINE', varnames: [ownText], codes: ['1'], labels: [], items: unnamedItems }] : []),
+  ],
+});
+const matrixItems = [
+  'Jemand wird ausgelacht.',
+  'Jemand wird beleidigt.',
+  'Jemand wird absichtlich ausgeschlossen, zum Beispiel in der Pause oder bei Gruppenarbeiten.',
+  'Jemandem werden Sachen weggenommen oder kaputt gemacht.',
+  'Über jemanden werden Gerüchte verbreitet.',
+  'Jemand wird geschubst oder geschlagen.',
+  'Jemand wird bedroht.',
+  'Über jemanden wird in Chats schlecht geredet.',
+  'Von jemandem werden peinliche Bilder verschickt.',
+];
+const matrixColumns = matrixItems.map((_, index) => `V5.C${index + 3}`);
+const yesNo = ['ja', 'nein'];
+
+/** Synthetic questions, two per page. */
+const questions = [
+  choice('Hast du den Text gelesen?', 'V1', ['ja', 'teilweise', 'nein']),
+  {
+    type: 'MATRIX',
+    question: 'Wie oft passiert das in deiner Klasse?',
+    groups: [
+      {
+        varnames: matrixColumns,
+        codes: ['1', '2', '3', '4', '5'],
+        labels: texts(['jeden Tag', 'jede Woche', 'jeden Monat', 'seltener', 'nie']),
+        items: matrixItems.map((de, index) => ({ id: String(index + 1), name: { de } })),
+      },
+    ],
+  },
+  choice('Wie oft bist du betroffen?', 'V14', ['mindestens einmal pro Woche', 'weniger als einmal pro Woche']),
+  choice('Seit wann?', 'V15', ['weniger als einen Monat', 'mindestens einen Monat', 'mindestens drei Monate']),
+  choice('Wie viele Personen machen das?', 'V197', ['eine Person', 'mehrere Personen']),
+  multipleChoice('Was trifft auf diese Person zu?', {
+    V17: 'Die Person ist stärker als ich.',
+    V18: 'Die Person ist älter als ich.',
+    V19: 'Die Person ist beliebter als ich und hat dabei besonders viele Freundinnen und Freunde.',
+    V20: 'Die Person ist klüger als ich.',
+    V21: 'Die Person ist mir anders überlegen.',
+    V42: 'Keine dieser Aussagen trifft zu.',
+  }),
+  choice('Wie fühlt sich das an?', 'V93', ['verletzend', 'eher verletzend', 'normal', 'eher lustig', 'lustig']),
+  choice('Fühlst du dich hilflos?', 'V198', yesNo),
+  choice('Kannst du es allein beenden?', 'V102', yesNo),
+  multipleChoice('An wen würdest du dich wenden?', { V38: 'Eltern', V39: 'Lehrkraft', V40: 'andere:' }, 'V40.1'),
+  choice('Hast du schon einmal mit jemandem darüber gesprochen?', 'V60', yesNo),
+  { type: 'INPUT', question: 'Was möchtest du noch sagen?', groups: [{ inputType: 'MULTILINE', varnames: ['V57'], codes: [''], labels: [], items: unnamedItems }] },
+].map(({ type, question, groups }, index) => ({
+  id: index + 1,
+  pollId: survey.id,
+  pagePosition: Math.floor(index / 2) + 1,
+  position: (index % 2) + 1,
+  type,
+  question: { de: question },
+  groups,
+}));
+
 const responses = classes
   .flatMap(({ school, grade, class: name, finished, unfinished }) =>
     Array.from({ length: finished + unfinished }, (_, index) => ({
@@ -58,10 +140,11 @@ const responses = classes
       name,
       isFinished: index < finished,
       bullying: bullyingAnswers[index % bullyingAnswers.length],
+      index,
     })),
   )
-  .map(({ school, grade, name, isFinished, bullying }, index) => ({
-    vID: String(index + 1),
+  .map(({ school, grade, name, isFinished, bullying, index }, row) => ({
+    vID: String(row + 1),
     vCOMPLETED: isFinished ? '1' : '0',
     vFINISHED: isFinished ? '1' : '0',
     vATTR1: school,
@@ -71,6 +154,13 @@ const responses = classes
     vDATE: '2026-01-01',
     V1: String((index % 3) + 1),
     ...Object.fromEntries(bullyingColumns.map((column, position) => [column, bullying[position]])),
+    ...Object.fromEntries(matrixColumns.map((column, position) => [column, String(((index + position * position) % 5) + 1)])),
+    V38: index % 2 === 0 ? '1' : '',
+    V39: index % 3 === 0 ? '1' : '',
+    V40: index % 6 === 5 ? '1' : '',
+    'V40.1': index % 6 === 5 ? 'Synthetische Vertrauensperson' : '',
+    // Too few answers per class for the report.
+    V60: index < 3 ? '1' : '',
     V57: index % 4 === 0 ? freeText : '',
   }));
 
@@ -87,6 +177,10 @@ function answer(request) {
   }
   if (request.method === 'GET' && url.pathname === '/api/v2/polls') {
     return [200, survey.name.includes(url.searchParams.get('search') ?? '') ? [survey] : []];
+  }
+  if (request.method === 'GET' && url.pathname === `/api/v2/polls/${survey.id}/questions`) {
+    // Unsorted and only 25 by default, like the real API.
+    return [200, questions.toReversed().slice(0, Number(url.searchParams.get('limit') ?? 25))];
   }
   if (request.method === 'GET' && url.pathname === `/api/v2/polls/${survey.id}/legacyResults`) {
     return [200, { success: true, code: 200, data: csv(url.searchParams.get('delimiter') ?? ',') }];

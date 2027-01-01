@@ -204,8 +204,35 @@ public static partial class OpenApiDocumentGenerator
                     $"Schema name '{type.Name}' is used by '{existing.Type.FullName}' and '{type.FullName}'. Rename one of the types.");
         }
 
-        schemas[type.Name] = (type, _responseOptions.GetJsonSchemaAsNode(type, _schemaOptions));
+        var schema = _responseOptions.GetJsonSchemaAsNode(type, _schemaOptions);
+        InlineReferences(schema, schema);
+        schemas[type.Name] = (type, schema);
         return type.Name;
+    }
+
+    /// <summary>
+    /// Replaces the references with which the exporter describes a type that occurs again in a schema, e.g.
+    /// <c>#/properties/a/items</c>. openapi-typescript can't resolve such paths. Recursive types aren't supported.
+    /// </summary>
+    private static void InlineReferences(JsonNode? node, JsonNode root)
+    {
+        if (node is JsonObject schema && schema["$ref"] is JsonValue reference)
+        {
+            var target = reference.GetValue<string>().Split('/').Skip(1).Aggregate(root, (parent, name) => parent[name]!);
+            schema.ReplaceWith(target.DeepClone());
+            return;
+        }
+
+        IEnumerable<JsonNode?> children = node switch
+        {
+            JsonObject parent => parent.Select(property => property.Value),
+            JsonArray parent => parent,
+            _ => [],
+        };
+        foreach (var child in children.ToList())
+        {
+            InlineReferences(child, root);
+        }
     }
 
     /// <summary>"Health" + GET gives "getHealth"; "GetItem" + GET gives "getItem".</summary>

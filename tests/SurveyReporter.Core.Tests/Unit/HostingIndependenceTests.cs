@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+using SurveyReporter.Core.LamaPoll;
 
 namespace SurveyReporter.Core.Tests.Unit;
 

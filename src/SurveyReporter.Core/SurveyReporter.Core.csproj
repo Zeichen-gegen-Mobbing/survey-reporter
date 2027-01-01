@@ -2,11 +2,18 @@
 
   <!--
     Business logic only. No Azure or other hosting packages may be referenced here (NFR-11).
-    tests/SurveyReporter.Core.Tests/HostingIndependenceTests.cs enforces this.
+    tests/SurveyReporter.Core.Tests/Unit/HostingIndependenceTests.cs enforces this.
   -->
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SurveyReporter.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="CsvHelper" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
   </ItemGroup>
 
 </Project>

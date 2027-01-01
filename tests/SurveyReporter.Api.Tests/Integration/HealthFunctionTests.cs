@@ -122,7 +122,7 @@ public class HealthFunctionTests
         var services = new ServiceCollection()
             .AddLogging(logging => logging.AddProvider(logs))
             .AddApiAuthentication(configuration)
-            .AddLamaPoll(configuration);
+            .AddSurvey(configuration);
         services.AddMvcCore();
         using var handler = new LamaPollWithTheSurvey(lamaPollStatus);
         services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => handler));

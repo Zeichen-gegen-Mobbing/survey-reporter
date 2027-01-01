@@ -1,14 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-// Sign-in runs through MSAL against the local mock issuer (scripts/mock-issuer.mjs), not Entra ID.
-// The mock signs in a synthetic persona; these tests choose it on the authorize request.
-async function signInAs(page: Page, persona: string, path = '/') {
-  await page.route('**/mock-issuer/authorize?**', (route) =>
-    route.continue({ url: `${route.request().url()}&persona=${persona}` }),
-  );
-  // The app forwards to the sign-in page by itself, which can interrupt waiting for the load event.
-  await page.goto(path, { waitUntil: 'commit' });
-}
+import { expect, test } from '@playwright/test';
+import { signInAs } from './signIn.ts';
 
 test('a Social Visionary signs in, sees the classes, logs out and signs in again (web -> API -> LamaPoll)', async ({
   page,

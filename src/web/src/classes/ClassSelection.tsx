@@ -1,13 +1,13 @@
 import { DataGrid, useGridApiRef, type GridColDef } from '@mui/x-data-grid';
 import { useEffect, useMemo } from 'react';
-import type { components } from '../api/schema';
 import { classLabel, orMissing } from './classLabel';
-import { isSameClass, type SchoolClass } from './classPath';
+import { findClass, type ClassResult, type SchoolClass } from './schoolClass';
 import { ClassToolbar } from './ClassToolbar';
 import { localeText } from './dataGrid';
 import { useTableQuery } from './useTableQuery';
 
-type ClassResponses = components['schemas']['ClassResponses'];
+/** Only what the table shows. */
+type ClassResponses = SchoolClass & Pick<ClassResult, 'finishedResponses'>;
 
 const rowId = (row: SchoolClass) =>
   JSON.stringify([row.school, row.grade, row.class]);
@@ -30,8 +30,7 @@ export function ClassSelection({
   const tableQuery = useTableQuery();
 
   useEffect(() => {
-    const row =
-      lastOpened && classes.find((other) => isSameClass(other, lastOpened));
+    const row = lastOpened && findClass(classes, lastOpened);
     if (row) {
       grid.current?.setCellFocus(rowId(row), 'class');
     }
