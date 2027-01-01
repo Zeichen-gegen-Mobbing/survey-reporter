@@ -5,7 +5,7 @@ Azure, Entra ID and GitHub settings as [OpenTofu](https://opentofu.org/) code. W
 | Folder | What | Applied by |
 | --- | --- | --- |
 | [`bootstrap/`](bootstrap/) | State storage, production and staging resource groups, staging budget alert, CI identities, GitHub environments, secrets, variables and the "Required CI checks" ruleset | An admin, by hand |
-| `infra/` (this folder) | Static Web App, Function App, Key Vault, monitoring, Entra ID app registrations | The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) on `main` |
+| `infra/` (this folder) | Static Web App, Function App, Key Vault, monitoring, Entra ID app registrations; in staging also the [fake LamaPoll API](../tools/fake-lamapoll/) | The [Infrastructure and deploy workflow](../.github/workflows/infra.yml) on `main` |
 
 ## Bootstrap
 

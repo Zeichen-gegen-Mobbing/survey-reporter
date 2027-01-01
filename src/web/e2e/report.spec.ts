@@ -25,7 +25,7 @@ test('a Social Visionary reviews the free text and downloads the report', async 
   );
   await page.getByRole('link', { name: 'Bericht erstellen' }).click();
 
-  // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs).
+  // Synthetic data of the fake LamaPoll API (tools/fake-lamapoll).
   await expect(
     page.getByRole('heading', { name: 'Freitexte prüfen: schule-a 10a' }),
   ).toBeVisible();

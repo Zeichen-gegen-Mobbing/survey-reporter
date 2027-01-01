@@ -210,6 +210,11 @@ run "hosting" {
   }
 
   assert {
+    condition     = length(azurerm_function_app_flex_consumption.fake_lamapoll) == 0
+    error_message = "Production must not have the fake LamaPoll API."
+  }
+
+  assert {
     condition     = !azurerm_storage_account.this.shared_access_key_enabled && !azurerm_storage_account.this.allow_nested_items_to_be_public
     error_message = "Function storage must not allow shared keys or public blobs."
   }

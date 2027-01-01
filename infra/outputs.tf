@@ -26,6 +26,11 @@ output "function_app_url" {
   value       = "https://${azurerm_function_app_flex_consumption.this.default_hostname}"
 }
 
+output "fake_lamapoll_function_app_name" {
+  description = "Name of the Function App with the fake LamaPoll API, only in stg."
+  value       = one(azurerm_function_app_flex_consumption.fake_lamapoll[*].name)
+}
+
 output "key_vault_name" {
   description = "Name of the Key Vault that holds the LamaPoll API key."
   value       = azurerm_key_vault.this.name

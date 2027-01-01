@@ -34,7 +34,7 @@ test('a Social Visionary opens a class, filters the answers and goes back', asyn
   await expect(page).toHaveURL('/?search=10a');
   await page.getByRole('gridcell', { name: '10A' }).click();
 
-  // Synthetic data of the fake LamaPoll API (scripts/fake-lamapoll.mjs).
+  // Synthetic data of the fake LamaPoll API (tools/fake-lamapoll).
   await expect(
     page.getByRole('heading', {
       name: 'schule-a 10a',

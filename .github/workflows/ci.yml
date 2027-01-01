@@ -85,13 +85,13 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter fake-lamapoll test
       # Pinned release zip with SHA-256 check (instead of the npm package, whose install script
       # downloads the binary without a checksum).
       - uses: ./.github/actions/setup-func
       - name: Check Azure Functions Core Tools
         run: func --version
       # Local mock token issuer instead of Entra ID (scripts/mock-issuer.mjs, decision 0006).
-      # Fake LamaPoll API with synthetic data instead of the real one (scripts/fake-lamapoll.mjs).
       - name: Start the mock issuer, the fake LamaPoll API and the API
         run: |
           pnpm run dev:issuer > issuer.log 2>&1 &

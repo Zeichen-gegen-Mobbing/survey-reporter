@@ -1,5 +1,6 @@
 packages:
   - src/web
+  - tools/fake-lamapoll
 
 # Install only versions released at least 7 days (10080 minutes) ago, incl. transitive dependencies.
 minimumReleaseAge: 10080

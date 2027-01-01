@@ -25,7 +25,7 @@ locals {
   # Without a suffix, names have no trailing hyphen.
   name_suffix = var.name_suffix == "" ? "" : "-${var.name_suffix}"
 
-  # Only stg relaxes the Key Vault protection and gets a random secret (decision 0005).
+  # Only stg relaxes the Key Vault protection and gets a random secret and the fake LamaPoll API (decision 0005).
   isStaging = var.environment == "stg"
 
   tags = {

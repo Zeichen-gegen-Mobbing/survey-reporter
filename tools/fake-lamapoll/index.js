@@ -1,9 +1,9 @@
-// Fake LamaPoll API for development and tests only, never deployed.
-// It stands in for https://app.lamapoll.de/api/v2, so local runs, API tests (Bruno) and end-to-end tests
-// (Playwright) need no API key and no real survey data. The API reads its address from LamaPoll__BaseUrl
-// (see src/SurveyReporter.Api/local.settings.sample.json).
+// Fake LamaPoll API as an Azure Function, for development, tests and staging only, never for production.
+// It stands in for https://app.lamapoll.de/api/v2, so local runs, API tests (Bruno), end-to-end tests
+// (Playwright) and staging (decision 0005) need no API key and no real survey data. The API reads its address
+// from LamaPoll__BaseUrl.
 //
-// - Listens on 127.0.0.1 only and accepts any bearer token.
+// - With LAMAPOLL_API_KEY (staging) it accepts only that key as bearer token, without it (locally, CI) any token.
 // - Covers only the endpoints and parameters the app uses. Their format follows LamaPoll's documentation
 //   (https://app.lamapoll.de/api/v2/index.html). The columns vFINISHED and vATTR1 to vATTR3 with their meaning
 //   come from the maintainer's evaluation script, those of the bullying questions from issue #11. The structure of
@@ -12,9 +12,10 @@
 // - Like the real API, it ignores the documented parameter "variables" (checked by the maintainer on 2026-12-24).
 //   It returns a small synthetic selection of columns and questions; the real survey has many more.
 // - All schools, classes and responses are synthetic. Never add real survey data.
-import { createServer } from 'node:http';
+import { app } from '@azure/functions';
+import { isAuthorized } from './isAuthorized.js';
 
-const survey = { id: 1, name: 'local-survey' };
+const survey = { id: 1, name: process.env.SURVEY_NAME ?? 'local-survey' };
 
 /** `finished` finished and `unfinished` unfinished responses of one class. */
 const classes = [
@@ -170,33 +171,28 @@ function csv(delimiter) {
   return [Object.keys(responses[0]), ...responses.map(Object.values)].map(line).join('');
 }
 
-function answer(request) {
-  const url = new URL(request.url ?? '/', 'http://127.0.0.1');
-  if (!/^Bearer \S/.test(request.headers.authorization ?? '')) {
-    return [401, { message: 'Unauthorized' }];
-  }
-  if (request.method === 'GET' && url.pathname === '/api/v2/polls') {
-    return [200, survey.name.includes(url.searchParams.get('search') ?? '') ? [survey] : []];
-  }
-  if (request.method === 'GET' && url.pathname === `/api/v2/polls/${survey.id}/questions`) {
-    // Unsorted and only 25 by default, like the real API.
-    return [200, questions.toReversed().slice(0, Number(url.searchParams.get('limit') ?? 25))];
-  }
-  if (request.method === 'GET' && url.pathname === `/api/v2/polls/${survey.id}/legacyResults`) {
-    return [200, { success: true, code: 200, data: csv(url.searchParams.get('delimiter') ?? ',') }];
-  }
-  return [404, { message: 'Not Found' }];
+/** Registers a GET endpoint that answers with JSON, or with 401 without a valid bearer token. */
+function get(name, route, answer) {
+  app.http(name, {
+    route,
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    handler: (request) =>
+      isAuthorized(request.headers.get('authorization'), process.env.LAMAPOLL_API_KEY)
+        ? { jsonBody: answer(request.query) }
+        : { status: 401, jsonBody: { message: 'Unauthorized' } },
+  });
 }
 
-const port = 7073;
-createServer((request, response) => {
-  const [status, body] = answer(request);
-  response.writeHead(status, {
-    'Cache-Control': 'no-store',
-    'Content-Type': 'application/json; charset=utf-8',
-    'X-Content-Type-Options': 'nosniff',
-  });
-  response.end(JSON.stringify(body));
-}).listen(port, '127.0.0.1', () => {
-  console.log(`Fake LamaPoll (local tests only) on http://127.0.0.1:${port}/api/v2`);
-});
+get('polls', 'v2/polls', (query) =>
+  survey.name.includes(query.get('search') ?? '') ? [survey] : [],
+);
+// Unsorted and only 25 by default, like the real API.
+get('questions', `v2/polls/${survey.id}/questions`, (query) =>
+  questions.toReversed().slice(0, Number(query.get('limit') ?? 25)),
+);
+get('legacyResults', `v2/polls/${survey.id}/legacyResults`, (query) => ({
+  success: true,
+  code: 200,
+  data: csv(query.get('delimiter') ?? ','),
+}));

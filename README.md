@@ -44,7 +44,7 @@ Tests:
 - **API:** `api-tests/` (Bruno) against the running Functions host, the mock issuer and the fake LamaPoll API.
 - **End-to-end:** `src/web/e2e` (Playwright) in the browser against the dev server, API, mock issuer and fake LamaPoll API.
 
- `tools/SurveyReporter.OpenApi` generates the OpenAPI description. Architecture decisions are in [docs/decisions](docs/decisions).
+ `tools/SurveyReporter.OpenApi` generates the OpenAPI description. `tools/fake-lamapoll` is the fake LamaPoll API, deployed only to staging. Architecture decisions are in [docs/decisions](docs/decisions).
 
 ### Prerequisites
 
@@ -76,7 +76,7 @@ pnpm install
 pnpm dev
 ```
 
-This starts a local mock token issuer instead of Entra ID (`scripts/mock-issuer.mjs`, signs you in as a synthetic test user), a fake LamaPoll API with synthetic responses (`scripts/fake-lamapoll.mjs`), the API on <http://localhost:7071/api> and the web app on <https://localhost:5173>. Accept the browser's warning for the generated certificate once. Details: [decision 0006](docs/decisions/0006-sign-in-and-testing.md).
+This starts a local mock token issuer instead of Entra ID (`scripts/mock-issuer.mjs`, signs you in as a synthetic test user), a fake LamaPoll API with synthetic responses (`tools/fake-lamapoll`), the API on <http://localhost:7071/api> and the web app on <https://localhost:5173>. Accept the browser's warning for the generated certificate once. Details: [decision 0006](docs/decisions/0006-sign-in-and-testing.md).
 
 On the first run it creates `src/SurveyReporter.Api/local.settings.json` from `local.settings.sample.json` (ignored by git: never commit secrets). If yours is older than the sample, copy the missing settings or delete the file. <http://localhost:7071/api/health> answers 200 if the API is healthy: LamaPoll (by default the fake one) answers and has the survey, and the mock issuer is running. The API doesn't start without the `Auth__*` settings.
 
